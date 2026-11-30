@@ -28,6 +28,35 @@ jobs:
           HEAD: ${{ github.event.pull_request.head.sha }}
         run: pnpm exec commitlint --from "$BASE" --to "$HEAD" --verbose
 
+  contracts:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: contracts
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - uses: foundry-rs/foundry-toolchain@v1
+        with:
+          version: v1.5.1 # match local forge so fmt is identical
+      - run: pnpm install --frozen-lockfile
+      - run: forge build --sizes
+      - run: forge test --match-contract Unit -vvv
+      - run: forge fmt --check
+      - run: pnpm exec solhint 'src/**/*.sol' 'script/**/*.sol' 'test/**/*.sol'
+      # lintspec exits non-zero when src/ has no Solidity files yet
+      - if: hashFiles('contracts/src/**/*.sol') != ''
+        uses: beeb/lintspec@v0.20.0
+        with:
+          working-directory: contracts
+          version: 0.20.0
+
   size:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
