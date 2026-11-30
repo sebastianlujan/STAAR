@@ -6,6 +6,10 @@
     "prepare": "husky"
   },
   "lint-staged": {
+    "contracts/**/*.sol": [
+      "forge fmt --root contracts",
+      "pnpm --filter @starr/contracts exec solhint --fix"
+    ],
     "package.json": "sort-package-json"
   },
   "devDependencies": {
