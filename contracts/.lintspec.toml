@@ -1,6 +1,6 @@
 [lintspec]
 paths = ["src"]
-exclude = []
+exclude = ["src/interfaces/external"] # third-party interfaces keep a single @notice
 inheritdoc = true
 notice_or_dev = false
 skip_version_detection = true
