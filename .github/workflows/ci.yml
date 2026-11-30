@@ -1,0 +1,55 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [develop, main]
+
+permissions:
+  contents: read
+
+jobs:
+  commits:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Lint commit messages
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: pnpm exec commitlint --from "$BASE" --to "$HEAD" --verbose
+
+  size:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Max 400 changed lines per PR and per commit
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          # generated lockfiles do not count
+          ex=(':(exclude,glob)**/pnpm-lock.yaml' ':(exclude,glob)**/uv.lock' ':(exclude,glob)**/foundry.lock')
+          count() { awk '{ s += ($1 == "-" ? 0 : $1) + ($2 == "-" ? 0 : $2) } END { print s + 0 }'; }
+          pr=$(git diff --numstat "$BASE...$HEAD" -- . "${ex[@]}" | count)
+          echo "PR: $pr lines"
+          fail=0
+          [ "$pr" -le 400 ] || fail=1
+          for c in $(git rev-list "$BASE..$HEAD"); do
+            n=$(git show --numstat --format= "$c" -- . "${ex[@]}" | count)
+            echo "$(git log -1 --format='%h %s' "$c"): $n lines"
+            [ "$n" -le 400 ] || fail=1
+          done
+          exit $fail
