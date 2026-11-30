@@ -1,0 +1,22 @@
+{
+  "name": "starr",
+  "private": true,
+  "description": "STARR: risk-graded, auction-managed tokenized-stock baskets on Uniswap v4",
+  "scripts": {
+    "prepare": "husky"
+  },
+  "lint-staged": {
+    "package.json": "sort-package-json"
+  },
+  "devDependencies": {
+    "@commitlint/cli": "21.3.0",
+    "@commitlint/config-conventional": "21.3.0",
+    "husky": "9.1.7",
+    "lint-staged": "17.6.3",
+    "sort-package-json": "4.1.0"
+  },
+  "packageManager": "pnpm@10.28.1",
+  "engines": {
+    "node": ">=22.12"
+  }
+}
