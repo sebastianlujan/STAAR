@@ -15,6 +15,7 @@ import {StarrHook} from 'contracts/StarrHook.sol';
 import {StarrRiskOracle} from 'contracts/StarrRiskOracle.sol';
 import {IERC20} from 'forge-std/interfaces/IERC20.sol';
 import {IStarrRiskOracle} from 'interfaces/IStarrRiskOracle.sol';
+import {IStarrSeatAuction} from 'interfaces/IStarrSeatAuction.sol';
 import {IAggregatorV3} from 'interfaces/external/IAggregatorV3.sol';
 import {FixedPointMathLib} from 'solady/utils/FixedPointMathLib.sol';
 import {SafeCastLib} from 'solady/utils/SafeCastLib.sol';
@@ -23,12 +24,18 @@ import {SafeCastLib} from 'solady/utils/SafeCastLib.sol';
 contract Deploy is Script {
   /// @notice The `feeByNotch` array must have one entry per notch
   error Deploy_InvalidFeeCount();
+  /// @notice The `auction.minRent` array must have one entry per notch
+  error Deploy_InvalidMinRentCount();
   /// @notice No deployment parameters exist for this chain
   error Deploy_UnsupportedChain(uint256 _chainId);
 
   /// @notice Where the sim writes its calibrated parameters, relative to the project root (not under it, so no leading slash)
   string internal constant _PARAMS_PATH = '../sim/out/params.json';
   address internal constant _CREATE2_DEPLOYER = 0x4e59b44847b379578588920cA78FbF26c0B4956C;
+  uint160 internal constant _HOOK_FLAGS =
+    Hooks.BEFORE_INITIALIZE_FLAG | Hooks.BEFORE_SWAP_FLAG | Hooks.AFTER_SWAP_FLAG | Hooks.AFTER_SWAP_RETURNS_DELTA_FLAG;
+  uint40 internal constant _AUCTION_DURATION = 15 minutes;
+  uint40 internal constant _TERM_DURATION = 1 days;
 
   /// @notice Per-chain deployment inputs
   /// @param marketFeed The market factor feed
@@ -84,10 +91,10 @@ contract Deploy is Script {
   function run() external {
     DeploymentParams memory _p = _deploymentParams[block.chainid];
     if (_p.poolManager == address(0)) revert Deploy_UnsupportedChain(block.chainid);
-    (IStarrRiskOracle.Params memory _oracleParams, uint24[12] memory _fees) = _loadParams();
+    (IStarrRiskOracle.Params memory _oracleParams, uint24[12] memory _fees, uint256[12] memory _minRent) = _loadParams();
 
     vm.startBroadcast();
-    _deploy(_p, _oracleParams, _fees);
+    _deploy(_p, _oracleParams, _fees, _seatConfig(_minRent));
     vm.stopBroadcast();
   }
 
@@ -96,14 +103,23 @@ contract Deploy is Script {
     return _CREATE2_DEPLOYER;
   }
 
+  /// @dev The auction and term durations are fixed; only the bid floors come from the sim
+  function _seatConfig(uint256[12] memory _minRent) internal pure returns (IStarrSeatAuction.Config memory) {
+    return IStarrSeatAuction.Config(_AUCTION_DURATION, _TERM_DURATION, _minRent);
+  }
+
   /// @dev Owner is the caller so it can register assets before locking
   function _deploy(
     DeploymentParams memory _p,
     IStarrRiskOracle.Params memory _oracleParams,
-    uint24[12] memory _fees
+    uint24[12] memory _fees,
+    IStarrSeatAuction.Config memory _seat
   ) internal returns (StarrRiskOracle _oracle, FixedBasket _basket, StarrHook _hook) {
-    (, address _owner,) = vm.readCallers();
-    _oracle = new StarrRiskOracle(_owner, _p.marketFeed, _oracleParams);
+    // Scoped so the hook deployment below stays within the stack limit
+    {
+      (, address _owner,) = vm.readCallers();
+      _oracle = new StarrRiskOracle(_owner, _p.marketFeed, _oracleParams);
+    }
     for (uint256 _i; _i < _p.tokens.length; ++_i) {
       _oracle.setAsset(_p.tokens[_i], _p.feeds[_i], _p.ddExempt[_i]);
     }
@@ -112,13 +128,9 @@ contract Deploy is Script {
     _basket = new FixedBasket(_p.tokens, _p.basketUnits);
 
     bytes memory _args =
-      abi.encode(_p.poolManager, _oracle, address(_basket), _p.currency0, _p.currency1, _p.tickSpacing, _fees);
-    (address _hookAddress, bytes32 _salt) = HookMiner.find(
-      _create2Deployer(),
-      uint160(Hooks.BEFORE_INITIALIZE_FLAG | Hooks.BEFORE_SWAP_FLAG),
-      type(StarrHook).creationCode,
-      _args
-    );
+      abi.encode(_p.poolManager, _oracle, address(_basket), _p.currency0, _p.currency1, _p.tickSpacing, _fees, _seat);
+    (address _hookAddress, bytes32 _salt) =
+      HookMiner.find(_create2Deployer(), _HOOK_FLAGS, type(StarrHook).creationCode, _args);
     _hook = new StarrHook{salt: _salt}(
       IPoolManager(_p.poolManager),
       _oracle,
@@ -126,7 +138,8 @@ contract Deploy is Script {
       Currency.wrap(_p.currency0),
       Currency.wrap(_p.currency1),
       _p.tickSpacing,
-      _fees
+      _fees,
+      _seat
     );
     assert(address(_hook) == _hookAddress);
 
@@ -167,18 +180,20 @@ contract Deploy is Script {
   }
 
   /// @dev Reads the sim's calibrated parameters if the file exists, else the placeholder defaults
-  function _loadParams() internal view returns (IStarrRiskOracle.Params memory, uint24[12] memory) {
+  function _loadParams() internal view returns (IStarrRiskOracle.Params memory, uint24[12] memory, uint256[12] memory) {
     return _loadParams(_PARAMS_PATH);
   }
 
+  /// @dev `minRent` is in USDG units (6 decimals), 10 to 120 USDG by default
   function _loadParams(string memory _path)
     internal
     view
-    returns (IStarrRiskOracle.Params memory _o, uint24[12] memory _fees)
+    returns (IStarrRiskOracle.Params memory _o, uint24[12] memory _fees, uint256[12] memory _minRent)
   {
     uint256[] memory _defaultFees = new uint256[](12);
     for (uint256 _n; _n < 12; ++_n) {
       _defaultFees[_n] = 500 + 500 * _n;
+      _minRent[_n] = 10e6 * (_n + 1);
     }
     _o = IStarrRiskOracle.Params(0.97e18, 432_000, 150, 4e18, 1.5e18);
     uint256[] memory _feeArray = _defaultFees;
@@ -201,6 +216,13 @@ contract Deploy is Script {
       if (vm.keyExistsJson(_json, '.oracle.ddSafe')) _o.ddSafe = vm.parseJsonInt(_json, '.oracle.ddSafe');
       if (vm.keyExistsJson(_json, '.oracle.ddDistress')) _o.ddDistress = vm.parseJsonInt(_json, '.oracle.ddDistress');
       if (vm.keyExistsJson(_json, '.hook.feeByNotch')) _feeArray = vm.parseJsonUintArray(_json, '.hook.feeByNotch');
+      if (vm.keyExistsJson(_json, '.auction.minRent')) {
+        uint256[] memory _rents = vm.parseJsonUintArray(_json, '.auction.minRent');
+        if (_rents.length != 12) revert Deploy_InvalidMinRentCount();
+        for (uint256 _n; _n < 12; ++_n) {
+          _minRent[_n] = _rents[_n];
+        }
+      }
     }
 
     if (_feeArray.length != 12) revert Deploy_InvalidFeeCount();

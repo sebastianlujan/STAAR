@@ -8,9 +8,10 @@ UnitStarrHook
 ├── when deployed at an address without the flags
 │   └── it should revert with HookAddressNotValid
 ├── when the inputs are valid
-│   └── it should store the immutables and each fee by notch
+│   ├── it should store the immutables and each fee by notch
+│   └── it should deploy the seat auction bound to the hook with the config
 ├── when reading permissions
-│   └── it should enable only beforeInitialize and beforeSwap
+│   └── it should enable only beforeInitialize, beforeSwap, afterSwap and afterSwapReturnDelta
 ├── when the notch is above 11
 │   └── it should clamp the fee to notch 11
 ├── when the caller is not the pool manager
