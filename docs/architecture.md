@@ -4,7 +4,7 @@ STARR (Stack on ARRs) runs curated baskets of Robinhood Stock Tokens on Uniswap 
 
 - **Managers** bid rent to LPs for the right to manage a basket.
 - **The minimum rent** is the Adjusted Risk Rent (ARR). It rises with the basket's risk grade.
-- **Manager fees** are capped and paid to the seat holder as ERC-6909 claims it pulls.
+- **Manager fees** are capped and paid to the seat holder as ERC-6909 claims it pulls. With no seat holder, the capped fee is donated to LPs with the rent.
 
 Design rules:
 
