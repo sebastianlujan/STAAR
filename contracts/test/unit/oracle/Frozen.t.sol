@@ -97,6 +97,20 @@ contract UnitFrozen is Test {
     _assertFrozen(true);
   }
 
+  function test_WhenTheMarketFeedIsOver25HoursOldOnAWednesday() external {
+    _sampleDays(_MON, 3);
+    _setMarketUpdatedAt(block.timestamp - 25 hours - 1);
+    _assertFrozen(true);
+    _setMarketUpdatedAt(block.timestamp - 60);
+    _assertFrozen(false);
+  }
+
+  function test_WhenTheMarketFeedHasNoLatestRound() external {
+    _sampleDays(_MON, 3);
+    _setMarketUpdatedAt(0);
+    _assertFrozen(true);
+  }
+
   function test_WhenSamplingIsOneReadyDayBehind() external {
     _sampleDays(_MON, 3);
     vm.warp(_oracle.gridTime(_MON + 3));
@@ -196,6 +210,7 @@ contract UnitFrozen is Test {
     skip(25 hours + 1);
     _assertRead(true);
     _setUpdatedAt(block.timestamp - 60);
+    _setMarketUpdatedAt(block.timestamp - 60);
     _assertFrozen(false);
   }
 
@@ -213,6 +228,10 @@ contract UnitFrozen is Test {
 
   function _setUpdatedAt(uint256 _updatedAt) internal {
     _feed.setRound(_lastId, 100e8, _updatedAt);
+  }
+
+  function _setMarketUpdatedAt(uint256 _updatedAt) internal {
+    _market.setRound(_lastId, 100e8, _updatedAt);
   }
 
   /// @dev Samples `_count` consecutive weekdays from `_first`, a weekday, leaving the clock on the last grid time

@@ -21,6 +21,8 @@ contract UnitStarrSeatAuctionPoolManager is PoolManagerHarness, IUnlockCallback 
   uint40 internal constant _TERM = 1 days;
   // odd, so half a term rounds down
   uint256 internal constant _RENT = 1_000_001;
+  // One hour of the 1-day term's rent, the most one drip donates, rounded up
+  uint256 internal constant _WINDOW_RENT = 41_667;
   uint256 internal constant _CLAIM0 = 300_000;
   uint256 internal constant _CLAIM1 = 700_000;
   // No flag bits, so the PoolManager never calls it; a non-zero hook needs the dynamic fee flag (base LP fee 0)
@@ -46,20 +48,41 @@ contract UnitStarrSeatAuctionPoolManager is PoolManagerHarness, IUnlockCallback 
     IERC20Minimal(Currency.unwrap(currency1)).approve(address(_seat), type(uint256).max);
   }
 
-  function test_Drip_WhenTheTermVests() external {
+  function test_Drip_WhenJustInTimeLiquidityIsAdded() external {
     _addLiquidity(-60, 60);
     _seatTerm(_RENT);
-
     vm.warp(block.timestamp + _TERM / 2);
+
+    // A position 99 times the resting one, added right before the drip, shares one window, not half the rent
+    modifyLiquidityRouter.modifyLiquidity(_poolKey, ModifyLiquidityParams(-60, 60, 99e18, 0), '');
     vm.expectEmit(address(_seat));
-    emit IStarrSeatAuction.Dripped(0, _RENT / 2);
+    emit IStarrSeatAuction.Dripped(0, _WINDOW_RENT);
     _seat.drip();
-    assertEq(_escrow(), _RENT - _RENT / 2);
-    _assertDonated(0, _RENT / 2);
+    assertEq(_escrow(), _RENT - _WINDOW_RENT, 'the rest of the vested rent stays due');
+    _assertDonated(0, _WINDOW_RENT);
+  }
 
+  function test_Drip_WhenCalledTwiceInOneBlock() external {
+    _addLiquidity(-60, 60);
+    _seatTerm(_RENT);
     vm.warp(block.timestamp + _TERM / 2);
     _seat.drip();
-    assertEq(_escrow(), 0, 'the whole rent is donated');
+
+    vm.recordLogs();
+    _seat.drip();
+    assertEq(vm.getRecordedLogs().length, 0, 'no second donate');
+    assertEq(_escrow(), _RENT - _WINDOW_RENT);
+    _assertDonated(0, _WINDOW_RENT);
+  }
+
+  function test_Drip_WhenAKeeperDripsEveryWindow() external {
+    _addLiquidity(-60, 60);
+    _seatTerm(_RENT);
+    for (uint256 _i; _i < _TERM / 1 hours; ++_i) {
+      vm.warp(block.timestamp + 1 hours);
+      _seat.drip();
+    }
+    assertEq(_escrow(), 0, 'the whole rent is donated by the term end');
     _assertDonated(0, _RENT);
   }
 
@@ -73,10 +96,11 @@ contract UnitStarrSeatAuctionPoolManager is PoolManagerHarness, IUnlockCallback 
     (, uint256 _growth1) = StateLibrary.getFeeGrowthGlobals(manager, _poolKey.toId());
     assertEq(_growth1, 0);
 
+    // The empty drip did not start a window, so this one in the same block still donates one
     _addLiquidity(-60, 60);
     _seat.drip();
-    assertEq(_escrow(), _RENT - _RENT / 2);
-    _assertDonated(0, _RENT / 2);
+    assertEq(_escrow(), _RENT - _WINDOW_RENT);
+    _assertDonated(0, _WINDOW_RENT);
   }
 
   function test_Drip_WhenClaimsAreEscrowed() external {
@@ -99,16 +123,18 @@ contract UnitStarrSeatAuctionPoolManager is PoolManagerHarness, IUnlockCallback 
     vm.warp(block.timestamp + _TERM / 2);
     _seat.drip();
     vm.warp(block.timestamp + _TERM / 2);
-
     _seatTerm(2 * _RENT);
-    vm.warp(block.timestamp + _TERM / 2);
-    _seat.drip();
-    assertEq(_escrow(), _RENT, 'half of the second rent is left');
-    _assertDonated(0, 2 * _RENT);
 
-    vm.warp(block.timestamp + _TERM / 2);
+    // One window of the new rent and the carry: (2 * _RENT + _RENT - _WINDOW_RENT) / 24
+    vm.warp(block.timestamp + 1 hours);
+    vm.expectEmit(address(_seat));
+    emit IStarrSeatAuction.Dripped(0, 123_264);
     _seat.drip();
-    assertEq(_escrow(), 0);
+    for (uint256 _i = 1; _i < 2 * _TERM / 1 hours; ++_i) {
+      vm.warp(block.timestamp + 1 hours);
+      _seat.drip();
+    }
+    assertEq(_escrow(), 0, 'hourly drips drain the carry and the second rent');
     _assertDonated(0, 3 * _RENT);
   }
 

@@ -119,7 +119,10 @@ interface IStarrSeatAuction {
 
   /// @notice Donates the vested rent and the escrowed fee claims to in-range LPs through `PoolManager.donate`
   /// @dev Anyone may call it. Rent vests linearly over the term, and undonated rent carries over to the next term.
-  ///      With nothing due or no liquidity in range it returns without effect, leaving everything in escrow
+  ///      One call donates at most `(rent + carry) * min(time since the last drip, 1 hour) / TERM_DURATION`, so
+  ///      liquidity added just before it captures at most one hour's share; the rest stays due. The escrowed claims,
+  ///      the 5 bps fee on the volume since the last drip, go in full. With nothing due or no liquidity in range it
+  ///      returns without effect, leaving everything in escrow
   function drip() external;
 
   /*///////////////////////////////////////////////////////////////
