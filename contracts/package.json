@@ -4,6 +4,7 @@
   "scripts": {
     "build": "forge build",
     "build:v4": "FOUNDRY_PROFILE=v4 forge build node_modules/@uniswap/v4-core/src/PoolManager.sol",
+    "deploy:fork": "forge script script/Deploy.sol --fork-url robinhood --sender 0x000000000000000000000000000000000000dEaD",
     "lint:check": "forge fmt --check && solhint 'src/**/*.sol' 'script/**/*.sol' 'test/**/*.sol'",
     "lint:fix": "forge fmt && solhint --fix 'src/**/*.sol' 'script/**/*.sol' 'test/**/*.sol'",
     "lint:natspec": "lintspec",
