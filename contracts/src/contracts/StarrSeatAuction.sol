@@ -1,0 +1,119 @@
+// SPDX-License-Identifier: MIT
+pragma solidity 0.8.39;
+
+import {IPoolManager} from '@uniswap/v4-core/src/interfaces/IPoolManager.sol';
+import {Currency} from '@uniswap/v4-core/src/types/Currency.sol';
+import {PoolKey} from '@uniswap/v4-core/src/types/PoolKey.sol';
+import {IRiskReader} from 'interfaces/IRiskReader.sol';
+import {IStarrSeatAuction} from 'interfaces/IStarrSeatAuction.sol';
+import {FixedPointMathLib} from 'solady/utils/FixedPointMathLib.sol';
+import {SafeTransferLib} from 'solady/utils/SafeTransferLib.sol';
+
+/// @title StarrSeatAuction
+/// @notice Sells the pool's manager seat for a fixed term in an English auction paid in currency1
+/// @dev No owner and no setters. Outbid amounts are credited to `refunds`
+contract StarrSeatAuction is IStarrSeatAuction {
+  /// @notice Number of risk notches, 0 = A+ to 11 = D-
+  uint256 internal constant _NOTCHES = 12;
+  /// @notice Basis points denominator
+  uint256 internal constant _BPS = 10_000;
+  /// @notice Minimum raise over the high bid, in basis points
+  uint256 internal constant _MIN_INCREMENT_BPS = 500;
+  /// @notice Anti-sniping window: a bid closer than this to the end moves the end to now plus this
+  uint40 internal constant _EXTENSION = 5 minutes;
+  /// @notice Longest auction or term, so end times cannot overflow uint40
+  uint40 internal constant _MAX_DURATION = 365 days;
+
+  /// @inheritdoc IStarrSeatAuction
+  address public immutable HOOK;
+
+  /// @inheritdoc IStarrSeatAuction
+  uint40 public immutable AUCTION_DURATION;
+
+  /// @inheritdoc IStarrSeatAuction
+  uint40 public immutable TERM_DURATION;
+
+  /// @notice The risk reader
+  IRiskReader internal immutable _RISK_READER;
+  /// @notice The graded basket
+  address internal immutable _BASKET;
+  /// @notice The bound pool's currency1, the rent token
+  Currency internal immutable _CURRENCY1;
+
+  /// @notice The bid floor per notch
+  uint256[12] internal _minRent;
+
+  /// @inheritdoc IStarrSeatAuction
+  mapping(address _bidder => uint256 _amount) public refunds;
+
+  /// @notice The open auction
+  Auction internal _auction;
+
+  /// @notice Binds the auction to one pool and basket with an immutable config
+  /// @param _poolManager The PoolManager
+  /// @param _riskReader The risk reader
+  /// @param _basket The graded basket
+  /// @param _key The bound pool's key; its currency1 is the rent token
+  /// @param _config The durations and the bid floor per notch
+  constructor(
+    IPoolManager _poolManager,
+    IRiskReader _riskReader,
+    address _basket,
+    PoolKey memory _key,
+    Config memory _config
+  ) {
+    if (
+      address(_poolManager) == address(0) || address(_riskReader) == address(0) || _basket == address(0)
+        || address(_key.hooks) == address(0) || Currency.unwrap(_key.currency1) == address(0)
+        || _config.auctionDuration == 0 || _config.termDuration == 0 || _config.auctionDuration > _MAX_DURATION
+        || _config.termDuration > _MAX_DURATION || _config.minRent[0] == 0
+    ) revert StarrSeatAuction_InvalidConfig();
+    for (uint256 _i = 1; _i < _NOTCHES; ++_i) {
+      if (_config.minRent[_i] < _config.minRent[_i - 1]) revert StarrSeatAuction_InvalidConfig();
+    }
+
+    HOOK = address(_key.hooks);
+    AUCTION_DURATION = _config.auctionDuration;
+    TERM_DURATION = _config.termDuration;
+    _RISK_READER = _riskReader;
+    _BASKET = _basket;
+    _CURRENCY1 = _key.currency1;
+    _minRent = _config.minRent;
+  }
+
+  /// @inheritdoc IStarrSeatAuction
+  function bid(uint256 _amount) external {
+    (uint8 _notch, bool _frozen) = _RISK_READER.riskOf(_BASKET);
+    if (_frozen) revert StarrSeatAuction_Frozen();
+
+    Auction memory _previous = _auction;
+    uint40 _end = _previous.end;
+    uint256 _floor = minRent(_notch);
+    if (_end == 0) {
+      _end = uint40(block.timestamp) + AUCTION_DURATION;
+    } else {
+      if (block.timestamp >= _end) revert StarrSeatAuction_AuctionEnded();
+      _floor = FixedPointMathLib.max(
+        _floor, _previous.amount + FixedPointMathLib.mulDivUp(_previous.amount, _MIN_INCREMENT_BPS, _BPS)
+      );
+    }
+    if (_amount < _floor) revert StarrSeatAuction_BidTooLow();
+
+    if (_previous.bidder != address(0)) refunds[_previous.bidder] += _previous.amount;
+    if (_end - block.timestamp < _EXTENSION) _end = uint40(block.timestamp) + _EXTENSION;
+    _auction = Auction({bidder: msg.sender, end: _end, amount: _amount});
+    emit BidPlaced(msg.sender, _amount, _end);
+
+    SafeTransferLib.safeTransferFrom(Currency.unwrap(_CURRENCY1), msg.sender, address(this), _amount);
+  }
+
+  /// @inheritdoc IStarrSeatAuction
+  function auction() external view returns (Auction memory _open) {
+    _open = _auction;
+  }
+
+  /// @inheritdoc IStarrSeatAuction
+  function minRent(uint8 _notch) public view returns (uint256 _floor) {
+    _floor = _minRent[_notch >= _NOTCHES ? _NOTCHES - 1 : _notch];
+  }
+}

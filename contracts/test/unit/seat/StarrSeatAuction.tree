@@ -1,0 +1,19 @@
+UnitStarrSeatAuction
+├── when an address is zero or a duration is out of range
+│   └── it should revert with StarrSeatAuction_InvalidConfig
+├── when min rent starts at zero or decreases
+│   └── it should revert with StarrSeatAuction_InvalidConfig
+├── when the config is valid
+│   └── it should store the immutables and clamp min rent above notch 11
+├── when the basket is frozen or never poked
+│   └── it should revert with StarrSeatAuction_Frozen
+├── when the first bid clears the floor
+│   └── it should open the auction and pull the tokens
+├── when a bid is under five percent over the high bid
+│   └── it should revert with StarrSeatAuction_BidTooLow
+├── when a bid is at least five percent over the high bid
+│   └── it should take the lead and credit the previous bidder a refund
+├── when a bid lands in the last five minutes
+│   └── it should extend the end to five minutes from now
+└── when a bid comes after the end
+    └── it should revert with StarrSeatAuction_AuctionEnded
