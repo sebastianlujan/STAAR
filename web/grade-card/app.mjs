@@ -1,6 +1,6 @@
 // Renders the card. Chain strings (token symbols) only ever reach the DOM as text nodes.
 import { readCard } from './chain.mjs';
-import { LETTERS, agoText, bandOf, cardOf, feePercent, feePreview, reasonText, volOf } from './model.mjs';
+import { LETTERS, agoText, bandOf, cardOf, feePercent, feePreview, isAllowedRpcUrl, reasonText, volOf } from './model.mjs';
 
 const params = new URLSearchParams(location.search);
 const rpcUrl = params.get('rpc') || 'http://127.0.0.1:8545';
@@ -24,7 +24,7 @@ let loadedAt;
 
 function validate() {
   if (!/^0x[0-9a-fA-F]{40}$/.test(hook)) throw new Error(`"${hook}" is not an address.`);
-  if (!/^https?:\/\/[^\s]+$/.test(rpcUrl)) throw new Error(`"${rpcUrl}" is not an http or https URL.`);
+  if (!isAllowedRpcUrl(rpcUrl)) throw new Error(`"${rpcUrl}" is not an https URL. Plain http works only for localhost, 127.0.0.1 and [::1].`);
 }
 
 const s = (tag, attrs, ...kids) => {

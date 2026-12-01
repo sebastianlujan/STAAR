@@ -4,11 +4,13 @@ import {
   WAD,
   agoText,
   cardOf,
+  chainMismatch,
   contributionsOf,
   feePercent,
   feePreview,
   frozenReasons,
   gridTime,
+  isAllowedRpcUrl,
   isLagging,
   letterOf,
   reasonText,
@@ -101,6 +103,21 @@ test('sampling lag starts at the second ready weekday', () => {
   // After Thursday, Friday is pending and the lag starts at Monday's grid time, skipping the weekend
   assert.equal(isLagging(THU, gridTime(MON) - 1), false);
   assert.equal(isLagging(THU, gridTime(MON)), true);
+});
+
+test('RPC URLs must be https, or http on this machine', () => {
+  for (const ok of ['https://rpc.example.com', 'https://rpc.example.com:8443/rpc', 'http://localhost:8545', 'http://127.0.0.1:8545/', 'http://[::1]:8545']) {
+    assert.equal(isAllowedRpcUrl(ok), true, ok);
+  }
+  const bad = ['http://example.com', 'http://localhost.example.com', 'http://127.0.0.1.example.com', 'javascript:alert(1)', 'file:///etc/hosts', 'wss://rpc.example.com', '//example.com', 'not a url', '', undefined];
+  for (const url of bad) assert.equal(isAllowedRpcUrl(url), false, url);
+});
+
+test('the card reads only Robinhood Chain 4663', () => {
+  assert.equal(chainMismatch('0x1237'), null);
+  assert.equal(chainMismatch('0x1'), 'This RPC is chain 1, the card expects Robinhood Chain 4663.');
+  assert.equal(chainMismatch('0x7a69'), 'This RPC is chain 31337, the card expects Robinhood Chain 4663.');
+  for (const odd of [undefined, null, '', '0x', '4663', 'garbage']) assert.match(chainMismatch(odd), /did not say which chain/);
 });
 
 test('the card compares the stored flag with live conditions', () => {
