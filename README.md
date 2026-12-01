@@ -19,9 +19,9 @@ Basket apps sell the story. STARR prices the risk: one onchain risk grade sets t
 | Weekday grid sampling with verified round hints | Built, tested | [Sample.t.sol](contracts/test/unit/oracle/Sample.t.sol) |
 | EWMA variance, beta and idiosyncratic risk | Built, tested | [Moments.t.sol](contracts/test/unit/oracle/Moments.t.sol) |
 | Robinhood Chain preflight: real SPY/USDG v4 pool, feed history | Fork-tested | [Preflight.t.sol](contracts/test/integration/Preflight.t.sol) |
-| Basket grade and `riskOf` | In progress | #14 |
-| Hysteresis and frozen flags | In progress | #15 |
-| Deploy on Robinhood Chain (4663) | In progress | #16 |
+| Basket grade and `riskOf` | Built, tested | [Grade.t.sol](contracts/test/unit/oracle/Grade.t.sol) |
+| Hysteresis and frozen flags | Built, tested | [Hysteresis.t.sol](contracts/test/unit/oracle/Hysteresis.t.sol), [Frozen.t.sol](contracts/test/unit/oracle/Frozen.t.sol) |
+| Deploy script for Robinhood Chain (4663) | Built, dry-run on a fork; live deploy pending | [Deploy.sol](contracts/script/Deploy.sol) |
 | Manager fee, seat auction, rent drip | Designed | [ADR 0007](docs/adr/0007-hook-fee-policy.md), [ADR 0008](docs/adr/0008-seat-auction-rent.md) |
 
 ## Run it
@@ -33,11 +33,20 @@ pnpm build:v4   # compiles the v4 PoolManager the hook tests run against
 pnpm test:unit
 ```
 
-Fork tests against Robinhood Chain (public RPC):
+The live pool is SPY/USDG. Its fee follows the grade of a QQQ, NVDA and TSLA basket measured against SPY.
+
+Dry-run the full deploy on a fork of Robinhood Chain at the latest block (no broadcast):
 
 ```sh
 cd contracts
-ROBINHOOD_RPC=https://rpc.mainnet.chain.robinhood.com pnpm test:integration
+ROBINHOOD_RPC=https://rpc.mainnet.chain.robinhood.com pnpm deploy:fork
+```
+
+Fork tests pin block 127161593, so they need an RPC that serves historical state; the public RPC keeps only recent state:
+
+```sh
+cd contracts
+ROBINHOOD_RPC=<archive rpc> pnpm test:integration
 ```
 
 ## Read more

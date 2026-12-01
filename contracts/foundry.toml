@@ -9,7 +9,11 @@ multiline_func_header = 'params_first_multi'
 sort_imports = true
 
 [profile.default]
-fs_permissions = [{access = 'read', path = './out-v4'}, {access = 'read', path = '../sim/out'}]
+fs_permissions = [
+  {access = 'read', path = './out-v4'},
+  {access = 'read', path = '../sim/out'},
+  {access = 'read', path = './test/fixtures'}
+]
 # PoolManager (pragma 0.8.26) is built separately under [profile.v4]; routers and tokens compile here
 solc_version = '0.8.39'
 evm_version = 'cancun'
