@@ -5,7 +5,7 @@
     "build": "forge build",
     "lint:check": "forge fmt --check && solhint 'src/**/*.sol' 'script/**/*.sol' 'test/**/*.sol'",
     "lint:fix": "forge fmt && solhint --fix 'src/**/*.sol' 'script/**/*.sol' 'test/**/*.sol'",
-    "lint:natspec": "lintspec src",
+    "lint:natspec": "lintspec",
     "test:bulloak": "find test/unit -name '*.tree' | xargs -r bulloak check",
     "test:integration": "forge test --match-contract Integration -vvv",
     "test:unit": "forge test --match-contract Unit -vvv"
@@ -14,8 +14,8 @@
     "@uniswap/v4-core": "github:Uniswap/v4-core#bea7f6d1c11cd5dc4f0d5151ffa37a1c239feee6",
     "@uniswap/v4-hooks-public": "github:Uniswap/v4-hooks-public#e354058156f8f4f1aff1594a932513e7064956c7",
     "@uniswap/v4-periphery": "github:Uniswap/v4-periphery#c6e4754dab11bd38c6f08ac51c3c868569e93d64",
-    "forge-std": "github:foundry-rs/forge-std#v1.17.0",
-    "solady": "github:Vectorized/solady#v0.1.27"
+    "forge-std": "github:foundry-rs/forge-std#f3dae6e6ee381f25eb6a246f7da9b85c91a68219",
+    "solady": "github:Vectorized/solady#ca783f241435e5c4662b0175a1fae58f8cf7e3c5"
   },
   "devDependencies": {
     "solhint-community": "4.0.1",
