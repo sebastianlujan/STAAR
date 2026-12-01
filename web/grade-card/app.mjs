@@ -4,7 +4,7 @@ import { LETTERS, agoText, bandOf, cardOf, feePercent, feePreview, isAllowedRpcU
 
 const params = new URLSearchParams(location.search);
 const rpcUrl = params.get('rpc') || 'http://127.0.0.1:8545';
-const hook = params.get('hook') || '0x922405eEC60FF96b015ad033789230Df7708A0c4';
+const hook = params.get('hook') || '0xD8fB6C63EDCe80F5183B7B54c49ba7c7BB2e20C4';
 
 const $ = (id) => document.getElementById(id);
 const h = (tag, props, ...kids) => {
