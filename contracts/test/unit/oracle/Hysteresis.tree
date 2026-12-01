@@ -1,0 +1,9 @@
+UnitHysteresis
+├── when a better notch waits less than the hysteresis
+│   └── it should keep the old notch
+├── when a better notch waits the full hysteresis
+│   └── it should apply the new notch
+├── when a worse or equal notch arrives during a pending upgrade
+│   └── it should apply it at once and clear the pending upgrade
+└── when two better notches arrive
+    └── it should apply the worse of them after the hysteresis

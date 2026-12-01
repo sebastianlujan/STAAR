@@ -163,11 +163,10 @@ contract StarrRiskOracle is IRiskSampler, IRiskReader, IRiskGrader {
 
   /// @inheritdoc IRiskGrader
   function poke(address _basket) external {
-    (uint256 _sigma,) = basketSigma(_basket);
-    (address[] memory _tokens,) = IBasket(_basket).legs();
-    uint8 _notch = _notchOf(_sigma, _adjustment(_tokens));
-    // No hysteresis or frozen flags yet: the notch applies immediately
-    _risks[_basket] = Risk(_notch + 1, false, 0, 0);
+    (address[] memory _tokens, uint256[] memory _units) = _legsOf(_basket);
+    (uint256 _sigma,) = _sigmaOf(_tokens, _units);
+    // No frozen flags yet: a basket is never frozen once poked
+    uint8 _notch = _store(_basket, _notchOf(_sigma, _adjustment(_tokens)), false);
     emit Poked(_basket, _notch, false, _sigma);
   }
 
@@ -226,29 +225,11 @@ contract StarrRiskOracle is IRiskSampler, IRiskReader, IRiskGrader {
 
   /// @inheritdoc IRiskGrader
   function basketSigma(address _basket) public view returns (uint256 _sigma, int256 _beta) {
-    (address[] memory _tokens, uint256[] memory _units) = IBasket(_basket).legs();
-    if (_tokens.length == 0 || _tokens.length != _units.length) revert StarrRiskOracle_InvalidBasket();
-
-    uint256[] memory _values = new uint256[](_tokens.length);
-    uint256 _total;
+    (address[] memory _tokens, uint256[] memory _units) = _legsOf(_basket);
     for (uint256 _i; _i < _tokens.length; ++_i) {
-      address _feed = _configs[_tokens[_i]].feed;
-      if (_feed == address(0)) revert StarrRiskOracle_UnknownAsset(_tokens[_i]);
-      _values[_i] = _units[_i] * _states[_feed].lastPrice;
-      _total += _values[_i];
+      if (_configs[_tokens[_i]].feed == address(0)) revert StarrRiskOracle_UnknownAsset(_tokens[_i]);
     }
-    // No priced leg yet, so there is nothing to weigh
-    if (_total == 0) return (0, 0);
-
-    uint256 _idioSum;
-    for (uint256 _i; _i < _tokens.length; ++_i) {
-      (, int256 _legBeta, uint256 _idio) = moments(_tokens[_i]);
-      uint256 _weight = FixedPointMathLib.divWad(_values[_i], _total);
-      _beta += FixedPointMathLib.sMulWad(int256(_weight), _legBeta);
-      _idioSum += FixedPointMathLib.mulWad(FixedPointMathLib.mulWad(_weight, _weight), _idio);
-    }
-    uint256 _market2 = FixedPointMathLib.mulWad(uint256(FixedPointMathLib.sMulWad(_beta, _beta)), marketVariance());
-    return (FixedPointMathLib.sqrtWad(_DAYS * (_market2 + _idioSum)), _beta);
+    return _sigmaOf(_tokens, _units);
   }
 
   /// @inheritdoc IRiskSampler
@@ -297,6 +278,35 @@ contract StarrRiskOracle is IRiskSampler, IRiskReader, IRiskGrader {
       _state.covariance =
         SafeCastLib.toInt128(_ewma(_state.covariance, FixedPointMathLib.sMulWad(_return, _marketReturn)));
     }
+  }
+
+  /// @notice Applies a candidate notch to a basket's stored risk with the upgrade delay
+  /// @dev A worse or equal notch applies at once and clears the pending upgrade; a better one waits `_HYSTERESIS`
+  /// @param _basket The basket
+  /// @param _target The notch the current data gives
+  /// @param _frozen True when the basket is frozen
+  /// @return _applied The notch in force after the update
+  function _store(address _basket, uint8 _target, bool _frozen) internal returns (uint8 _applied) {
+    Risk memory _risk = _risks[_basket];
+    _risk.frozen = _frozen;
+    if (_risk.notchPlusOne == 0 || _target >= _risk.notchPlusOne - 1) {
+      _risk.notchPlusOne = _target + 1;
+      _risk.pendingSince = 0;
+    } else {
+      if (_risk.pendingSince == 0) {
+        _risk.pendingNotch = _target;
+        _risk.pendingSince = uint40(block.timestamp);
+      } else if (_target > _risk.pendingNotch) {
+        // Only the worst candidate since the upgrade started may apply
+        _risk.pendingNotch = _target;
+      }
+      if (block.timestamp - _risk.pendingSince >= _HYSTERESIS) {
+        _risk.notchPlusOne = _risk.pendingNotch + 1;
+        _risk.pendingSince = 0;
+      }
+    }
+    _risks[_basket] = _risk;
+    return _risk.notchPlusOne - 1;
   }
 
   /// @notice Blends an observation into an EWMA, `lambda * old + (1 - lambda) * x`
@@ -373,6 +383,44 @@ contract StarrRiskOracle is IRiskSampler, IRiskReader, IRiskGrader {
     try IAggregatorV3(_feed).getRoundData(_id) returns (uint80, int256 _a, uint256, uint256 _u, uint80) {
       return (_a, _u);
     } catch {}
+  }
+
+  /// @notice Reads a basket's legs and rejects empty or mismatched arrays
+  /// @param _basket The basket
+  /// @return _tokens The basket's tokens
+  /// @return _units The units held of each token
+  function _legsOf(address _basket) internal view returns (address[] memory _tokens, uint256[] memory _units) {
+    (_tokens, _units) = IBasket(_basket).legs();
+    if (_tokens.length == 0 || _tokens.length != _units.length) revert StarrRiskOracle_InvalidBasket();
+  }
+
+  /// @notice Computes a basket's volatility and beta; an unregistered leg weighs nothing
+  /// @param _tokens The basket's tokens
+  /// @param _units The units held of each token
+  /// @return _sigma The annualized basket volatility in WAD
+  /// @return _beta The value-weighted basket beta in WAD
+  function _sigmaOf(
+    address[] memory _tokens,
+    uint256[] memory _units
+  ) internal view returns (uint256 _sigma, int256 _beta) {
+    uint256[] memory _values = new uint256[](_tokens.length);
+    uint256 _total;
+    for (uint256 _i; _i < _tokens.length; ++_i) {
+      _values[_i] = _units[_i] * _states[_configs[_tokens[_i]].feed].lastPrice;
+      _total += _values[_i];
+    }
+    // No priced leg yet, so there is nothing to weigh
+    if (_total == 0) return (0, 0);
+
+    uint256 _idioSum;
+    for (uint256 _i; _i < _tokens.length; ++_i) {
+      (, int256 _legBeta, uint256 _idio) = moments(_tokens[_i]);
+      uint256 _weight = FixedPointMathLib.divWad(_values[_i], _total);
+      _beta += FixedPointMathLib.sMulWad(int256(_weight), _legBeta);
+      _idioSum += FixedPointMathLib.mulWad(FixedPointMathLib.mulWad(_weight, _weight), _idio);
+    }
+    uint256 _market2 = FixedPointMathLib.mulWad(uint256(FixedPointMathLib.sMulWad(_beta, _beta)), marketVariance());
+    return (FixedPointMathLib.sqrtWad(_DAYS * (_market2 + _idioSum)), _beta);
   }
 
   /// @notice Returns the notch adjustment of a basket's legs, positive is worse
