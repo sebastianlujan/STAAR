@@ -18,8 +18,7 @@ contract UnitRegistry is Test {
   SampledOracle internal _oracle;
 
   function setUp() public {
-    IStarrRiskOracle.Params memory _params = IStarrRiskOracle.Params(0.97e18, 5 days, 150, 4e18, 1.5e18);
-    _oracle = new SampledOracle(_owner, address(_marketFeed), _params);
+    _oracle = new SampledOracle(_owner, address(_marketFeed), IStarrRiskOracle.Params(0.97e18, 5 days, 150, 4e18, 1e18));
   }
 
   function test_WhenTheCallerIsNotTheOwner() external {
@@ -129,11 +128,10 @@ contract UnitRegistry is Test {
   }
 
   function test_WhenTheConstructorGetsAZeroOwnerOrMarketFeed() external {
-    IStarrRiskOracle.Params memory _params = _oracle.params();
     vm.expectRevert(IStarrAccess.StarrRiskOracle_ZeroAddress.selector);
-    new StarrRiskOracle(address(0), address(_marketFeed), _params);
+    new StarrRiskOracle(address(0), address(_marketFeed), IStarrRiskOracle.Params(0.97e18, 5 days, 150, 4e18, 1e18));
     vm.expectRevert(IStarrAccess.StarrRiskOracle_ZeroAddress.selector);
-    new StarrRiskOracle(_owner, address(0), _params);
+    new StarrRiskOracle(_owner, address(0), IStarrRiskOracle.Params(0.97e18, 5 days, 150, 4e18, 1e18));
   }
 }
 

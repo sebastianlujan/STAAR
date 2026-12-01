@@ -23,46 +23,55 @@ contract StarrRiskOracle is IRiskSampler {
   /// @inheritdoc IStarrAccess
   address public immutable OWNER;
   /// @notice The market factor feed
-  address public immutable MARKET_FEED;
+  address internal immutable _MARKET_FEED;
   /// @notice The market feed's `10 ** (18 - decimals)`
-  uint256 public immutable MARKET_SCALE;
+  uint256 internal immutable _MARKET_SCALE;
   /// @notice The EWMA decay factor, WAD
-  uint256 public immutable LAMBDA;
-  /// @notice `ln(LAMBDA)`, cached for the bias correction
-  int256 public immutable LN_LAMBDA;
+  uint256 internal immutable _LAMBDA;
+  /// @notice `ln(_LAMBDA)`, cached for the bias correction
+  int256 internal immutable _LN_LAMBDA;
   /// @notice The pending-upgrade delay, seconds
-  uint40 public immutable HYSTERESIS;
+  uint40 internal immutable _HYSTERESIS;
   /// @notice Calendar days before today where the first sample starts
-  uint40 public immutable SEED_DAYS;
+  uint40 internal immutable _SEED_DAYS;
+  /// @notice The distance to default at or above which a basket is safe, WAD
   int256 internal immutable _DD_SAFE;
+  /// @notice The distance to default below which a basket is in distress, WAD
   int256 internal immutable _DD_DISTRESS;
 
   /// @inheritdoc IStarrAccess
   bool public locked;
 
+  /// @notice The registered tokens, in registry order
   address[] internal _assets;
+  /// @notice A token's registration
   mapping(address _token => AssetConfig _config) internal _configs;
+  /// @notice The token a feed serves
   mapping(address _feed => address _token) internal _tokenOf;
+  /// @notice A feed's sampling state
   mapping(address _feed => AssetState _state) internal _states;
+  /// @notice The market feed's sampling state
   AssetState internal _market;
 
+  /// @notice Restricts a function to the owner
   modifier onlyOwner() {
     if (msg.sender != OWNER) revert StarrRiskOracle_OnlyOwner();
     _;
   }
 
+  /// @notice Sets the owner, market feed and parameters
   /// @param _owner The only account that can call owner setters, until `lock`
   /// @param _marketFeed The market factor feed
   /// @param _params The oracle parameters
   constructor(address _owner, address _marketFeed, IStarrRiskOracle.Params memory _params) {
     if (_owner == address(0) || _marketFeed == address(0)) revert StarrRiskOracle_ZeroAddress();
     OWNER = _owner;
-    MARKET_FEED = _marketFeed;
-    MARKET_SCALE = 10 ** (18 - IAggregatorV3(_marketFeed).decimals());
-    LAMBDA = _params.lambda;
-    LN_LAMBDA = FixedPointMathLib.lnWad(int256(_params.lambda));
-    HYSTERESIS = _params.hysteresis;
-    SEED_DAYS = _params.seedDays;
+    _MARKET_FEED = _marketFeed;
+    _MARKET_SCALE = 10 ** (18 - IAggregatorV3(_marketFeed).decimals());
+    _LAMBDA = _params.lambda;
+    _LN_LAMBDA = FixedPointMathLib.lnWad(int256(_params.lambda));
+    _HYSTERESIS = _params.hysteresis;
+    _SEED_DAYS = _params.seedDays;
     _DD_SAFE = _params.ddSafe;
     _DD_DISTRESS = _params.ddDistress;
   }
@@ -82,7 +91,7 @@ contract StarrRiskOracle is IRiskSampler {
     AssetConfig storage _config = _configs[_token];
     address _oldFeed = _config.feed;
     if (_feed != _oldFeed) {
-      if (_feed == MARKET_FEED || _tokenOf[_feed] != address(0)) revert StarrRiskOracle_FeedInUse(_feed);
+      if (_feed == _MARKET_FEED || _tokenOf[_feed] != address(0)) revert StarrRiskOracle_FeedInUse(_feed);
       if (_oldFeed == address(0)) {
         _assets.push(_token);
       } else {
@@ -97,12 +106,6 @@ contract StarrRiskOracle is IRiskSampler {
     }
     _config.ddExempt = _ddExempt;
     emit AssetSet(_token, _feed, _ddExempt);
-  }
-
-  /// @notice Returns the oracle parameters
-  /// @return _params The parameters
-  function params() external view returns (IStarrRiskOracle.Params memory _params) {
-    return IStarrRiskOracle.Params(LAMBDA, HYSTERESIS, SEED_DAYS, _DD_SAFE, _DD_DISTRESS);
   }
 
   /// @inheritdoc IRiskSampler
