@@ -33,7 +33,7 @@ import {RoundHints} from 'test/utils/RoundHints.sol';
 
 /// @notice The STARR flow on a local anvil fork of Robinhood Chain (4663). `demo()` deploys, seeds the real feeds,
 /// grades the basket, swaps at its fee, drips the escrowed manager fee and bids for the seat. Run next with the printed
-/// exports: `seat()` seats the bidder and swaps, `rent()` drips half the rent, `freeze()` freezes the grade. Forge
+/// exports: `seat()` seats the bidder and swaps, `rent()` drips one hour of rent, `freeze()` freezes the grade. Forge
 /// broadcasts after a run ends, so each run moves anvil's clock at most once, before its first transaction
 contract Demo is Deploy {
   using stdStorage for StdStorage;
@@ -44,7 +44,7 @@ contract Demo is Deploy {
   int256 internal constant _LIQUIDITY = 1e14;
   /// @notice Puts a second ready weekday past due from any sample day, Friday included
   uint256 internal constant _FREEZE_ADVANCE = 5 days;
-  /// @notice Half the 1-day term, so the drip donates about half the rent
+  /// @notice Half the 1-day term; one drip still donates only one 1-hour window of the vested rent
   uint256 internal constant _RENT_ADVANCE = 12 hours;
   /// @notice The manager fee the seated manager sets, in pips, below the 500 cap
   uint24 internal constant _MANAGER_RATE = 300;
@@ -112,7 +112,7 @@ contract Demo is Deploy {
     vm.assertEq(_earned, _expected, 'manager fee is not abs(unspecified delta) * rate / 1e6');
   }
 
-  /// @notice Run after `seat()` with the same exports: moves half a term ahead and drips the vested rent to LPs
+  /// @notice Run after `seat()` with the same exports: moves half a term ahead and drips one hour of rent to LPs
   function rent() external {
     DeploymentParams memory _p = _deploymentParams[block.chainid];
     IStarrSeatAuction _seat = StarrHook(vm.envAddress('DEMO_HOOK')).SEAT();
@@ -124,8 +124,8 @@ contract Demo is Deploy {
     _seat.drip();
     vm.stopBroadcast();
     uint256 _donated = _held - IERC20(_p.currency1).balanceOf(address(_seat));
-    console.log('drip 12h into the term: rent held / donated to LPs (USDG units)', _held, _donated);
-    vm.assertApproxEqRel(_donated, _held / 2, 0.01e18, 'drip did not donate about half the rent');
+    console.log('drip 12h into the term, one 1h window: rent held / donated to LPs (USDG units)', _held, _donated);
+    vm.assertApproxEqRel(_donated, _held / 24, 0.01e18, 'drip did not donate about one hour of rent');
   }
 
   /// @notice Run after `rent()` with the same exports: moves time past the sampling lag, pokes the basket frozen,

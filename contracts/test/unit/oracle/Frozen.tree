@@ -19,6 +19,11 @@ UnitFrozen
 │   └── it should freeze the basket
 ├── when a feed has no latest round
 │   └── it should freeze the basket
+├── when the market feed is over 25 hours old on a Wednesday
+│   ├── it should freeze the basket
+│   └── it should clear the frozen flag once the feed is fresh
+├── when the market feed has no latest round
+│   └── it should freeze the basket
 ├── when sampling is one ready day behind
 │   └── it should not freeze the basket
 ├── when sampling is two ready days behind

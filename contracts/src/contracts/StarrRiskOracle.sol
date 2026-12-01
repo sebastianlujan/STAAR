@@ -437,6 +437,12 @@ contract StarrRiskOracle is IRiskSampler, IRiskReader, IRiskGrader {
     // Frozen once a second ready day has passed unsampled; one pending day is the normal keeper lag
     if (gridTime(_weekdayFrom(_weekdayFrom(_lastDay + 1) + 1)) <= block.timestamp) return true;
     uint256 _age = _maxAge();
+    // A stopped market feed makes `sample` skip every day as a holiday, so it freezes like a stale leg
+    try IAggregatorV3(_MARKET_FEED).latestRoundData() returns (uint80, int256, uint256, uint256 _updatedAt, uint80) {
+      if (_updatedAt + _age < block.timestamp) return true;
+    } catch {
+      return true;
+    }
     for (uint256 _i; _i < _tokens.length; ++_i) {
       address _feed = _configs[_tokens[_i]].feed;
       if (_feed == address(0) || _states[_feed].samples == 0) return true;

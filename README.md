@@ -98,7 +98,7 @@ pnpm demo:freeze
 ```
 
 - `demo:seat` moves anvil's clock 15 minutes ahead and settles the auction. The bidder becomes the manager and lowers its fee to 3 bps, and a swap pays it exactly `abs(unspecified delta) × rate / 1e6` as claims.
-- `demo:rent` moves the clock 12 hours ahead, half the term, and `drip()` donates about half the rent to the LPs.
+- `demo:rent` moves the clock 12 hours ahead, half the term, and `drip()` donates one hour of rent to the LPs: one call pays at most one 1-hour window.
 - `demo:freeze` moves the clock 5 days ahead, so sampling falls more than one ready day behind, and pokes the basket: `riskOf` reads frozen, a swap reverts with `StarrHook_Frozen`, and the liquidity is still removed.
 
 Forge broadcasts a script's transactions after the script ends, so each scene moves the clock once, before its first transaction. The public RPC serves state only for roughly the last 10 minutes and anvil fetches it lazily, so run all four commands within 10 minutes of starting anvil, or restart anvil. The demo takes about 4 minutes, almost all of it seeding 60 calendar days of feed history; `DEMO_SEED_DAYS` changes the window.
@@ -135,8 +135,9 @@ ROBINHOOD_RPC=https://rpc.mainnet.chain.robinhood.com forge test --match-contrac
 ## Known limits
 
 - Fees (500 + 500 × notch pips) and `minRent` (10 to 120 USDG) are placeholders until the LVR study calibrates them.
-- Anyone can call `drip()`, and someone should call it often: a just-in-time LP added right before a drip shares the rent vested since the previous one. Frequent drips bound that capture to one interval; they do not remove it.
+- Anyone can call `drip()`, and someone should call it every hour: one call donates at most one 1-hour window of rent and leaves the rest due, so a just-in-time LP added right before a drip shares at most that window. The escrowed manager-fee claims since the last drip go in full.
 - `initialize` can be front-run before the pool is live: the hook checks the pool key, not the sender, so someone else can set the starting price. Low impact, since the pool holds no liquidity yet.
+- A stopped market feed freezes the basket, like a stale leg feed (25h, 73h Saturday to Monday).
 - A keeper must sample each weekday and poke the basket. Without one the grade goes stale and the pool fails closed: swaps and bids halt, LP exits still work. No keeper is built yet.
 - The manager earns ERC-6909 claims, not tokens, and redeems them through its own `unlock` (burn, then take); no redeem helper ships.
 

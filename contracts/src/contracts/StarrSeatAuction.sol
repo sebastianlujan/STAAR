@@ -28,6 +28,8 @@ contract StarrSeatAuction is SafeCallback, IStarrSeatAuction {
   uint40 internal constant _EXTENSION = 5 minutes;
   /// @notice Longest auction or term, so end times cannot overflow uint40
   uint40 internal constant _MAX_DURATION = 365 days;
+  /// @notice The longest time one `drip` pays rent for, so liquidity added just before it captures at most this
+  uint40 internal constant _DRIP_WINDOW = 1 hours;
 
   /// @inheritdoc IStarrSeatAuction
   uint24 public constant MANAGER_FEE_CAP = 500;
@@ -70,6 +72,8 @@ contract StarrSeatAuction is SafeCallback, IStarrSeatAuction {
   uint256 internal _rentDonated;
   /// @notice Rent of earlier terms not yet donated
   uint256 internal _carry;
+  /// @notice When a drip last donated anything
+  uint40 internal _lastDrip;
 
   /// @notice Binds the auction to one pool and basket with an immutable config
   /// @param _poolManager The PoolManager
@@ -175,14 +179,22 @@ contract StarrSeatAuction is SafeCallback, IStarrSeatAuction {
       uint256 _elapsed = FixedPointMathLib.min(block.timestamp - (_current.end - TERM_DURATION), TERM_DURATION);
       _vested = _rent * _elapsed / TERM_DURATION;
     }
-    uint256 _due = _carry + _vested - _rentDonated;
+    uint256 _carried = _carry;
+    // At most one window of the rent and the carry, rounded up so a small rent still drains; the rest stays due
+    uint256 _window = FixedPointMathLib.min(block.timestamp - _lastDrip, _DRIP_WINDOW);
+    uint256 _due = FixedPointMathLib.min(
+      _carried + _vested - _rentDonated, FixedPointMathLib.mulDivUp(_rent + _carried, _window, TERM_DURATION)
+    );
     uint256 _fee0 = poolManager.balanceOf(address(this), _CURRENCY0.toId());
     uint256 _fee1 = poolManager.balanceOf(address(this), _CURRENCY1.toId());
     // Pool.donate reverts with no liquidity in range, so everything stays in escrow for a later drip
     if (_due + _fee0 + _fee1 == 0 || StateLibrary.getLiquidity(poolManager, _poolKey().toId()) == 0) return;
 
-    _carry = 0;
-    _rentDonated = _vested;
+    // The carry drains first
+    uint256 _fromCarry = FixedPointMathLib.min(_carried, _due);
+    _carry = _carried - _fromCarry;
+    _rentDonated += _due - _fromCarry;
+    _lastDrip = uint40(block.timestamp);
     emit Dripped(_fee0, _fee1 + _due);
 
     poolManager.unlock(abi.encode(_fee0, _fee1, _due));
