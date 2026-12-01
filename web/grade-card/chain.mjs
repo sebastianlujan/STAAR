@@ -1,4 +1,6 @@
 // Read-only JSON-RPC client with hand-rolled ABI coding for exactly the views the card needs.
+import { chainMismatch } from './model.mjs';
+
 const SEL = {
   riskReader: '0x12d05492', // RISK_READER()
   basket: '0xef4050de', // BASKET()
@@ -42,28 +44,39 @@ function legsOf(hex) {
   return { tokens: items(0).map((k) => addr(hex, k)), units: items(1).map((k) => word(hex, k)) };
 }
 
+const TIMEOUT_S = 10;
 let id = 0;
 export async function rpc(url, method, params) {
+  const failed = (otherwise) => (e) => {
+    throw new Error(e.name === 'TimeoutError' ? `The request timed out: ${url} did not answer within ${TIMEOUT_S} seconds.` : otherwise);
+  };
   const res = await fetch(url, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ jsonrpc: '2.0', id: ++id, method, params }),
-  }).catch(() => {
-    throw new Error(`Cannot reach ${url}.`);
-  });
+    // Also aborts the body read below
+    signal: AbortSignal.timeout(TIMEOUT_S * 1000),
+  }).catch(failed(`Cannot reach ${url}.`));
   if (!res.ok) throw new Error(`The RPC answered HTTP ${res.status}.`);
-  const { result, error } = await res.json();
-  if (error) throw new Error(error.message);
+  const { result, error } = await res.json().catch(failed(`${url} did not answer with JSON.`));
+  // A node reports a reverted call as a JSON-RPC error
+  if (error) throw Object.assign(new Error(error.message), { reverted: true });
   return result;
 }
+
+// A reverted call reads as `fallback`; a timeout or lost connection fails the whole read instead
+const onRevert = (fallback) => (e) => {
+  if (!e.reverted) throw e;
+  return fallback;
+};
 
 const symbolOf = (call, token) =>
   BigInt(token) === 0n
     ? Promise.resolve('ETH')
-    : call(token, SEL.symbol).then(text, () => `${token.slice(0, 6)}…${token.slice(-4)}`);
+    : call(token, SEL.symbol).then(text, onRevert(`${token.slice(0, 6)}…${token.slice(-4)}`));
 
 // The oracle counts a failed call or an answer under 32 bytes as set; null marks it unreadable
-const flagOf = (call, token, sel) => call(token, sel).then((h) => (h.length >= 66 ? word(h, 0) !== 0n : null), () => null);
+const flagOf = (call, token, sel) => call(token, sel).then((h) => (h.length >= 66 ? word(h, 0) !== 0n : null), onRevert(null));
 
 async function legOf(call, oracle, token, units) {
   const [feedHex, mom, symbol, paused, oraclePaused] = await Promise.all([
@@ -75,7 +88,7 @@ async function legOf(call, oracle, token, units) {
   ]);
   const feed = BigInt(feedHex) === 0n ? null : addr(feedHex, 0);
   const [state, round] = feed
-    ? await Promise.all([call(oracle, SEL.assetState + arg(feed)), call(feed, SEL.latestRoundData).catch(() => null)])
+    ? await Promise.all([call(oracle, SEL.assetState + arg(feed)), call(feed, SEL.latestRoundData).catch(onRevert(null))])
     : [null, null];
   const [samples, lastPrice] = state ? [Number(word(state, 1)), word(state, 2)] : [0, 0n];
   const updatedAt = round?.length >= 2 + 64 * 5 ? Number(word(round, 3)) : null;
@@ -85,6 +98,9 @@ async function legOf(call, oracle, token, units) {
 
 /** Reads everything the card shows from the hook address, at one block. */
 export async function readCard(url, hook) {
+  // Contract reads on another chain would show a wrong card, so nothing is read there
+  const mismatch = chainMismatch(await rpc(url, 'eth_chainId', []));
+  if (mismatch) throw new Error(mismatch);
   const block = await rpc(url, 'eth_getBlockByNumber', ['latest', false]);
   const call = (to, data) => rpc(url, 'eth_call', [{ to, data }, block.number]);
   const [oracleHex, basketHex, c0, c1] = await Promise.all(
@@ -99,7 +115,7 @@ export async function readCard(url, hook) {
     call(oracle, SEL.marketVariance),
     call(oracle, SEL.marketState),
     call(oracle, SEL.lastDay),
-    call(oracle, SEL.basketSigma + arg(basket)).catch(() => null), // reverts while a leg is unregistered
+    call(oracle, SEL.basketSigma + arg(basket)).catch(onRevert(null)), // reverts while a leg is unregistered
     Promise.all(Array.from({ length: 12 }, (_, n) => call(hook, SEL.feeByNotch + arg(n)))),
     Promise.all([c0, c1].map((h) => symbolOf(call, addr(h, 0)))),
   ]);

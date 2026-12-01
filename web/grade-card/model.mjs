@@ -1,4 +1,4 @@
-// Pure grade-card math, no I/O. WAD (1e18) values stay BigInt; display values are Numbers.
+// Pure grade-card math and input rules, no I/O. WAD (1e18) values stay BigInt; display values are Numbers.
 export const WAD = 10n ** 18n;
 export const LETTERS = ['A+', 'A', 'A-', 'B+', 'B', 'B-', 'C+', 'C', 'C-', 'D+', 'D', 'D-'];
 const DAY = 86400;
@@ -106,6 +106,28 @@ export const reasonText = ({ code, leg }) => REASONS[code].map((s) => s.replace(
  */
 export const stateOf = (frozen, reasons) =>
   frozen ? (reasons.length ? 'frozen' : 'cleared') : reasons.length ? 'freezing' : 'live';
+
+export const CHAIN_ID = 4663; // Robinhood Chain
+const LOCAL_HOSTS = ['localhost', '127.0.0.1', '[::1]'];
+
+/** True for an https URL, or an http URL on this machine (a local node or fork). */
+export function isAllowedRpcUrl(text) {
+  try {
+    const { protocol, hostname } = new URL(text);
+    return protocol === 'https:' || (protocol === 'http:' && LOCAL_HOSTS.includes(hostname));
+  } catch {
+    return false;
+  }
+}
+
+/** Null when an `eth_chainId` answer is Robinhood Chain, else why the card will not read it. */
+export function chainMismatch(hex) {
+  const id = /^0x[0-9a-f]+$/i.test(hex) ? Number(hex) : NaN;
+  if (id === CHAIN_ID) return null;
+  return Number.isSafeInteger(id)
+    ? `This RPC is chain ${id}, the card expects Robinhood Chain ${CHAIN_ID}.`
+    : `This RPC did not say which chain it serves; the card expects Robinhood Chain ${CHAIN_ID}.`;
+}
 
 /** Derives the card from raw chain reads. */
 export function cardOf(raw) {
