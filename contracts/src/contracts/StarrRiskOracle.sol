@@ -1,16 +1,19 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.26;
 
+import {IRiskGrader} from 'interfaces/IRiskGrader.sol';
+import {IRiskReader} from 'interfaces/IRiskReader.sol';
 import {IRiskSampler} from 'interfaces/IRiskSampler.sol';
 import {IStarrAccess} from 'interfaces/IStarrAccess.sol';
 import {IStarrRiskOracle} from 'interfaces/IStarrRiskOracle.sol';
 import {IAggregatorV3} from 'interfaces/external/IAggregatorV3.sol';
+import {IBasket} from 'interfaces/external/IBasket.sol';
 import {FixedPointMathLib} from 'solady/utils/FixedPointMathLib.sol';
 import {SafeCastLib} from 'solady/utils/SafeCastLib.sol';
 
 /// @title StarrRiskOracle
 /// @notice Grades baskets from sampled Chainlink feeds; this step holds the registry and grid sampling
-contract StarrRiskOracle is IRiskSampler {
+contract StarrRiskOracle is IRiskSampler, IRiskReader, IRiskGrader {
   /// @notice A registered asset
   /// @param feed The token's Chainlink feed
   /// @param scale The factor `10 ** (18 - feed decimals)`, cached so sampling never reads `decimals`
@@ -27,6 +30,16 @@ contract StarrRiskOracle is IRiskSampler {
   uint256 internal constant _EXP_NEG_HALF = 606_530_659_712_633_423;
   /// @notice Round 1 of phase 1, the earliest round a feed can have
   uint80 internal constant _FIRST_ROUND = (1 << 64) | 1;
+
+  /// @notice The PRIIPs pt 52 summary risk indicator, 4 bits per cell, the cell of `(crm, mrm)` at bit `4 * (7 * (crm - 1) + mrm - 1)`
+  uint256 internal constant _SRI = 0x766666676555557655555765433376543217654321;
+  /// @notice The sample count below which a leg counts as short history
+  uint32 internal constant _MIN_SAMPLES = 30;
+  /// @notice Trading days per year, for annualizing
+  uint256 internal constant _DAYS = 252;
+
+  /// @inheritdoc IRiskGrader
+  uint8 public constant ISSUER_CRM = 4;
 
   /// @inheritdoc IStarrAccess
   address public immutable OWNER;
@@ -62,6 +75,8 @@ contract StarrRiskOracle is IRiskSampler {
   mapping(address _feed => AssetState _state) internal _states;
   /// @notice The market feed's sampling state
   AssetState internal _market;
+  /// @notice A basket's stored risk
+  mapping(address _basket => Risk _risk) internal _risks;
 
   /// @notice Restricts a function to the owner
   modifier onlyOwner() {
@@ -146,6 +161,23 @@ contract StarrRiskOracle is IRiskSampler {
     emit Sampled(_day);
   }
 
+  /// @inheritdoc IRiskGrader
+  function poke(address _basket) external {
+    (uint256 _sigma,) = basketSigma(_basket);
+    (address[] memory _tokens,) = IBasket(_basket).legs();
+    uint8 _notch = _notchOf(_sigma, _adjustment(_tokens));
+    // No hysteresis or frozen flags yet: the notch applies immediately
+    _risks[_basket] = Risk(_notch + 1, false, 0, 0);
+    emit Poked(_basket, _notch, false, _sigma);
+  }
+
+  /// @inheritdoc IRiskReader
+  function riskOf(address _basket) external view returns (uint8 _notch, bool _frozen) {
+    Risk memory _risk = _risks[_basket];
+    if (_risk.notchPlusOne == 0) return (11, true);
+    return (_risk.notchPlusOne - 1, _risk.frozen);
+  }
+
   /// @inheritdoc IRiskSampler
   function assets() external view returns (address[] memory _tokens) {
     return _assets;
@@ -176,14 +208,47 @@ contract StarrRiskOracle is IRiskSampler {
     return _lastDay;
   }
 
+  /// @inheritdoc IRiskGrader
+  function sri(uint8 _mrm, uint8 _crm) external pure returns (uint8 _sri) {
+    if (_mrm == 0 || _mrm > 7 || _crm == 0 || _crm > 6) revert StarrRiskOracle_InvalidClass();
+    return uint8((_SRI >> (4 * (7 * (_crm - 1) + _mrm - 1))) & 0xf);
+  }
+
   /// @inheritdoc IRiskSampler
-  function moments(address _token) external view returns (uint256 _variance, int256 _beta, uint256 _idio) {
+  function moments(address _token) public view returns (uint256 _variance, int256 _beta, uint256 _idio) {
     AssetState memory _state = _states[_configs[_token].feed];
     uint256 _weight = _weightOf(_state.samples);
     if (_weight == 0) return (0, 0, 0);
     _variance = FixedPointMathLib.divWad(_state.variance, _weight);
     int256 _covariance = FixedPointMathLib.sDivWad(_state.covariance, int256(_weight));
     (_beta, _idio) = _split(_variance, _covariance, marketVariance());
+  }
+
+  /// @inheritdoc IRiskGrader
+  function basketSigma(address _basket) public view returns (uint256 _sigma, int256 _beta) {
+    (address[] memory _tokens, uint256[] memory _units) = IBasket(_basket).legs();
+    if (_tokens.length == 0 || _tokens.length != _units.length) revert StarrRiskOracle_InvalidBasket();
+
+    uint256[] memory _values = new uint256[](_tokens.length);
+    uint256 _total;
+    for (uint256 _i; _i < _tokens.length; ++_i) {
+      address _feed = _configs[_tokens[_i]].feed;
+      if (_feed == address(0)) revert StarrRiskOracle_UnknownAsset(_tokens[_i]);
+      _values[_i] = _units[_i] * _states[_feed].lastPrice;
+      _total += _values[_i];
+    }
+    // No priced leg yet, so there is nothing to weigh
+    if (_total == 0) return (0, 0);
+
+    uint256 _idioSum;
+    for (uint256 _i; _i < _tokens.length; ++_i) {
+      (, int256 _legBeta, uint256 _idio) = moments(_tokens[_i]);
+      uint256 _weight = FixedPointMathLib.divWad(_values[_i], _total);
+      _beta += FixedPointMathLib.sMulWad(int256(_weight), _legBeta);
+      _idioSum += FixedPointMathLib.mulWad(FixedPointMathLib.mulWad(_weight, _weight), _idio);
+    }
+    uint256 _market2 = FixedPointMathLib.mulWad(uint256(FixedPointMathLib.sMulWad(_beta, _beta)), marketVariance());
+    return (FixedPointMathLib.sqrtWad(_DAYS * (_market2 + _idioSum)), _beta);
   }
 
   /// @inheritdoc IRiskSampler
@@ -310,6 +375,16 @@ contract StarrRiskOracle is IRiskSampler {
     } catch {}
   }
 
+  /// @notice Returns the notch adjustment of a basket's legs, positive is worse
+  /// @dev The distance-to-default term is zero until the fundamentals land
+  /// @param _tokens The basket's tokens
+  /// @return _adjust +1 when any leg has fewer than 30 samples
+  function _adjustment(address[] memory _tokens) internal view returns (int256 _adjust) {
+    for (uint256 _i; _i < _tokens.length; ++_i) {
+      if (_states[_configs[_tokens[_i]].feed].samples < _MIN_SAMPLES) return 1;
+    }
+  }
+
   /// @notice Splits an asset's variance into its market part and the idiosyncratic rest
   /// @param _variance The asset's corrected variance in WAD
   /// @param _covariance The asset's corrected covariance with the market in WAD
@@ -325,5 +400,16 @@ contract StarrRiskOracle is IRiskSampler {
     _beta = FixedPointMathLib.sDivWad(_covariance, int256(_marketVariance));
     uint256 _explained = FixedPointMathLib.mulWad(uint256(FixedPointMathLib.sMulWad(_beta, _beta)), _marketVariance);
     return (_beta, FixedPointMathLib.zeroFloorSub(_variance, _explained));
+  }
+
+  /// @notice Maps a volatility and an adjustment to a notch
+  /// @param _sigma The annualized volatility in WAD
+  /// @param _adjust The notch adjustment, positive is worse; clamped to [-1, 1]
+  /// @return _notch The notch, clamped to [0, 11]
+  function _notchOf(uint256 _sigma, int256 _adjust) internal pure returns (uint8 _notch) {
+    // Edges belong to the higher band
+    int256 _base = _sigma < 0.12e18 ? int256(1) : _sigma < 0.2e18 ? int256(4) : _sigma < 0.3e18 ? int256(7) : int256(10);
+    int256 _total = _base + FixedPointMathLib.clamp(_adjust, -1, 1);
+    return uint8(uint256(FixedPointMathLib.clamp(_total, 0, 11)));
   }
 }
