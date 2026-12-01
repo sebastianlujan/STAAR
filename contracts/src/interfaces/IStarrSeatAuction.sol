@@ -1,0 +1,91 @@
+// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.26;
+
+/// @title IStarrSeatAuction
+/// @notice English auction for the pool's manager seat, floored at the rent for the basket's risk notch
+interface IStarrSeatAuction {
+  /*///////////////////////////////////////////////////////////////
+                            STRUCTS
+  //////////////////////////////////////////////////////////////*/
+  /// @notice Constructor parameters, immutable after deploy
+  /// @param auctionDuration How long an auction runs from its first bid, in seconds
+  /// @param termDuration How long a winner holds the seat, in seconds
+  /// @param minRent The bid floor per notch, in currency1 units, non-decreasing in notch
+  struct Config {
+    uint40 auctionDuration;
+    uint40 termDuration;
+    uint256[12] minRent;
+  }
+
+  /// @notice The open auction
+  /// @param bidder The high bidder
+  /// @param end When bidding closes
+  /// @param amount The high bid, in currency1 units
+  struct Auction {
+    address bidder;
+    uint40 end;
+    uint256 amount;
+  }
+
+  /*///////////////////////////////////////////////////////////////
+                            EVENTS
+  //////////////////////////////////////////////////////////////*/
+  /// @notice Emitted when a bid becomes the high bid
+  /// @param _bidder The bidder
+  /// @param _amount The bid, in currency1 units
+  /// @param _end When bidding closes, after any extension
+  event BidPlaced(address indexed _bidder, uint256 _amount, uint40 _end);
+
+  /*///////////////////////////////////////////////////////////////
+                            ERRORS
+  //////////////////////////////////////////////////////////////*/
+  /// @notice Thrown when an address is zero, a duration is 0 or above 365 days, or `minRent` starts at 0 or decreases
+  error StarrSeatAuction_InvalidConfig();
+
+  /// @notice Thrown when the basket's grade is frozen, including a basket that was never poked
+  error StarrSeatAuction_Frozen();
+
+  /// @notice Thrown when bidding after the auction end
+  error StarrSeatAuction_AuctionEnded();
+
+  /// @notice Thrown when a bid is below the notch floor or less than 5% over the high bid
+  error StarrSeatAuction_BidTooLow();
+
+  /*///////////////////////////////////////////////////////////////
+                              LOGIC
+  //////////////////////////////////////////////////////////////*/
+  /// @notice Bids for the next term, opening an auction if none is open, and pulls `_amount` of currency1
+  /// @dev Floor: the notch's `minRent` and 5% over the high bid. A bid in the last 5 minutes extends the end
+  /// @param _amount The bid, in currency1 units
+  function bid(uint256 _amount) external;
+
+  /*///////////////////////////////////////////////////////////////
+                            VARIABLES
+  //////////////////////////////////////////////////////////////*/
+  /// @notice Returns the hook of the bound pool
+  /// @return _hook The hook
+  function HOOK() external view returns (address _hook);
+
+  /// @notice Returns how long an auction runs from its first bid
+  /// @return _duration The duration, in seconds
+  function AUCTION_DURATION() external view returns (uint40 _duration);
+
+  /// @notice Returns how long a winner holds the seat
+  /// @return _duration The duration, in seconds
+  function TERM_DURATION() external view returns (uint40 _duration);
+
+  /// @notice Returns the bid floor for a notch
+  /// @dev Notches above 11 read as 11
+  /// @param _notch The risk notch, from 0 = A+ to 11 = D-
+  /// @return _rent The floor, in currency1 units
+  function minRent(uint8 _notch) external view returns (uint256 _rent);
+
+  /// @notice Returns the outbid amounts credited to a bidder
+  /// @param _bidder The bidder
+  /// @return _amount The refund, in currency1 units
+  function refunds(address _bidder) external view returns (uint256 _amount);
+
+  /// @notice Returns the open auction, zeroed when none is open
+  /// @return _auction The auction
+  function auction() external view returns (Auction memory _auction);
+}
