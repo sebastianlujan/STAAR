@@ -18,7 +18,7 @@ interface IStarrHook {
   /// @notice Thrown when a pool is initialized with a key other than the bound one
   error StarrHook_InvalidPoolKey();
 
-  /// @notice Thrown when the fee schedule is not monotone non-decreasing or exceeds the maximum LP fee
+  /// @notice Thrown when the fee schedule is not monotone non-decreasing or a fee exceeds 999,998 pips
   error StarrHook_InvalidFees();
 
   /// @notice Thrown when a required address is zero

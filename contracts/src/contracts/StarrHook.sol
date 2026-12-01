@@ -30,6 +30,10 @@ contract StarrHook is BaseHook, IStarrHook {
   uint256 internal constant _FEE_BITS = 20;
   /// @notice Mask for one packed fee
   uint256 internal constant _FEE_MASK = (1 << _FEE_BITS) - 1;
+  /// @notice The highest notch fee, in pips. A 100% swap fee makes every exact-output swap revert in v4
+  ///         (`InvalidFeeForExactOut`); 999,998 keeps the swap fee below 100% under any protocol fee, since the
+  ///         maximum 1,000 pips adds 1,000 - floor(1,000 * 999,998 / 1e6) = 1 pip
+  uint24 internal constant _MAX_FEE = 999_998;
 
   /// @inheritdoc IStarrHook
   IRiskReader public immutable RISK_READER;
@@ -59,7 +63,7 @@ contract StarrHook is BaseHook, IStarrHook {
   /// @param _currency0 The bound pool's currency0
   /// @param _currency1 The bound pool's currency1
   /// @param _tickSpacing The bound pool's tick spacing
-  /// @param _fees The LP fee per notch in pips, monotone non-decreasing and at most MAX_LP_FEE
+  /// @param _fees The LP fee per notch in pips, monotone non-decreasing and at most 999,998
   /// @param _seat The seat auction's durations and bid floor per notch
   constructor(
     IPoolManager _poolManager,
@@ -79,7 +83,7 @@ contract StarrHook is BaseHook, IStarrHook {
     uint256 _packed;
     uint24 _previous;
     for (uint256 _i; _i < _NOTCHES; ++_i) {
-      if (_fees[_i] < _previous || _fees[_i] > LPFeeLibrary.MAX_LP_FEE) revert StarrHook_InvalidFees();
+      if (_fees[_i] < _previous || _fees[_i] > _MAX_FEE) revert StarrHook_InvalidFees();
       _previous = _fees[_i];
       _packed |= uint256(_fees[_i]) << (_i * _FEE_BITS);
     }

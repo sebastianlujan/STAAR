@@ -3,8 +3,10 @@ UnitStarrHook
 │   └── it should revert with StarrHook_ZeroAddress
 ├── when the fees are not monotone
 │   └── it should revert with StarrHook_InvalidFees
-├── when a fee exceeds max lp fee
+├── when a fee exceeds the ceiling
 │   └── it should revert with StarrHook_InvalidFees
+├── when a fee equals the ceiling
+│   └── it should accept it
 ├── when deployed at an address without the flags
 │   └── it should revert with HookAddressNotValid
 ├── when the inputs are valid
@@ -25,6 +27,6 @@ UnitStarrHook
 ├── when the basket is not frozen
 │   └── it should return the notch fee with the override flag and a zero delta
 ├── when the fees are valid
-│   └── it should keep every fee at most MAX_LP_FEE and monotone
+│   └── it should keep every fee at most the ceiling and monotone
 └── when calling an admin selector
     └── it should fail
