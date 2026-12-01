@@ -1,0 +1,27 @@
+UnitStarrHook
+├── when a manager reader or basket is zero
+│   └── it should revert with StarrHook_ZeroAddress
+├── when the fees are not monotone
+│   └── it should revert with StarrHook_InvalidFees
+├── when a fee exceeds max lp fee
+│   └── it should revert with StarrHook_InvalidFees
+├── when deployed at an address without the flags
+│   └── it should revert with HookAddressNotValid
+├── when the inputs are valid
+│   └── it should store the immutables and each fee by notch
+├── when reading permissions
+│   └── it should enable only beforeInitialize and beforeSwap
+├── when the notch is above 11
+│   └── it should clamp the fee to notch 11
+├── when the caller is not the pool manager
+│   └── it should revert with NotPoolManager
+├── when the key is bound and dynamic
+│   └── it should return the selector
+├── when the key differs
+│   └── it should revert with StarrHook_InvalidPoolKey
+├── when the basket is frozen or never poked
+│   └── it should revert with StarrHook_Frozen
+├── when the basket is not frozen
+│   └── it should return the notch fee with the override flag and a zero delta
+└── when the fees are valid
+    └── it should keep every fee at most MAX_LP_FEE and monotone
