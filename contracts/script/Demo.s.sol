@@ -3,6 +3,7 @@ pragma solidity 0.8.39;
 
 import {console} from 'forge-std/Script.sol';
 import {StdStorage, stdStorage} from 'forge-std/StdStorage.sol';
+import {Vm} from 'forge-std/Vm.sol';
 import {IERC20} from 'forge-std/interfaces/IERC20.sol';
 
 import {IHooks} from '@uniswap/v4-core/src/interfaces/IHooks.sol';
@@ -23,13 +24,17 @@ import {StarrHook} from 'contracts/StarrHook.sol';
 import {StarrRiskOracle} from 'contracts/StarrRiskOracle.sol';
 import {IStarrHook} from 'interfaces/IStarrHook.sol';
 import {IStarrRiskOracle} from 'interfaces/IStarrRiskOracle.sol';
+import {IStarrSeatAuction} from 'interfaces/IStarrSeatAuction.sol';
 import {IAggregatorV3} from 'interfaces/external/IAggregatorV3.sol';
 import {Deploy} from 'script/Deploy.sol';
+import {FixedPointMathLib} from 'solady/utils/FixedPointMathLib.sol';
 import {SafeCastLib} from 'solady/utils/SafeCastLib.sol';
 import {RoundHints} from 'test/utils/RoundHints.sol';
 
 /// @notice The STARR flow on a local anvil fork of Robinhood Chain (4663). `demo()` deploys, seeds the real feeds,
-/// grades the basket and swaps at its fee; `freeze()`, run next with the printed exports, freezes the grade
+/// grades the basket, swaps at its fee, drips the escrowed manager fee and bids for the seat. Run next with the printed
+/// exports: `seat()` seats the bidder and swaps, `rent()` drips half the rent, `freeze()` freezes the grade. Forge
+/// broadcasts after a run ends, so each run moves anvil's clock at most once, before its first transaction
 contract Demo is Deploy {
   using stdStorage for StdStorage;
 
@@ -39,6 +44,10 @@ contract Demo is Deploy {
   int256 internal constant _LIQUIDITY = 1e14;
   /// @notice Puts a second ready weekday past due from any sample day, Friday included
   uint256 internal constant _FREEZE_ADVANCE = 5 days;
+  /// @notice Half the 1-day term, so the drip donates about half the rent
+  uint256 internal constant _RENT_ADVANCE = 12 hours;
+  /// @notice The manager fee the seated manager sets, in pips, below the 500 cap
+  uint24 internal constant _MANAGER_RATE = 300;
 
   StdStorage internal _stdstore;
 
@@ -58,29 +67,75 @@ contract Demo is Deploy {
     _oracle.poke(address(_basket));
     uint24 _fee = _logGrade(_oracle, address(_basket), _hook);
     (PoolSwapTest _swapper, PoolModifyLiquidityTest _liquidity) = _trade(_p, _hook, _sender, _fee);
+    _unseated(_p, _oracle, _hook);
     vm.stopBroadcast();
 
-    console.log('--- addresses: paste these exports, then run pnpm demo:freeze ---');
+    console.log('--- addresses: paste these exports, then run pnpm demo:seat ---');
     console.log(string.concat('export DEMO_ORACLE=', vm.toString(address(_oracle))));
     console.log(string.concat('export DEMO_BASKET=', vm.toString(address(_basket))));
     console.log(string.concat('export DEMO_HOOK=', vm.toString(address(_hook))));
+    console.log(string.concat('export DEMO_SEAT=', vm.toString(address(_hook.SEAT()))));
     console.log(string.concat('export DEMO_POOL_ID=', vm.toString(PoolId.unwrap(_keyOf(_p, _hook).toId()))));
     console.log(string.concat('export DEMO_SWAP_ROUTER=', vm.toString(address(_swapper))));
     console.log(string.concat('export DEMO_LIQUIDITY_ROUTER=', vm.toString(address(_liquidity))));
   }
 
-  /// @notice Run after `demo()` with its exports: moves time past the sampling lag, pokes the basket frozen, shows a
-  /// swap reverting and removes the liquidity
+  /// @notice Run after `demo()` with its exports: ends the auction, seats the bidder, lowers its fee and swaps, checking
+  /// the manager's claims against the pool's own delta
+  function seat() external {
+    DeploymentParams memory _p = _deploymentParams[block.chainid];
+    StarrHook _hook = StarrHook(vm.envAddress('DEMO_HOOK'));
+    IStarrSeatAuction _seat = _hook.SEAT();
+    _warp(_seat.AUCTION_DURATION());
+
+    vm.startBroadcast();
+    (, address _sender,) = vm.readCallers();
+    _seat.settle();
+    _seat.setRate(_MANAGER_RATE);
+    vm.recordLogs();
+    PoolSwapTest(payable(vm.envAddress('DEMO_SWAP_ROUTER')))
+      .swap(
+        _keyOf(_p, _hook),
+        SwapParams(true, -int256(_AMOUNT_IN), TickMath.MIN_SQRT_PRICE + 1),
+        PoolSwapTest.TestSettings(false, false),
+        ''
+      );
+    vm.stopBroadcast();
+
+    IStarrSeatAuction.Term memory _term = _seat.term();
+    console.log('settle: manager / term end (unix s)', _term.manager, _term.end);
+    console.log('setRate: manager fee (pips, cap 500)', _term.rate);
+    // The swap sells SPY for USDG, so the fee is on USDG, the unspecified currency
+    uint256 _expected = FixedPointMathLib.abs(_poolAmount1(_p.poolManager)) * _MANAGER_RATE / 1e6;
+    uint256 _earned = IPoolManager(_p.poolManager).balanceOf(_sender, Currency.wrap(_p.currency1).toId());
+    console.log('seated swap: manager fee earned as claims / expected (USDG units)', _earned, _expected);
+    vm.assertEq(_earned, _expected, 'manager fee is not abs(unspecified delta) * rate / 1e6');
+  }
+
+  /// @notice Run after `seat()` with the same exports: moves half a term ahead and drips the vested rent to LPs
+  function rent() external {
+    DeploymentParams memory _p = _deploymentParams[block.chainid];
+    IStarrSeatAuction _seat = StarrHook(vm.envAddress('DEMO_HOOK')).SEAT();
+    _warp(_RENT_ADVANCE);
+
+    // The auction's USDG is the winning rent; the escrowed claims are ERC-6909, not USDG
+    uint256 _held = IERC20(_p.currency1).balanceOf(address(_seat));
+    vm.startBroadcast();
+    _seat.drip();
+    vm.stopBroadcast();
+    uint256 _donated = _held - IERC20(_p.currency1).balanceOf(address(_seat));
+    console.log('drip 12h into the term: rent held / donated to LPs (USDG units)', _held, _donated);
+    vm.assertApproxEqRel(_donated, _held / 2, 0.01e18, 'drip did not donate about half the rent');
+  }
+
+  /// @notice Run after `rent()` with the same exports: moves time past the sampling lag, pokes the basket frozen,
+  /// shows a swap reverting and removes the liquidity
   function freeze() external {
     DeploymentParams memory _p = _deploymentParams[block.chainid];
     StarrHook _hook = StarrHook(vm.envAddress('DEMO_HOOK'));
     StarrRiskOracle _oracle = StarrRiskOracle(address(_hook.RISK_READER()));
     PoolKey memory _key = _keyOf(_p, _hook);
-
-    // Anvil's clock moves for the broadcast, the local one for the simulation
-    _anvil('evm_increaseTime', string.concat('[', vm.toString(_FREEZE_ADVANCE), ']'));
-    _anvil('evm_mine', '[]');
-    vm.warp(block.timestamp + _FREEZE_ADVANCE);
+    _warp(_FREEZE_ADVANCE);
 
     vm.startBroadcast();
     _oracle.poke(_hook.BASKET());
@@ -192,6 +247,46 @@ contract Demo is Deploy {
     uint256 _feePaid = (_growth0 * StateLibrary.getLiquidity(_pm, _key.toId())) >> 128;
     console.log('swap 0.01 SPY: fee charged / expected at feeByNotch (SPY wei)', _feePaid, (_AMOUNT_IN * _fee) / 1e6);
     vm.assertApproxEqAbs(_feePaid, (_AMOUNT_IN * _fee) / 1e6, 2, 'fee charged is not feeByNotch(notch)');
+  }
+
+  /// @dev The unseated swap's manager fee was escrowed as the auction's claims; `drip` donates them to the LPs, then
+  /// the sender bids its notch's rent floor
+  function _unseated(DeploymentParams memory _p, StarrRiskOracle _oracle, StarrHook _hook) internal {
+    IStarrSeatAuction _seat = _hook.SEAT();
+    IPoolManager _pm = IPoolManager(_p.poolManager);
+    PoolId _id = _keyOf(_p, _hook).toId();
+    uint256 _claims = _pm.balanceOf(address(_seat), Currency.wrap(_p.currency1).toId());
+    (, uint256 _growthBefore) = StateLibrary.getFeeGrowthGlobals(_pm, _id);
+    _seat.drip();
+    (, uint256 _growthAfter) = StateLibrary.getFeeGrowthGlobals(_pm, _id);
+    uint256 _donated = ((_growthAfter - _growthBefore) * StateLibrary.getLiquidity(_pm, _id)) >> 128;
+    console.log('unseated swap: manager fee escrowed as claims / donated by drip (USDG units)', _claims, _donated);
+    vm.assertApproxEqAbs(_donated, _claims, 1, 'drip did not donate the escrowed claims');
+
+    (uint8 _notch,) = _oracle.riskOf(_hook.BASKET());
+    uint256 _floor = _seat.minRent(_notch);
+    IERC20(_p.currency1).approve(address(_seat), _floor);
+    _seat.bid(_floor);
+    console.log('bid: rent floor minRent(notch) (USDG units) / notch', _floor, _notch);
+  }
+
+  /// @dev Anvil's clock moves for the broadcast, the local one for the simulation
+  function _warp(uint256 _seconds) internal {
+    _anvil('evm_increaseTime', string.concat('[', vm.toString(_seconds), ']'));
+    _anvil('evm_mine', '[]');
+    vm.warp(block.timestamp + _seconds);
+  }
+
+  /// @dev The swap's currency1 delta before the hook delta, from the PoolManager's Swap event
+  function _poolAmount1(address _pm) internal view returns (int256 _amount1) {
+    Vm.Log[] memory _logs = vm.getRecordedLogs();
+    for (uint256 _i; _i < _logs.length; ++_i) {
+      if (_logs[_i].emitter == _pm && _logs[_i].topics[0] == IPoolManager.Swap.selector) {
+        (, int128 _raw1) = abi.decode(_logs[_i].data, (int128, int128));
+        return _raw1;
+      }
+    }
+    revert('no Swap event');
   }
 
   /// @dev `deal` only reaches the local simulation, so the balance slot is written on anvil too
