@@ -170,9 +170,43 @@ contract UnitFrozen is Test {
     assertTrue(_frozen);
   }
 
+  function test_WhenAWednesdayGradeIs25HoursOld() external {
+    _sampleDays(_MON, 3);
+    _assertFrozen(false);
+    skip(25 hours);
+    _assertRead(false);
+    skip(1);
+    _assertRead(true);
+  }
+
+  function test_WhenAFridayEveningGradeIsReadOnMonday() external {
+    // Thursday, then Friday at 21:05
+    _sampleDays(_MON - 4, 2);
+    _assertFrozen(false);
+    skip(73 hours);
+    assertEq(block.timestamp / 1 days, _MON);
+    _assertRead(false);
+    skip(1);
+    _assertRead(true);
+  }
+
+  function test_WhenAStaleGradeIsPokedAgain() external {
+    _sampleDays(_MON, 3);
+    _assertFrozen(false);
+    skip(25 hours + 1);
+    _assertRead(true);
+    _setUpdatedAt(block.timestamp - 60);
+    _assertFrozen(false);
+  }
+
   /// @dev Pokes and checks the stored flag; the basket must also be readable through `riskOf`
   function _assertFrozen(bool _expected) internal {
     _oracle.poke(address(_basket));
+    _assertRead(_expected);
+  }
+
+  /// @dev Checks the flag `riskOf` returns, without poking
+  function _assertRead(bool _expected) internal view {
     (, bool _frozen) = _oracle.riskOf(address(_basket));
     assertEq(_frozen, _expected);
   }

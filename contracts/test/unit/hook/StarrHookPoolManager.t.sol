@@ -17,10 +17,14 @@ import {Currency} from '@uniswap/v4-core/src/types/Currency.sol';
 import {PoolKey} from '@uniswap/v4-core/src/types/PoolKey.sol';
 import {ModifyLiquidityParams, SwapParams} from '@uniswap/v4-core/src/types/PoolOperation.sol';
 import {StarrHook} from 'contracts/StarrHook.sol';
+import {IRiskReader} from 'interfaces/IRiskReader.sol';
 import {IStarrHook} from 'interfaces/IStarrHook.sol';
+import {IStarrRiskOracle} from 'interfaces/IStarrRiskOracle.sol';
 import {IStarrSeatAuction} from 'interfaces/IStarrSeatAuction.sol';
 import {FixedPointMathLib} from 'solady/utils/FixedPointMathLib.sol';
+import {HysteresisOracle} from 'test/unit/oracle/Hysteresis.t.sol';
 import {PoolManagerHarness} from 'test/utils/PoolManagerHarness.sol';
+import {MockAggregator} from 'test/utils/mocks/MockAggregator.sol';
 import {MockRiskReader} from 'test/utils/mocks/MockRiskReader.sol';
 
 contract UnitStarrHookPoolManager is PoolManagerHarness {
@@ -40,26 +44,7 @@ contract UnitStarrHookPoolManager is PoolManagerHarness {
 
   function setUp() public {
     deployHarness();
-    address _where = address(
-      uint160(0x4444 << 144) | Hooks.BEFORE_INITIALIZE_FLAG | Hooks.BEFORE_SWAP_FLAG | Hooks.AFTER_SWAP_FLAG
-        | Hooks.AFTER_SWAP_RETURNS_DELTA_FLAG
-    );
-    uint24[12] memory _fees;
-    IStarrSeatAuction.Config memory _config;
-    _config.auctionDuration = _AUCTION;
-    _config.termDuration = 1 days;
-    for (uint24 _n; _n < 12; ++_n) {
-      _fees[_n] = 500 + 500 * _n;
-      _config.minRent[_n] = _RENT;
-    }
-    deployCodeTo(
-      'StarrHook.sol:StarrHook',
-      abi.encode(address(manager), _reader, _basket, currency0, currency1, _SPACING, _fees, _config),
-      _where
-    );
-    _hook = StarrHook(_where);
-    _seat = _hook.SEAT();
-    _poolKey = PoolKey(currency0, currency1, LPFeeLibrary.DYNAMIC_FEE_FLAG, _SPACING, IHooks(_where));
+    _deployHook(_reader);
   }
 
   function test_Initialize_WhenTheFeeIsDynamic() external {
@@ -107,6 +92,37 @@ contract UnitStarrHookPoolManager is PoolManagerHarness {
     _swap();
   }
 
+  function test_Swap_WhenTheGradeIsStale() external {
+    HysteresisOracle _oracle = new HysteresisOracle(
+      address(this), address(new MockAggregator(8)), IStarrRiskOracle.Params(0.97e18, 5 days, 0, 4e18, 1e18)
+    );
+    _deployHook(_oracle);
+    _initWithLiquidity();
+    // 20_502 is a Wednesday; `store` is the write `poke` makes
+    vm.warp(20_502 days);
+    _oracle.store(_basket, _NOTCH, false);
+
+    skip(25 hours);
+    _swap();
+    // No poke since: the grade is now older than the max age
+    skip(1);
+    _expectWrapped(IHooks.beforeSwap.selector, IStarrHook.StarrHook_Frozen.selector);
+    _swap();
+  }
+
+  function test_RemoveLiquidity_WhenTheBasketIsFrozen() external {
+    _initWithLiquidity();
+    _reader.setRisk(_basket, _NOTCH, true);
+    uint256 _before0 = currency0.balanceOf(address(this));
+    uint256 _before1 = currency1.balanceOf(address(this));
+
+    modifyLiquidityRouter.modifyLiquidity(_poolKey, ModifyLiquidityParams(-60, 60, -1e18, 0), '');
+
+    assertGt(currency0.balanceOf(address(this)), _before0);
+    assertGt(currency1.balanceOf(address(this)), _before1);
+    assertEq(StateLibrary.getLiquidity(manager, _poolKey.toId()), 0);
+  }
+
   function test_Swap_WhenNoManagerIsSeated() external {
     _initWithLiquidity();
     _reader.setRisk(_basket, _NOTCH, false);
@@ -132,6 +148,7 @@ contract UnitStarrHookPoolManager is PoolManagerHarness {
     assertGt(_swapAndCheck(false, true, _AMOUNT_IN, _manager, _CAP), 0);
   }
 
+  /// forge-config: default.fuzz.runs = 10000
   function test_Swap_WhenFuzzed(bool _zeroForOne, bool _exactIn, uint256 _amount, uint24 _rate, bool _seated) external {
     _initWithLiquidity();
     _amount = bound(_amount, 1, 1e15);
@@ -153,6 +170,30 @@ contract UnitStarrHookPoolManager is PoolManagerHarness {
     (, uint256 _growth1) = StateLibrary.getFeeGrowthGlobals(manager, _poolKey.toId());
     assertApproxEqAbs((_growth1 * StateLibrary.getLiquidity(manager, _poolKey.toId())) >> 128, _fee, 1);
     assertEq(manager.balanceOf(address(_seat), currency1.toId()), 0);
+  }
+
+  /// @dev Deploys the hook at its flag address, bound to `_riskReader`, and rebuilds the pool key
+  function _deployHook(IRiskReader _riskReader) internal {
+    address _where = address(
+      uint160(0x4444 << 144) | Hooks.BEFORE_INITIALIZE_FLAG | Hooks.BEFORE_SWAP_FLAG | Hooks.AFTER_SWAP_FLAG
+        | Hooks.AFTER_SWAP_RETURNS_DELTA_FLAG
+    );
+    uint24[12] memory _fees;
+    IStarrSeatAuction.Config memory _config;
+    _config.auctionDuration = _AUCTION;
+    _config.termDuration = 1 days;
+    for (uint24 _n; _n < 12; ++_n) {
+      _fees[_n] = 500 + 500 * _n;
+      _config.minRent[_n] = _RENT;
+    }
+    deployCodeTo(
+      'StarrHook.sol:StarrHook',
+      abi.encode(address(manager), _riskReader, _basket, currency0, currency1, _SPACING, _fees, _config),
+      _where
+    );
+    _hook = StarrHook(_where);
+    _seat = _hook.SEAT();
+    _poolKey = PoolKey(currency0, currency1, LPFeeLibrary.DYNAMIC_FEE_FLAG, _SPACING, IHooks(_where));
   }
 
   /// @dev Swaps and checks the fee against the pool's own delta, read from the Swap event before the hook delta

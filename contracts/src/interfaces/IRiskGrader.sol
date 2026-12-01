@@ -12,11 +12,13 @@ interface IRiskGrader {
   /// @param frozen True when the basket is frozen
   /// @param pendingNotch The worst better notch seen since `pendingSince`
   /// @param pendingSince When the pending upgrade started
+  /// @param pokedAt When the risk was last stored; `riskOf` reads frozen once it is older than the feed max age
   struct Risk {
     uint8 notchPlusOne;
     bool frozen;
     uint8 pendingNotch;
     uint40 pendingSince;
+    uint40 pokedAt;
   }
 
   /*///////////////////////////////////////////////////////////////
