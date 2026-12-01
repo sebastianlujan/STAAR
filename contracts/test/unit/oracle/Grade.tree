@@ -1,0 +1,31 @@
+UnitGrade
+├── when sigma is at a band edge
+│   └── it should put the edge in the higher band
+├── when a basket has one leg
+│   └── it should return the volatility and beta of that leg
+├── when a basket is diversified
+│   └── it should grade better than its single leg
+├── when the adjustment is out of range
+│   └── it should clamp the adjustment and the final notch
+├── when a leg has a short history
+│   ├── it should add one notch
+│   └── it should not add a notch after thirty samples
+├── when sri gets a class in range
+│   └── it should return the matrix value
+├── when sri gets a class out of range
+│   └── it should revert with InvalidClass
+├── when the issuer credit class is read
+│   └── it should return 4
+├── when the basket legs are empty
+│   └── it should revert with InvalidBasket
+├── when the basket legs differ in length
+│   └── it should revert with InvalidBasket
+├── when a leg is not registered
+│   └── it should revert with UnknownAsset
+├── when a basket was never poked
+│   └── it should return the worst notch and frozen
+├── when a basket is poked
+│   ├── it should store the notch
+│   └── it should emit Poked
+└── when riskOf is called
+    └── it should cost under 5000 gas
