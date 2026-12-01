@@ -11,7 +11,8 @@ import {SafeTransferLib} from 'solady/utils/SafeTransferLib.sol';
 
 /// @title StarrSeatAuction
 /// @notice Sells the pool's manager seat for a fixed term in an English auction paid in currency1
-/// @dev No owner and no setters. Outbid amounts are credited to `refunds`
+/// @dev No owner and no setters. Outbid amounts are pulled through `withdrawRefund`, and a sitting manager is
+///      never cut off: bidding reopens only after the term ends. The winning rent stays in escrow
 contract StarrSeatAuction is IStarrSeatAuction {
   /// @notice Number of risk notches, 0 = A+ to 11 = D-
   uint256 internal constant _NOTCHES = 12;
@@ -23,6 +24,9 @@ contract StarrSeatAuction is IStarrSeatAuction {
   uint40 internal constant _EXTENSION = 5 minutes;
   /// @notice Longest auction or term, so end times cannot overflow uint40
   uint40 internal constant _MAX_DURATION = 365 days;
+
+  /// @inheritdoc IStarrSeatAuction
+  uint24 public constant MANAGER_FEE_CAP = 500;
 
   /// @inheritdoc IStarrSeatAuction
   address public immutable HOOK;
@@ -37,8 +41,14 @@ contract StarrSeatAuction is IStarrSeatAuction {
   IRiskReader internal immutable _RISK_READER;
   /// @notice The graded basket
   address internal immutable _BASKET;
+  /// @notice The bound pool's currency0
+  Currency internal immutable _CURRENCY0;
   /// @notice The bound pool's currency1, the rent token
   Currency internal immutable _CURRENCY1;
+  /// @notice The bound pool's fee
+  uint24 internal immutable _FEE;
+  /// @notice The bound pool's tick spacing
+  int24 internal immutable _TICK_SPACING;
 
   /// @notice The bid floor per notch
   uint256[12] internal _minRent;
@@ -48,6 +58,10 @@ contract StarrSeatAuction is IStarrSeatAuction {
 
   /// @notice The open auction
   Auction internal _auction;
+  /// @notice The current or last term
+  Term internal _term;
+  /// @notice The rent of the current or last term, in currency1 units
+  uint256 internal _rent;
 
   /// @notice Binds the auction to one pool and basket with an immutable config
   /// @param _poolManager The PoolManager
@@ -77,12 +91,16 @@ contract StarrSeatAuction is IStarrSeatAuction {
     TERM_DURATION = _config.termDuration;
     _RISK_READER = _riskReader;
     _BASKET = _basket;
+    _CURRENCY0 = _key.currency0;
     _CURRENCY1 = _key.currency1;
+    _FEE = _key.fee;
+    _TICK_SPACING = _key.tickSpacing;
     _minRent = _config.minRent;
   }
 
   /// @inheritdoc IStarrSeatAuction
   function bid(uint256 _amount) external {
+    if (block.timestamp < _term.end) revert StarrSeatAuction_TermActive();
     (uint8 _notch, bool _frozen) = _RISK_READER.riskOf(_BASKET);
     if (_frozen) revert StarrSeatAuction_Frozen();
 
@@ -108,8 +126,36 @@ contract StarrSeatAuction is IStarrSeatAuction {
   }
 
   /// @inheritdoc IStarrSeatAuction
+  function settle() external {
+    Auction memory _winning = _auction;
+    if (_winning.bidder == address(0)) revert StarrSeatAuction_NoAuction();
+    if (block.timestamp < _winning.end) revert StarrSeatAuction_AuctionNotEnded();
+
+    uint40 _termEnd = uint40(block.timestamp) + TERM_DURATION;
+    _term = Term({manager: _winning.bidder, rate: MANAGER_FEE_CAP, end: _termEnd});
+    _rent = _winning.amount;
+    delete _auction;
+    emit Settled(_winning.bidder, _winning.amount, _termEnd);
+  }
+
+  /// @inheritdoc IStarrSeatAuction
+  function withdrawRefund() external {
+    uint256 _amount = refunds[msg.sender];
+    if (_amount == 0) return;
+    refunds[msg.sender] = 0;
+    emit RefundWithdrawn(msg.sender, _amount);
+
+    SafeTransferLib.safeTransfer(Currency.unwrap(_CURRENCY1), msg.sender, _amount);
+  }
+
+  /// @inheritdoc IStarrSeatAuction
   function auction() external view returns (Auction memory _open) {
     _open = _auction;
+  }
+
+  /// @inheritdoc IStarrSeatAuction
+  function term() external view returns (Term memory _current) {
+    _current = _term;
   }
 
   /// @inheritdoc IStarrSeatAuction
