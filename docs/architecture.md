@@ -4,7 +4,7 @@ STARR (Stack on ARRs) runs curated baskets of Robinhood Stock Tokens on Uniswap 
 
 - **Managers** bid rent to LPs for the right to manage a basket.
 - **The minimum rent** is the Adjusted Risk Rent (ARR). It rises with the basket's risk grade.
-- **Manager fees** collect in a Token Jar (TJAR).
+- **Manager fees** are capped and paid to the seat holder as ERC-6909 claims it pulls.
 
 Design rules:
 
@@ -30,13 +30,13 @@ flowchart LR
   end
   subgraph Chain["Robinhood Chain 4663"]
     UR[UniversalRouter]; PM["PoolManager (Uniswap v4)"]; HK[STARR Hook]
-    V[BasketVault]; SA[SeatAuction]; RO[StarrRiskOracle]; TJ["TJAR Token Jar"]
+    V[BasketVault]; SA[SeatAuction]; RO[StarrRiskOracle]
     CL[Chainlink feeds]; ST[Stock tokens]
   end
   H -->|mint / redeem in-kind| V --> ST
   T --> UR --> PM -->|beforeSwap / afterSwap| HK
   HK -->|riskOf| RO
-  HK -->|manager fee| TJ
+  HK -->|manager fee as ERC-6909 claims| M
   M -->|bid rent| SA -->|donate rent| PM -->|rent| LP
   SA -->|riskOf| RO
   R -->|shares, debt| RO

@@ -11,3 +11,4 @@ This directory records the significant architecture decisions behind STARR, one 
 | [0005](0005-web-clean-architecture.md) | Web API with Clean Architecture and a manual composition root | Accepted |
 | [0006](0006-delivery-workflow.md) | Delivery workflow | Accepted |
 | [0007](0007-hook-fee-policy.md) | Hook fee policy | Accepted |
+| [0008](0008-seat-auction-rent.md) | Seat auction with adjusted risk rent | Accepted |
