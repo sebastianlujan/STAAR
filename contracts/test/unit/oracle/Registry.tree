@@ -1,0 +1,33 @@
+UnitRegistry
+├── when the caller is not the owner
+│   └── it should revert with OnlyOwner
+├── when the oracle is locked
+│   └── it should revert with Locked
+├── when the token is zero
+│   └── it should revert with ZeroAddress
+├── when the feed is zero
+│   └── it should revert with ZeroAddress
+├── when the feed is the market feed
+│   └── it should revert with FeedInUse
+├── when the feed serves another token
+│   └── it should revert with FeedInUse
+├── when the feed changes after a sample
+│   └── it should revert with FeedLocked
+├── when ddExempt flips after a sample
+│   ├── it should keep the feed
+│   └── it should emit AssetSet
+├── when a new asset is set
+│   ├── it should cache the feed scale
+│   ├── it should append the token to the registry
+│   └── it should emit AssetSet
+├── when the feed changes before a sample
+│   └── it should free the old feed
+├── when a non-owner calls lock
+│   └── it should revert with OnlyOwner
+├── when lock is called twice
+│   └── it should revert with Locked
+├── when the owner calls lock
+│   ├── it should set locked
+│   └── it should emit Locked
+└── when the constructor gets a zero owner or market feed
+    └── it should revert with ZeroAddress
