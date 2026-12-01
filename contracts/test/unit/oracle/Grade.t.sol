@@ -9,6 +9,7 @@ import {IStarrRiskOracle} from 'interfaces/IStarrRiskOracle.sol';
 import {FixedPointMathLib} from 'solady/utils/FixedPointMathLib.sol';
 import {FactorPathSim} from 'test/utils/FactorPathSim.sol';
 import {MockAggregator} from 'test/utils/mocks/MockAggregator.sol';
+import {MockStockToken} from 'test/utils/mocks/MockStockToken.sol';
 
 contract UnitGrade is Test {
   // 20_500 is a Monday
@@ -16,8 +17,8 @@ contract UnitGrade is Test {
   bytes32 internal constant _SEED = keccak256('starr');
 
   address internal _owner = makeAddr('owner');
-  address internal _tokenA = makeAddr('tokenA');
-  address internal _tokenB = makeAddr('tokenB');
+  address internal _tokenA = address(new MockStockToken());
+  address internal _tokenB = address(new MockStockToken());
   MockAggregator internal _market = new MockAggregator(8);
   MockAggregator internal _feedA = new MockAggregator(8);
   MockAggregator internal _feedB = new MockAggregator(8);

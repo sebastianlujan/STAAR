@@ -8,6 +8,7 @@ import {IStarrAccess} from 'interfaces/IStarrAccess.sol';
 import {IStarrRiskOracle} from 'interfaces/IStarrRiskOracle.sol';
 import {IAggregatorV3} from 'interfaces/external/IAggregatorV3.sol';
 import {IBasket} from 'interfaces/external/IBasket.sol';
+import {IStockToken} from 'interfaces/external/IStockToken.sol';
 import {FixedPointMathLib} from 'solady/utils/FixedPointMathLib.sol';
 import {SafeCastLib} from 'solady/utils/SafeCastLib.sol';
 
@@ -37,6 +38,12 @@ contract StarrRiskOracle is IRiskSampler, IRiskReader, IRiskGrader {
   uint32 internal constant _MIN_SAMPLES = 30;
   /// @notice Trading days per year, for annualizing
   uint256 internal constant _DAYS = 252;
+  /// @notice The longest feed age before a leg freezes the basket
+  uint256 internal constant _MAX_AGE = 25 hours;
+  /// @notice The longest feed age on Saturday, Sunday and Monday, when markets are closed
+  uint256 internal constant _MAX_WEEKEND_AGE = 73 hours;
+  /// @notice The gas a token flag read may burn before it counts as set
+  uint256 internal constant _FLAG_GAS = 100_000;
 
   /// @inheritdoc IRiskGrader
   uint8 public constant ISSUER_CRM = 4;
@@ -165,9 +172,9 @@ contract StarrRiskOracle is IRiskSampler, IRiskReader, IRiskGrader {
   function poke(address _basket) external {
     (address[] memory _tokens, uint256[] memory _units) = _legsOf(_basket);
     (uint256 _sigma,) = _sigmaOf(_tokens, _units);
-    // No frozen flags yet: a basket is never frozen once poked
-    uint8 _notch = _store(_basket, _notchOf(_sigma, _adjustment(_tokens)), false);
-    emit Poked(_basket, _notch, false, _sigma);
+    bool _frozen = _isFrozen(_tokens);
+    uint8 _notch = _store(_basket, _notchOf(_sigma, _adjustment(_tokens)), _frozen);
+    emit Poked(_basket, _notch, _frozen, _sigma);
   }
 
   /// @inheritdoc IRiskReader
@@ -329,11 +336,7 @@ contract StarrRiskOracle is IRiskSampler, IRiskReader, IRiskGrader {
   /// @return _day The day index since the Unix epoch
   function _next() internal view returns (uint40 _day) {
     _day = _lastDay;
-    _day = _day == 0 ? uint40(block.timestamp / 1 days) - _SEED_DAYS : _day + 1;
-    // (d + 4) % 7 is 0 on Sunday and 6 on Saturday
-    uint40 _weekday = (_day + 4) % 7;
-    if (_weekday == 6) _day += 2;
-    else if (_weekday == 0) _day += 1;
+    _day = _weekdayFrom(_day == 0 ? uint40(block.timestamp / 1 days) - _SEED_DAYS : _day + 1);
     if (gridTime(_day) > block.timestamp) revert StarrRiskOracle_NoDayReady();
   }
 
@@ -423,6 +426,52 @@ contract StarrRiskOracle is IRiskSampler, IRiskReader, IRiskGrader {
     return (FixedPointMathLib.sqrtWad(_DAYS * (_market2 + _idioSum)), _beta);
   }
 
+  /// @notice Returns whether a basket's grade cannot be trusted right now
+  /// @dev Fails closed: an unregistered or unsampled leg, a paused or unreadable token, a stale feed, lagging sampling
+  /// @param _tokens The basket's tokens
+  /// @return _frozen True when any freeze condition holds
+  function _isFrozen(address[] memory _tokens) internal view returns (bool _frozen) {
+    if (_market.samples == 0) return true;
+    // Frozen once a second ready day has passed unsampled; one pending day is the normal keeper lag
+    if (gridTime(_weekdayFrom(_weekdayFrom(_lastDay + 1) + 1)) <= block.timestamp) return true;
+    // (d + 4) % 7 is 6 on Saturday, 0 on Sunday and 1 on Monday
+    uint256 _dow = (block.timestamp / 1 days + 4) % 7;
+    uint256 _maxAge = _dow == 6 || _dow == 0 || _dow == 1 ? _MAX_WEEKEND_AGE : _MAX_AGE;
+    for (uint256 _i; _i < _tokens.length; ++_i) {
+      address _feed = _configs[_tokens[_i]].feed;
+      if (_feed == address(0) || _states[_feed].samples == 0) return true;
+      if (
+        _flagged(_tokens[_i], IStockToken.paused.selector) || _flagged(_tokens[_i], IStockToken.oraclePaused.selector)
+      ) {
+        return true;
+      }
+      try IAggregatorV3(_feed).latestRoundData() returns (uint80, int256, uint256, uint256 _updatedAt, uint80) {
+        if (_updatedAt + _maxAge < block.timestamp) return true;
+      } catch {
+        return true;
+      }
+    }
+  }
+
+  /// @notice Reads a token's boolean flag, counting a failure or malformed answer as set
+  /// @dev Raw staticcall so a gas-burning or garbage-returning token freezes instead of reverting the poke
+  /// @param _token The token
+  /// @param _selector The flag getter
+  /// @return _set True when the flag is nonzero, the call failed, or it returned under 32 bytes
+  function _flagged(address _token, bytes4 _selector) internal view returns (bool _set) {
+    uint256 _gas = _FLAG_GAS;
+    assembly ('memory-safe') {
+      mstore(0, _selector)
+      _set := 1
+      if staticcall(_gas, _token, 0, 4, 0, 0) {
+        if iszero(lt(returndatasize(), 32)) {
+          returndatacopy(0, 0, 32)
+          _set := gt(mload(0), 0)
+        }
+      }
+    }
+  }
+
   /// @notice Returns the notch adjustment of a basket's legs, positive is worse
   /// @dev The distance-to-default term is zero until the fundamentals land
   /// @param _tokens The basket's tokens
@@ -431,6 +480,15 @@ contract StarrRiskOracle is IRiskSampler, IRiskReader, IRiskGrader {
     for (uint256 _i; _i < _tokens.length; ++_i) {
       if (_states[_configs[_tokens[_i]].feed].samples < _MIN_SAMPLES) return 1;
     }
+  }
+
+  /// @notice Returns the first weekday at or after a day
+  /// @param _day The day index since the Unix epoch
+  /// @return _weekday The day itself, or the Monday after a weekend
+  function _weekdayFrom(uint40 _day) internal pure returns (uint40 _weekday) {
+    // (d + 4) % 7 is 0 on Sunday and 6 on Saturday
+    uint40 _dow = (_day + 4) % 7;
+    return _dow == 6 ? _day + 2 : _dow == 0 ? _day + 1 : _day;
   }
 
   /// @notice Splits an asset's variance into its market part and the idiosyncratic rest
