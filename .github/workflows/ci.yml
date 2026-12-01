@@ -48,6 +48,13 @@ jobs:
         with:
           version: v1.5.1 # match local forge so fmt is identical
       - run: pnpm install --frozen-lockfile
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        id: v4-cache
+        with:
+          path: contracts/out-v4
+          key: out-v4-${{ hashFiles('contracts/foundry.toml', 'contracts/package.json') }}
+      - if: steps.v4-cache.outputs.cache-hit != 'true'
+        run: pnpm build:v4
       - run: forge build --sizes
       - run: forge test --match-contract Unit -vvv
       - run: forge fmt --check
