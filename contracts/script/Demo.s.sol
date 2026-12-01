@@ -46,13 +46,14 @@ contract Demo is Deploy {
   function demo() external {
     DeploymentParams memory _p = _deploymentParams[block.chainid];
     if (_p.poolManager == address(0)) revert Deploy_UnsupportedChain(block.chainid);
-    (IStarrRiskOracle.Params memory _oracleParams, uint24[12] memory _fees) = _loadParams();
+    (IStarrRiskOracle.Params memory _oracleParams, uint24[12] memory _fees, uint256[12] memory _minRent) = _loadParams();
     // The public RPC serves about 10 minutes of state, so the demo seeds a shorter window than the deploy
     _oracleParams.seedDays = SafeCastLib.toUint40(vm.envOr('DEMO_SEED_DAYS', uint256(60)));
 
     vm.startBroadcast();
     (, address _sender,) = vm.readCallers();
-    (StarrRiskOracle _oracle, FixedBasket _basket, StarrHook _hook) = _deploy(_p, _oracleParams, _fees);
+    (StarrRiskOracle _oracle, FixedBasket _basket, StarrHook _hook) =
+      _deploy(_p, _oracleParams, _fees, _seatConfig(_minRent));
     console.log('seed window (calendar days) / days sampled', _oracleParams.seedDays, _seed(_oracle, _p));
     _oracle.poke(address(_basket));
     uint24 _fee = _logGrade(_oracle, address(_basket), _hook);

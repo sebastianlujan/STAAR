@@ -1,20 +1,28 @@
 // SPDX-License-Identifier: MIT
 pragma solidity 0.8.39;
 
+import {IHooks} from '@uniswap/v4-core/src/interfaces/IHooks.sol';
 import {IPoolManager} from '@uniswap/v4-core/src/interfaces/IPoolManager.sol';
 import {Hooks} from '@uniswap/v4-core/src/libraries/Hooks.sol';
 import {LPFeeLibrary} from '@uniswap/v4-core/src/libraries/LPFeeLibrary.sol';
+import {SafeCast} from '@uniswap/v4-core/src/libraries/SafeCast.sol';
+import {BalanceDelta} from '@uniswap/v4-core/src/types/BalanceDelta.sol';
 import {BeforeSwapDelta, BeforeSwapDeltaLibrary} from '@uniswap/v4-core/src/types/BeforeSwapDelta.sol';
 import {Currency} from '@uniswap/v4-core/src/types/Currency.sol';
 import {PoolKey} from '@uniswap/v4-core/src/types/PoolKey.sol';
 import {SwapParams} from '@uniswap/v4-core/src/types/PoolOperation.sol';
 import {BaseHook} from '@uniswap/v4-hooks-public/src/base/BaseHook.sol';
+import {StarrSeatAuction} from 'contracts/StarrSeatAuction.sol';
 import {IRiskReader} from 'interfaces/IRiskReader.sol';
 import {IStarrHook} from 'interfaces/IStarrHook.sol';
+import {IStarrSeatAuction} from 'interfaces/IStarrSeatAuction.sol';
+import {FixedPointMathLib} from 'solady/utils/FixedPointMathLib.sol';
 
 /// @title StarrHook
-/// @notice Charges each swap the LP fee of the basket's risk notch and reverts while the grade is frozen
-/// @dev Stateless: all configuration is immutable and no callback returns a delta
+/// @notice Charges each swap the LP fee of the basket's risk notch and a capped manager fee, and reverts while the
+///         grade is frozen
+/// @dev Stateless: all configuration is immutable. Only `afterSwap` returns a delta, the manager fee, which it
+///      settles in the same callback by minting ERC-6909 claims to the seat's beneficiary
 contract StarrHook is BaseHook, IStarrHook {
   /// @notice Number of risk notches, 0 = A+ to 11 = D-
   uint256 internal constant _NOTCHES = 12;
@@ -38,10 +46,13 @@ contract StarrHook is BaseHook, IStarrHook {
   /// @inheritdoc IStarrHook
   int24 public immutable TICK_SPACING;
 
+  /// @inheritdoc IStarrHook
+  IStarrSeatAuction public immutable SEAT;
+
   /// @notice The 12 fees, 20 bits each, notch 0 in the lowest bits
   uint256 internal immutable _FEES;
 
-  /// @notice Binds the hook to one pool, one basket and an immutable fee schedule
+  /// @notice Binds the hook to one pool, one basket and an immutable fee schedule, and deploys the pool's seat auction
   /// @param _poolManager The PoolManager
   /// @param _riskReader The risk reader
   /// @param _basket The graded basket
@@ -49,6 +60,7 @@ contract StarrHook is BaseHook, IStarrHook {
   /// @param _currency1 The bound pool's currency1
   /// @param _tickSpacing The bound pool's tick spacing
   /// @param _fees The LP fee per notch in pips, monotone non-decreasing and at most MAX_LP_FEE
+  /// @param _seat The seat auction's durations and bid floor per notch
   constructor(
     IPoolManager _poolManager,
     IRiskReader _riskReader,
@@ -56,7 +68,8 @@ contract StarrHook is BaseHook, IStarrHook {
     Currency _currency0,
     Currency _currency1,
     int24 _tickSpacing,
-    uint24[12] memory _fees
+    uint24[12] memory _fees,
+    IStarrSeatAuction.Config memory _seat
   ) BaseHook(_poolManager) {
     // currencies may be zero: currency0 can be the native token
     if (address(_poolManager) == address(0) || address(_riskReader) == address(0) || _basket == address(0)) {
@@ -77,6 +90,20 @@ contract StarrHook is BaseHook, IStarrHook {
     CURRENCY1 = _currency1;
     TICK_SPACING = _tickSpacing;
     _FEES = _packed;
+    // The auction is bound to this hook's pool at deploy, so the link has no owner and cannot change
+    SEAT = new StarrSeatAuction(
+      _poolManager,
+      _riskReader,
+      _basket,
+      PoolKey({
+        currency0: _currency0,
+        currency1: _currency1,
+        fee: LPFeeLibrary.DYNAMIC_FEE_FLAG,
+        tickSpacing: _tickSpacing,
+        hooks: IHooks(address(this))
+      }),
+      _seat
+    );
   }
 
   /// @inheritdoc IStarrHook
@@ -90,6 +117,27 @@ contract StarrHook is BaseHook, IStarrHook {
   function getHookPermissions() public pure override returns (Hooks.Permissions memory _permissions) {
     _permissions.beforeInitialize = true;
     _permissions.beforeSwap = true;
+    _permissions.afterSwap = true;
+    _permissions.afterSwapReturnDelta = true;
+  }
+
+  /// @inheritdoc BaseHook
+  /// @dev Takes `abs(unspecified delta) * rate / 1e6`, rounded down, from the swapper on the unspecified currency.
+  ///      Minting the claims books the same amount against the hook, so its delta nets to zero, and the
+  ///      beneficiary's code never runs
+  function _afterSwap(
+    address,
+    PoolKey calldata _key,
+    SwapParams calldata _params,
+    BalanceDelta _delta,
+    bytes calldata
+  ) internal override returns (bytes4, int128) {
+    bool _unspecified1 = (_params.amountSpecified < 0) == _params.zeroForOne;
+    int256 _amount = _unspecified1 ? _delta.amount1() : _delta.amount0();
+    (address _beneficiary, uint24 _rate) = SEAT.seat();
+    uint256 _fee = FixedPointMathLib.abs(_amount) * _rate / 1e6;
+    if (_fee != 0) poolManager.mint(_beneficiary, (_unspecified1 ? _key.currency1 : _key.currency0).toId(), _fee);
+    return (this.afterSwap.selector, SafeCast.toInt128(_fee));
   }
 
   /// @inheritdoc BaseHook

@@ -3,9 +3,11 @@ pragma solidity ^0.8.26;
 
 import {Currency} from '@uniswap/v4-core/src/types/Currency.sol';
 import {IRiskReader} from 'interfaces/IRiskReader.sol';
+import {IStarrSeatAuction} from 'interfaces/IStarrSeatAuction.sol';
 
 /// @title IStarrHook
-/// @notice Dynamic-fee hook that prices swaps by a basket's risk notch and halts them while the grade is frozen
+/// @notice Dynamic-fee hook that prices swaps by a basket's risk notch, pays the seat a capped manager fee and halts
+///         swaps while the grade is frozen
 interface IStarrHook {
   /*///////////////////////////////////////////////////////////////
                             ERRORS
@@ -44,6 +46,10 @@ interface IStarrHook {
   /// @notice Returns the bound pool's tick spacing
   /// @return _tickSpacing The tick spacing
   function TICK_SPACING() external view returns (int24 _tickSpacing);
+
+  /// @notice Returns the seat auction the hook deployed for its pool, which names the manager fee's beneficiary and rate
+  /// @return _seat The seat auction
+  function SEAT() external view returns (IStarrSeatAuction _seat);
 
   /*///////////////////////////////////////////////////////////////
                               LOGIC

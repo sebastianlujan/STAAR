@@ -4,14 +4,17 @@ pragma solidity 0.8.39;
 import {Test} from 'forge-std/Test.sol';
 
 import {Hooks} from '@uniswap/v4-core/src/libraries/Hooks.sol';
+import {StarrHook} from 'contracts/StarrHook.sol';
 import {IStarrHook} from 'interfaces/IStarrHook.sol';
 import {IStarrRiskOracle} from 'interfaces/IStarrRiskOracle.sol';
+import {IStarrSeatAuction} from 'interfaces/IStarrSeatAuction.sol';
 import {Deploy} from 'script/Deploy.sol';
 import {FixedPointMathLib} from 'solady/utils/FixedPointMathLib.sol';
 
 contract UnitDeploy is Test, Deploy {
   function test_LoadParams_WhenTheFileIsMissing() external view {
-    (IStarrRiskOracle.Params memory _o, uint24[12] memory _fees) = _loadParams('test/fixtures/missing.json');
+    (IStarrRiskOracle.Params memory _o, uint24[12] memory _fees, uint256[12] memory _minRent) =
+      _loadParams('test/fixtures/missing.json');
     assertEq(_o.lambda, 0.97e18);
     assertEq(_o.hysteresis, 432_000);
     assertEq(_o.seedDays, 150);
@@ -19,11 +22,13 @@ contract UnitDeploy is Test, Deploy {
     assertEq(_o.ddDistress, 1.5e18);
     for (uint24 _n; _n < 12; ++_n) {
       assertEq(_fees[_n], 500 + 500 * _n);
+      assertEq(_minRent[_n], 10e6 * (uint256(_n) + 1));
     }
   }
 
   function test_LoadParams_WhenTheFileExists() external view {
-    (IStarrRiskOracle.Params memory _o, uint24[12] memory _fees) = _loadParams('test/fixtures/params.json');
+    (IStarrRiskOracle.Params memory _o, uint24[12] memory _fees, uint256[12] memory _minRent) =
+      _loadParams('test/fixtures/params.json');
     assertEq(_o.lambda, 0.94e18);
     assertEq(_o.hysteresis, 86_400);
     assertEq(_o.seedDays, 90);
@@ -31,6 +36,7 @@ contract UnitDeploy is Test, Deploy {
     assertEq(_o.ddDistress, 1e18);
     for (uint24 _n; _n < 12; ++_n) {
       assertEq(_fees[_n], 100 + 100 * _n);
+      assertEq(_minRent[_n], 1e6 * (uint256(_n) + 1));
     }
   }
 
@@ -40,17 +46,33 @@ contract UnitDeploy is Test, Deploy {
     this.loadParamsExternal(_path);
   }
 
+  function test_LoadParams_WhenTheMinRentCountIsWrong() external {
+    string memory _path = string.concat(vm.projectRoot(), '/test/fixtures/bad-min-rent-count.json');
+    vm.expectRevert(Deploy_InvalidMinRentCount.selector);
+    this.loadParamsExternal(_path);
+  }
+
   function test_Hook_WhenFeesAreNotMonotone() external {
-    uint24[12] memory _fees;
-    for (uint24 _n; _n < 12; ++_n) {
-      _fees[_n] = 500 + 500 * _n;
-    }
+    (, uint24[12] memory _fees, uint256[12] memory _minRent) = _loadParams('test/fixtures/missing.json');
     _fees[5] = 1;
-    address _where = address(uint160(0x4444 << 144) | Hooks.BEFORE_INITIALIZE_FLAG | Hooks.BEFORE_SWAP_FLAG);
-    bytes memory _args =
-      abi.encode(makeAddr('pm'), makeAddr('oracle'), makeAddr('basket'), address(1), address(2), 60, _fees);
     vm.expectRevert(IStarrHook.StarrHook_InvalidFees.selector);
-    deployCodeTo('StarrHook.sol:StarrHook', _args, _where);
+    deployCodeTo('StarrHook.sol:StarrHook', _hookArgs(_fees, _minRent), _hookAddress());
+  }
+
+  function test_Hook_WhenMinedWithTheDeployFlags() external {
+    (, uint24[12] memory _fees, uint256[12] memory _minRent) = _loadParams('test/fixtures/missing.json');
+    assertEq(
+      _HOOK_FLAGS,
+      Hooks.BEFORE_INITIALIZE_FLAG | Hooks.BEFORE_SWAP_FLAG | Hooks.AFTER_SWAP_FLAG
+        | Hooks.AFTER_SWAP_RETURNS_DELTA_FLAG
+    );
+    // BaseHook's constructor reverts unless the address flags match the permissions exactly
+    deployCodeTo('StarrHook.sol:StarrHook', _hookArgs(_fees, _minRent), _hookAddress());
+    IStarrSeatAuction _seat = StarrHook(_hookAddress()).SEAT();
+    assertEq(_seat.HOOK(), _hookAddress());
+    assertEq(_seat.AUCTION_DURATION(), 15 minutes);
+    assertEq(_seat.TERM_DURATION(), 1 days);
+    assertEq(_seat.minRent(11), 120e6);
   }
 
   function test_SqrtPrice_MatchesTheFeedPrice() external pure {
@@ -63,5 +85,15 @@ contract UnitDeploy is Test, Deploy {
 
   function loadParamsExternal(string memory _path) external view {
     _loadParams(_path);
+  }
+
+  function _hookArgs(uint24[12] memory _fees, uint256[12] memory _minRent) internal returns (bytes memory) {
+    return abi.encode(
+      makeAddr('pm'), makeAddr('oracle'), makeAddr('basket'), address(1), address(2), 60, _fees, _seatConfig(_minRent)
+    );
+  }
+
+  function _hookAddress() internal pure returns (address) {
+    return address(uint160(0x4444 << 144) | _HOOK_FLAGS);
   }
 }

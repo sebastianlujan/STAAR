@@ -29,11 +29,11 @@ abstract contract IntegrationBase is Test, Deploy {
     else vm.createSelectFork(vm.rpcUrl('robinhood'), _block);
 
     _config = _deploymentParams[4663];
-    (IStarrRiskOracle.Params memory _oracleParams, uint24[12] memory _fees) = _loadParams();
+    (IStarrRiskOracle.Params memory _oracleParams, uint24[12] memory _fees, uint256[12] memory _minRent) = _loadParams();
     if (_seedDays() != 0) _oracleParams.seedDays = _seedDays();
     // The oracle owner is the caller and the hook is mined for this contract's CREATE2 address
     vm.startPrank(address(this));
-    (_oracle, _basket, _hook) = _deploy(_config, _oracleParams, _fees);
+    (_oracle, _basket, _hook) = _deploy(_config, _oracleParams, _fees, _seatConfig(_minRent));
     vm.stopPrank();
 
     _feeds.push(_config.marketFeed);

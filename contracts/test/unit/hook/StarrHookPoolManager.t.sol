@@ -1,18 +1,25 @@
 // SPDX-License-Identifier: MIT
 pragma solidity 0.8.39;
 
+import {Vm} from 'forge-std/Vm.sol';
+
 import {IHooks} from '@uniswap/v4-core/src/interfaces/IHooks.sol';
+import {IPoolManager} from '@uniswap/v4-core/src/interfaces/IPoolManager.sol';
+import {IERC20Minimal} from '@uniswap/v4-core/src/interfaces/external/IERC20Minimal.sol';
 import {CustomRevert} from '@uniswap/v4-core/src/libraries/CustomRevert.sol';
 import {Hooks} from '@uniswap/v4-core/src/libraries/Hooks.sol';
 import {LPFeeLibrary} from '@uniswap/v4-core/src/libraries/LPFeeLibrary.sol';
 import {StateLibrary} from '@uniswap/v4-core/src/libraries/StateLibrary.sol';
 import {TickMath} from '@uniswap/v4-core/src/libraries/TickMath.sol';
 import {PoolSwapTest} from '@uniswap/v4-core/src/test/PoolSwapTest.sol';
+import {BalanceDelta, toBalanceDelta} from '@uniswap/v4-core/src/types/BalanceDelta.sol';
 import {Currency} from '@uniswap/v4-core/src/types/Currency.sol';
 import {PoolKey} from '@uniswap/v4-core/src/types/PoolKey.sol';
 import {ModifyLiquidityParams, SwapParams} from '@uniswap/v4-core/src/types/PoolOperation.sol';
 import {StarrHook} from 'contracts/StarrHook.sol';
 import {IStarrHook} from 'interfaces/IStarrHook.sol';
+import {IStarrSeatAuction} from 'interfaces/IStarrSeatAuction.sol';
+import {FixedPointMathLib} from 'solady/utils/FixedPointMathLib.sol';
 import {PoolManagerHarness} from 'test/utils/PoolManagerHarness.sol';
 import {MockRiskReader} from 'test/utils/mocks/MockRiskReader.sol';
 
@@ -20,25 +27,38 @@ contract UnitStarrHookPoolManager is PoolManagerHarness {
   int24 internal constant _SPACING = 60;
   uint8 internal constant _NOTCH = 5;
   uint256 internal constant _AMOUNT_IN = 1e14;
+  uint24 internal constant _CAP = 500;
+  uint40 internal constant _AUCTION = 15 minutes;
+  uint256 internal constant _RENT = 100;
 
   address internal _basket = makeAddr('basket');
+  address internal _manager = makeAddr('manager');
   MockRiskReader internal _reader = new MockRiskReader();
   StarrHook internal _hook;
+  IStarrSeatAuction internal _seat;
   PoolKey internal _poolKey;
 
   function setUp() public {
     deployHarness();
-    address _where = address(uint160(0x4444 << 144) | Hooks.BEFORE_INITIALIZE_FLAG | Hooks.BEFORE_SWAP_FLAG);
+    address _where = address(
+      uint160(0x4444 << 144) | Hooks.BEFORE_INITIALIZE_FLAG | Hooks.BEFORE_SWAP_FLAG | Hooks.AFTER_SWAP_FLAG
+        | Hooks.AFTER_SWAP_RETURNS_DELTA_FLAG
+    );
     uint24[12] memory _fees;
+    IStarrSeatAuction.Config memory _config;
+    _config.auctionDuration = _AUCTION;
+    _config.termDuration = 1 days;
     for (uint24 _n; _n < 12; ++_n) {
       _fees[_n] = 500 + 500 * _n;
+      _config.minRent[_n] = _RENT;
     }
     deployCodeTo(
       'StarrHook.sol:StarrHook',
-      abi.encode(address(manager), _reader, _basket, currency0, currency1, _SPACING, _fees),
+      abi.encode(address(manager), _reader, _basket, currency0, currency1, _SPACING, _fees, _config),
       _where
     );
     _hook = StarrHook(_where);
+    _seat = _hook.SEAT();
     _poolKey = PoolKey(currency0, currency1, LPFeeLibrary.DYNAMIC_FEE_FLAG, _SPACING, IHooks(_where));
   }
 
@@ -85,6 +105,115 @@ contract UnitStarrHookPoolManager is PoolManagerHarness {
 
     _reader.setRisk(_basket, _NOTCH, false);
     _swap();
+  }
+
+  function test_Swap_WhenNoManagerIsSeated() external {
+    _initWithLiquidity();
+    _reader.setRisk(_basket, _NOTCH, false);
+
+    uint256 _fee = _swapAndCheck(true, true, _AMOUNT_IN, address(_seat), _CAP);
+    // the cap on the output, which is the input less the 0.3% LP fee
+    assertApproxEqRel(_fee, _AMOUNT_IN * 997 / 1000 * _CAP / 1e6, 0.001e18);
+  }
+
+  function test_Swap_WhenAManagerIsSeated() external {
+    _initWithLiquidity();
+    _seatManager(200);
+
+    assertGt(_swapAndCheck(true, true, _AMOUNT_IN, _manager, 200), 0);
+    assertEq(manager.balanceOf(address(_seat), currency1.toId()), 0, 'nothing escrowed');
+  }
+
+  function test_Swap_WhenTheManagerCodeReverts() external {
+    _initWithLiquidity();
+    _seatManager(_CAP);
+    vm.etch(_manager, hex'fe');
+
+    assertGt(_swapAndCheck(false, true, _AMOUNT_IN, _manager, _CAP), 0);
+  }
+
+  function test_Swap_WhenFuzzed(bool _zeroForOne, bool _exactIn, uint256 _amount, uint24 _rate, bool _seated) external {
+    _initWithLiquidity();
+    _amount = bound(_amount, 1, 1e15);
+    _rate = uint24(bound(_rate, 0, _CAP));
+    _reader.setRisk(_basket, _NOTCH, false);
+    if (_seated) _seatManager(_rate);
+
+    _swapAndCheck(_zeroForOne, _exactIn, _amount, _seated ? _manager : address(_seat), _seated ? _rate : _CAP);
+  }
+
+  function test_Drip_WhenTheUnseatedFeeIsEscrowed() external {
+    _initWithLiquidity();
+    _reader.setRisk(_basket, _NOTCH, false);
+    uint256 _fee = _swapAndCheck(true, true, _AMOUNT_IN, address(_seat), _CAP);
+    (, uint256 _growthBefore) = StateLibrary.getFeeGrowthGlobals(manager, _poolKey.toId());
+    assertEq(_growthBefore, 0, 'the LP fee is on currency0');
+
+    _seat.drip();
+    (, uint256 _growth1) = StateLibrary.getFeeGrowthGlobals(manager, _poolKey.toId());
+    assertApproxEqAbs((_growth1 * StateLibrary.getLiquidity(manager, _poolKey.toId())) >> 128, _fee, 1);
+    assertEq(manager.balanceOf(address(_seat), currency1.toId()), 0);
+  }
+
+  /// @dev Swaps and checks the fee against the pool's own delta, read from the Swap event before the hook delta
+  function _swapAndCheck(
+    bool _zeroForOne,
+    bool _exactIn,
+    uint256 _amount,
+    address _beneficiary,
+    uint24 _rate
+  ) internal returns (uint256 _fee) {
+    int256 _specified = _exactIn ? -int256(_amount) : int256(_amount);
+    vm.recordLogs();
+    BalanceDelta _paid = swapRouter.swap(
+      _poolKey,
+      SwapParams(_zeroForOne, _specified, _zeroForOne ? TickMath.MIN_SQRT_PRICE + 1 : TickMath.MAX_SQRT_PRICE - 1),
+      PoolSwapTest.TestSettings(false, false),
+      ''
+    );
+    BalanceDelta _raw = _poolDelta();
+
+    bool _unspecified1 = _exactIn == _zeroForOne;
+    (Currency _feeCurrency, Currency _specifiedCurrency) =
+      _unspecified1 ? (currency1, currency0) : (currency0, currency1);
+    int256 _rawUnspecified = _unspecified1 ? _raw.amount1() : _raw.amount0();
+    _fee = FixedPointMathLib.abs(_rawUnspecified) * _rate / 1e6;
+    assertEq(manager.balanceOf(_beneficiary, _feeCurrency.toId()), _fee, 'fee on the unspecified currency');
+    assertEq(manager.balanceOf(_beneficiary, _specifiedCurrency.toId()), 0, 'fee on the specified currency');
+    assertLe(_fee, FixedPointMathLib.abs(_rawUnspecified) * _CAP / 1e6, 'fee above the cap');
+    assertEq(_unspecified1 ? _paid.amount1() : _paid.amount0(), _rawUnspecified - int256(_fee), 'swapper pays the fee');
+    assertEq(_unspecified1 ? _paid.amount0() : _paid.amount1(), _specified, 'specified amount not exact');
+    assertEq(currency0.balanceOf(address(_hook)) + currency1.balanceOf(address(_hook)), 0, 'hook holds tokens');
+    assertEq(
+      manager.balanceOf(address(_hook), currency0.toId()) + manager.balanceOf(address(_hook), currency1.toId()),
+      0,
+      'hook holds claims'
+    );
+  }
+
+  /// @dev The swap's delta before the hook delta, from the PoolManager's Swap event
+  function _poolDelta() internal view returns (BalanceDelta) {
+    Vm.Log[] memory _logs = vm.getRecordedLogs();
+    for (uint256 _i; _i < _logs.length; ++_i) {
+      if (_logs[_i].emitter == address(manager) && _logs[_i].topics[0] == IPoolManager.Swap.selector) {
+        (int128 _amount0, int128 _amount1) = abi.decode(_logs[_i].data, (int128, int128));
+        return toBalanceDelta(_amount0, _amount1);
+      }
+    }
+    revert('no Swap event');
+  }
+
+  /// @dev Wins the seat for `_manager` at the floor and sets its rate
+  function _seatManager(uint24 _rate) internal {
+    _reader.setRisk(_basket, _NOTCH, false);
+    currency1.transfer(_manager, _RENT);
+    vm.startPrank(_manager);
+    IERC20Minimal(Currency.unwrap(currency1)).approve(address(_seat), _RENT);
+    _seat.bid(_RENT);
+    vm.warp(block.timestamp + _AUCTION);
+    _seat.settle();
+    _seat.setRate(_rate);
+    vm.stopPrank();
   }
 
   function _initWithLiquidity() internal {
