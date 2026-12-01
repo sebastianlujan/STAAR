@@ -1,6 +1,7 @@
 {
   "name": "@starr/contracts",
   "private": true,
+  "license": "MIT",
   "scripts": {
     "anvil:fork": "anvil --fork-url $ROBINHOOD_RPC",
     "build": "forge build",
