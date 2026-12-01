@@ -211,6 +211,49 @@ contract UnitStarrSeatAuction is Test {
     }
   }
 
+  function test_WhenTheCallerIsNotTheManagerOfAnActiveTerm() external {
+    _expectRateRevert(_alice, 0, IStarrSeatAuction.StarrSeatAuction_NotManager.selector);
+    _seatAlice();
+    _expectRateRevert(_bob, 0, IStarrSeatAuction.StarrSeatAuction_NotManager.selector);
+    vm.warp(block.timestamp + _TERM);
+    _expectRateRevert(_alice, 0, IStarrSeatAuction.StarrSeatAuction_NotManager.selector);
+  }
+
+  function test_WhenTheManagerSetsARateAboveTheCap() external {
+    _seatAlice();
+    _expectRateRevert(_alice, 501, IStarrSeatAuction.StarrSeatAuction_RateTooHigh.selector);
+  }
+
+  function test_WhenTheManagerSetsARateWithinTheCap(uint24 _rate) external {
+    _rate = uint24(bound(_rate, 0, 500));
+    _seatAlice();
+    vm.expectEmit(address(_seat));
+    emit IStarrSeatAuction.RateSet(_alice, _rate);
+    vm.prank(_alice);
+    _seat.setRate(_rate);
+    assertEq(_seat.term().rate, _rate);
+    _assertSeat(_alice, _rate);
+  }
+
+  function test_WhenNoTermIsActive() external {
+    _assertSeat(address(_seat), 500);
+    _seatAlice();
+    _assertSeat(_alice, 500);
+    vm.warp(block.timestamp + _TERM);
+    _assertSeat(address(_seat), 500);
+  }
+
+  function test_WhenATermIsSettledAfterUndonatedRent() external {
+    _seatAlice();
+    vm.warp(block.timestamp + _TERM);
+    _bid(_bob, 300);
+    vm.warp(block.timestamp + _AUCTION);
+    _seat.settle();
+    assertEq(_slot(16), 300, '_rent');
+    assertEq(_slot(17), 0, '_rentDonated');
+    assertEq(_slot(18), 100, '_carry');
+  }
+
   function _deploy(address _b) internal returns (StarrSeatAuction) {
     return new StarrSeatAuction(IPoolManager(_poolManager), _reader, _b, _key(), _config());
   }
@@ -235,6 +278,22 @@ contract UnitStarrSeatAuction is Test {
     vm.prank(_who);
     vm.expectRevert(_error);
     _seat.bid(_amount);
+  }
+
+  function _expectRateRevert(address _who, uint24 _rate, bytes4 _error) internal {
+    vm.prank(_who);
+    vm.expectRevert(_error);
+    _seat.setRate(_rate);
+  }
+
+  function _assertSeat(address _beneficiary, uint24 _rate) internal view {
+    (address _who, uint24 _seated) = _seat.seat();
+    assertEq(_who, _beneficiary);
+    assertEq(_seated, _rate);
+  }
+
+  function _slot(uint256 _index) internal view returns (uint256) {
+    return uint256(vm.load(address(_seat), bytes32(_index)));
   }
 
   function _seatAlice() internal {
