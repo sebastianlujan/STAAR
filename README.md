@@ -51,6 +51,32 @@ ROBINHOOD_RPC=https://rpc.mainnet.chain.robinhood.com pnpm test:integration
 FORK_BLOCK=127161593 ROBINHOOD_RPC=<archive rpc> pnpm test:integration
 ```
 
+## Demo on a mainnet fork
+
+The whole flow runs on a local anvil fork of Robinhood Chain mainnet: deploy, seed the real Chainlink feeds, grade the basket, add liquidity and swap at the grade's fee. No real funds or keys are used: anvil's unlocked test account sends every transaction, and its SPY and USDG balances are written into the fork's storage.
+
+Terminal 1 starts the fork, terminal 2 runs the demo:
+
+```sh
+cd contracts
+ROBINHOOD_RPC=https://rpc.mainnet.chain.robinhood.com pnpm anvil:fork
+```
+
+```sh
+cd contracts
+pnpm demo:fork
+```
+
+The demo prints the applied grade, basket volatility, beta and fee, the fee the swap charged (checked against `feeByNotch(notch)`), and an `export` block with the oracle, basket, hook, pool id and router addresses. Paste that block in terminal 2, then run the freeze scene:
+
+```sh
+pnpm demo:freeze
+```
+
+It moves anvil's clock 5 days ahead, so sampling falls more than one ready day behind, and pokes the basket: `riskOf` reads frozen, a swap reverts with `StarrHook_Frozen`, and the liquidity is still removed.
+
+The public RPC serves state only for roughly the last 10 minutes and anvil fetches it lazily, so run both commands within 10 minutes of starting anvil, or restart anvil. The demo takes about 4 minutes, almost all of it seeding 60 calendar days of feed history; `DEMO_SEED_DAYS` changes the window.
+
 ## Real-data replay
 
 `IntegrationReplay` feeds 106 trading days of real Chainlink history (Jul 6 to Nov 30, 2026) through the deployed oracle on a fork and pokes the basket after each day. Grades run from notch 0 (A+) to 11 (D-).
