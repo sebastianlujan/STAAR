@@ -64,6 +64,9 @@ interface IRiskSampler is IStarrAccess {
   /// @notice Thrown when no grid day is ready to sample
   error StarrRiskOracle_NoDayReady();
 
+  /// @notice Thrown when lambda is not strictly between 0 and 1 WAD
+  error StarrRiskOracle_InvalidParams();
+
   /*///////////////////////////////////////////////////////////////
                             LOGIC
   //////////////////////////////////////////////////////////////*/
@@ -107,6 +110,19 @@ interface IRiskSampler is IStarrAccess {
   /// @notice Returns the market feed's sampling state
   /// @return _state The state
   function marketState() external view returns (AssetState memory _state);
+
+  /// @notice Returns an asset's bias-corrected variance, market beta and idiosyncratic variance
+  /// @dev Zero before the asset's first counted return. The beta is zero while the market variance is zero, and the
+  /// idiosyncratic variance is `max(0, variance - beta^2 * marketVariance)`
+  /// @param _token The stock token
+  /// @return _variance The EWMA variance of the asset's returns in WAD
+  /// @return _beta The covariance over the market variance in WAD
+  /// @return _idio The variance the market does not explain in WAD
+  function moments(address _token) external view returns (uint256 _variance, int256 _beta, uint256 _idio);
+
+  /// @notice Returns the market's bias-corrected EWMA variance
+  /// @return _variance The variance in WAD, zero before the first counted market return
+  function marketVariance() external view returns (uint256 _variance);
 
   /// @notice Returns a grid day's sample time, 21:05 UTC
   /// @param _day The day index since the Unix epoch

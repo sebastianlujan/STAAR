@@ -1,0 +1,21 @@
+UnitMoments
+├── when a factor path has a known beta
+│   └── it should estimate the beta within 0.15
+├── when a factor path has a known volatility
+│   └── it should estimate the annualized sigma within 15 percent
+├── when the moments are replayed independently
+│   └── it should match the replayed variance, beta and idiosyncratic variance
+├── when the variance is below beta squared times the market variance
+│   └── it should floor the idiosyncratic variance at zero
+├── when the market variance is zero
+│   └── it should return a zero beta and the whole variance as idiosyncratic
+├── when the returns have a constant size
+│   └── it should divide the raw moments by one minus lambda to the n
+├── when no return was counted
+│   └── it should return zero moments
+├── when an asset return is dropped
+│   └── it should leave the asset moments untouched and update the market variance
+├── when the market return is dropped
+│   └── it should leave every moment untouched
+└── when a random path is sampled
+    └── it should never report a negative variance
