@@ -22,6 +22,7 @@ Basket apps sell the story. STARR prices the risk: one onchain risk grade sets t
 | Basket grade and `riskOf` | Built, tested | [Grade.t.sol](contracts/test/unit/oracle/Grade.t.sol) |
 | Hysteresis and frozen flags | Built, tested | [Hysteresis.t.sol](contracts/test/unit/oracle/Hysteresis.t.sol), [Frozen.t.sol](contracts/test/unit/oracle/Frozen.t.sol) |
 | Deploy script for Robinhood Chain (4663) | Built, dry-run on a fork; live deploy pending | [Deploy.sol](contracts/script/Deploy.sol) |
+| End to end on a Robinhood Chain fork: deploy, seed real feeds, swap at the grade's fee, 106-day replay | Fork-tested | [integration tests](contracts/test/integration) |
 | Manager fee, seat auction, rent drip | Designed | [ADR 0007](docs/adr/0007-hook-fee-policy.md), [ADR 0008](docs/adr/0008-seat-auction-rent.md) |
 
 ## Run it
@@ -42,11 +43,29 @@ cd contracts
 ROBINHOOD_RPC=https://rpc.mainnet.chain.robinhood.com pnpm deploy:fork
 ```
 
-Fork tests pin block 127161593, so they need an RPC that serves historical state; the public RPC keeps only recent state:
+Fork tests run at the latest block. The public RPC serves state only for roughly the last 10 minutes, so each fork run must finish inside that window (the replay seeds 150 days of real feed history); an error such as "historical state is not available" mid-run means the window expired. `FORK_BLOCK` pins a block when you have an archive RPC:
 
 ```sh
 cd contracts
-ROBINHOOD_RPC=<archive rpc> pnpm test:integration
+ROBINHOOD_RPC=https://rpc.mainnet.chain.robinhood.com pnpm test:integration
+FORK_BLOCK=127161593 ROBINHOOD_RPC=<archive rpc> pnpm test:integration
+```
+
+## Real-data replay
+
+`IntegrationReplay` feeds 106 trading days of real Chainlink history (Jul 6 to Nov 30, 2026) through the deployed oracle on a fork and pokes the basket after each day. Grades run from notch 0 (A+) to 11 (D-).
+
+| Period | Basket volatility | Applied grade | LP fee |
+|---|---|---|---|
+| Jul 6 to Aug 21 | 19% to 34% | C- to D- (fewer than 30 samples adds one notch) | 0.45% to 0.60% |
+| Aug 24 to Nov 4 | 20% to 26% | C (notch 7) | 0.40% |
+| Nov 5 to Nov 30 | 31% to 46% | D (notch 10) | 0.55% |
+
+A worse grade applies at once; a better one waits out the 5-day hysteresis. Fees are placeholders (500 + 500 × notch pips) until the LVR study calibrates them. Reproduce it (about 7 minutes on the public RPC):
+
+```sh
+cd contracts
+ROBINHOOD_RPC=https://rpc.mainnet.chain.robinhood.com forge test --match-contract IntegrationReplay -vv
 ```
 
 ## Read more

@@ -17,7 +17,6 @@ import {IAggregatorV3} from 'interfaces/external/IAggregatorV3.sol';
 
 /// @notice Day-1 go/no-go on Robinhood Chain (4663): real SPY must trade through the real v4 PoolManager
 contract IntegrationPreflight is Test {
-  uint256 internal constant _BLOCK = 127_161_593;
   address internal constant _POOL_MANAGER = 0x8366a39CC670B4001A1121B8F6A443A643e40951;
   address internal constant _POOL_MANAGER_OWNER = 0x2BAD8182C09F50c8318d769245beA52C32Be46CD;
   address internal constant _CREATE2_DEPLOYER = 0x4e59b44847b379578588920cA78FbF26c0B4956C;
@@ -37,7 +36,9 @@ contract IntegrationPreflight is Test {
   PoolModifyLiquidityTest internal _liquidity;
 
   function setUp() public {
-    vm.createSelectFork(vm.rpcUrl('robinhood'), _BLOCK);
+    uint256 _block = vm.envOr('FORK_BLOCK', uint256(0));
+    if (_block == 0) vm.createSelectFork(vm.rpcUrl('robinhood'));
+    else vm.createSelectFork(vm.rpcUrl('robinhood'), _block);
   }
 
   function test_PoolManager_HasCodeAndOwner() external view {

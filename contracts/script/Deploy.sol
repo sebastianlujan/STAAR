@@ -91,6 +91,11 @@ contract Deploy is Script {
     vm.stopBroadcast();
   }
 
+  /// @dev The deployer the hook address is mined against; tests override it because `new{salt}` deploys from the caller
+  function _create2Deployer() internal view virtual returns (address) {
+    return _CREATE2_DEPLOYER;
+  }
+
   /// @dev Owner is the caller so it can register assets before locking
   function _deploy(
     DeploymentParams memory _p,
@@ -109,7 +114,7 @@ contract Deploy is Script {
     bytes memory _args =
       abi.encode(_p.poolManager, _oracle, address(_basket), _p.currency0, _p.currency1, _p.tickSpacing, _fees);
     (address _hookAddress, bytes32 _salt) = HookMiner.find(
-      _CREATE2_DEPLOYER,
+      _create2Deployer(),
       uint160(Hooks.BEFORE_INITIALIZE_FLAG | Hooks.BEFORE_SWAP_FLAG),
       type(StarrHook).creationCode,
       _args
