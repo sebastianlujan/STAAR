@@ -10,7 +10,7 @@ STARR's twist is that one verifiable risk grade prices both the LP fee ([ADR 000
 
 - `StarrSeatAuction` runs an English auction for a fixed term, ported from the earlier prototype's management auction and its tests. Refunds use the pull pattern, a late bid extends the auction (anti-sniping), and a sitting manager is never cut off before its term ends.
 - The bid floor is `minRent[notch]`, with the notch from `IRiskReader.riskOf(basket)` read at each bid. `minRent` comes from `params.json` (`auction.minRent`), falling back to placeholder defaults until the LVR study calibrates them. Bids revert while the basket is frozen.
-- The winning rent sits in escrow. A permissionless `drip()` donates the rent accrued so far to in-range LPs through `PoolManager.donate`, called from the auction's own unlock callback, so one JIT deposit cannot capture a whole term. If no liquidity is in range, the rent stays in escrow and the next `drip()` retries.
+- The winning rent sits in escrow. A permissionless `drip()` donates the rent accrued so far to in-range LPs through `PoolManager.donate`, called from the auction's own unlock callback. Dripping reduces JIT capture but does not eliminate it: a deposit placed just before a `drip()` shares the rent vested since the previous one, so frequent drips by anyone or a keeper bound the capture to one interval. If no liquidity is in range, the rent stays in escrow and the next `drip()` retries.
 - **Unseated fee goes to LPs.** While no seat holder exists (no bid cleared `minRent[notch]`, or the term ended), the hook still charges the 5 bps cap and adds the claims to the escrow, so `drip()` donates them with the rent. Otherwise a high notch would raise the floor until nobody bids, and LPs would get no rent exactly when risk is highest.
 - **No owner after deploy.** Auction and term durations are immutable; the demo uses a 15-minute auction and a 1-day term, stated in the README. Removed from the prototype: the `rentRecipient` setter, the market and oracle setters, and the auction→manager bypass.
 
@@ -42,7 +42,7 @@ Drip reduces JIT capture but does not eliminate it: a deposit placed just before
 
 ## Action Items
 
-1. [ ] Port the prototype auction tests, and test that the floor tracks the notch, that a late bid extends the auction and that refunds are pulled.
-2. [ ] Test against a real PoolManager that `drip()` raises fee growth for in-range LPs and keeps rent in escrow with no liquidity in range, and that no admin function remains.
-3. [ ] Test against a real PoolManager that, with no seat holder, a swap pays the cap and `drip()` donates it to in-range LPs.
+1. [x] Port the prototype auction tests, and test that the floor tracks the notch, that a late bid extends the auction and that refunds are pulled ([#59](https://github.com/sebastianlujan/STAAR/pull/59), [#60](https://github.com/sebastianlujan/STAAR/pull/60)).
+2. [x] Test against a real PoolManager that `drip()` raises fee growth for in-range LPs and keeps rent in escrow with no liquidity in range, and that no admin function remains ([#60](https://github.com/sebastianlujan/STAAR/pull/60), [#62](https://github.com/sebastianlujan/STAAR/pull/62)).
+3. [x] Test against a real PoolManager that, with no seat holder, a swap pays the cap and `drip()` donates it to in-range LPs ([#63](https://github.com/sebastianlujan/STAAR/pull/63)).
 4. [ ] Run solidity-auditor and v4-security-foundations on the auction PR.

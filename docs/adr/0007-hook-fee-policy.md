@@ -43,6 +43,7 @@ One external view call per swap, estimated at 8–10k gas against a 50k target, 
 
 ## Action Items
 
-1. [ ] Test against a real PoolManager: dynamic-fee initialization, the override applied in a swap, the wrapped frozen revert, and rejection of static or foreign keys.
-2. [ ] Test that the manager fee stays at or under the cap (fuzzed), that no fee is charged with no manager, and that no admin function remains.
-3. [ ] Run v4-security-foundations and the solidity-auditor on each hook PR, then replace the placeholder fees from `params.json`.
+1. [x] Test against a real PoolManager: dynamic-fee initialization, the override applied in a swap, the wrapped frozen revert, and rejection of static or foreign keys ([#31](https://github.com/sebastianlujan/STAAR/pull/31), [#63](https://github.com/sebastianlujan/STAAR/pull/63)).
+2. [x] Test that the manager fee stays at or under the cap (fuzzed), that with no manager the cap goes to the auction escrow, and that no admin function remains ([#63](https://github.com/sebastianlujan/STAAR/pull/63), [#65](https://github.com/sebastianlujan/STAAR/pull/65)).
+3. [x] Run a v4 security review on the hook; its stale-grade finding is fixed in [#65](https://github.com/sebastianlujan/STAAR/pull/65).
+4. [ ] Replace the placeholder fees from `params.json` once the LVR study calibrates them.

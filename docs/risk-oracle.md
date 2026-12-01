@@ -1,15 +1,15 @@
 # StarrRiskOracle spec
 
-The oracle grades each basket with a risk notch, 0 (A+) to 11 (D−), plus a `frozen` flag. The hook and the seat auction read both through `riskOf()`. All math is in WAD (1e18) unless stated otherwise. Formulas match `sim/starr_sim/model.py`.
+The oracle grades each basket with a risk notch, 0 (A+) to 11 (D−), plus a `frozen` flag. The hook and the seat auction read both through `riskOf()`. All math is in WAD (1e18) unless stated otherwise. A Python reference model for parity checks (`sim/`) is planned, not built.
 
 ## Inputs
 
 | Input | Source | Trust |
 |---|---|---|
 | Prices | Chainlink AggregatorV3 per asset; the market factor is the SPY feed | verified on-chain |
-| Round hints | anyone (the web API computes them) | checked on-chain, never trusted |
+| Round hints | anyone (the demo and tests find them with `RoundHints`; a web API is planned) | checked on-chain, never trusted |
 | Token state | `paused()`, `oraclePaused()`, `uiMultiplier()` | on-chain |
-| Shares, debt | reporter role | trusted, can move a grade by at most 1 notch |
+| Shares, debt | reporter role (planned, not implemented) | would be trusted to move a grade by at most 1 notch |
 | Asset registry | owner (`token → feed`, DD exemption) | owner |
 
 ## 1. Daily grid sampling
@@ -50,9 +50,9 @@ The oracle grades each basket with a risk notch, 0 (A+) to 11 (D−), plus a `fr
 
 The bands come from the PRIIPs MRM VEV edges (Reg. 2017/653 Annex II): MRM ≤ 3, 4, 5, and 6–7.
 
-**Adjustment** (positive means worse). Clamp it to [−1, +1], then the final notch to [0, 11].
-- −1 if the basket's DD zone is safe; +1 if it is distress (section 4)
+**Adjustment** (positive means worse), then the final notch is clamped to [0, 11]:
 - +1 if any leg has fewer than 30 samples
+- Planned, not implemented: −1 if the basket's DD zone is safe, +1 if it is distress (section 4), with the total clamped to [−1, +1]
 
 **Hysteresis.**
 - A worse or equal notch applies immediately and clears any pending upgrade.
@@ -60,20 +60,9 @@ The bands come from the PRIIPs MRM VEV edges (Reg. 2017/653 Annex II): MRM ≤ 3
 
 **Credit display only.** `ISSUER_CRM = 4`: the issuer is unrated (CQS 5), mapped down one step for a holding period of a year or less. `sri(mrm, crm)` returns the PRIIPs pt 52 matrix value. Neither feeds into the notch.
 
-## 4. Distance to default (naive Merton, Bharath & Shumway 2008)
+## 4. Distance to default (planned, not implemented)
 
-- **Report.** `report(token, shares, debtUsd, periodEnd, sourceHash)` is callable only by the reporter.
-  - `shares` is a whole share count, and `debtUsd` is in WAD USD: short-term debt plus ½ of long-term debt.
-  - A report is valid only if `shares > 0` and `0 < periodEnd ≤ now`. Otherwise it reverts with `InvalidReport`.
-  - Report age is measured from `periodEnd`.
-- **Formula.** For each leg that is not exempt and has a report no older than 135 days:
-  - `E = lastPrice/uiMultiplier · shares`
-  - `σ_E = √(252·var_i)`
-  - `σ_V = E/(E+F)·σ_E + F/(E+F)·(0.05 + 0.25·σ_E)`
-  - `DD = (ln((E+F)/F) − σ_V²/2) / σ_V`, with T = 1 and r = 0
-  - If F = 0, the leg counts as safe.
-- **Basket DD** is the value-weighted average over covered legs. If covered weight is below 50%, no DD adjustment applies.
-- **Zones.** Safe: DD ≥ `params.ddSafe` (4). Distress: DD < `params.ddDistress` (1.5).
+`IFundamentalsRegistry` declares `setReporter` and `report(token, shares, debtUsd, periodEnd, sourceHash)`, and the constructor stores `ddSafe` and `ddDistress`, but `StarrRiskOracle` does not implement the registry and no DD adjustment runs. The plan: a naive Merton DD (Bharath & Shumway 2008) per leg from reported shares and debt, value-weighted over the basket, with safe at DD ≥ `ddSafe` (4) and distress below `ddDistress` (1.5). See [ADR 0002](adr/0002-distance-to-default-notch.md).
 
 ## 5. Frozen
 
@@ -81,7 +70,7 @@ The bands come from the PRIIPs MRM VEV edges (Reg. 2017/653 Annex II): MRM ≤ 3
 - a leg's `paused()` or `oraclePaused()` is true, or the call reverts
 - a leg's feed is stale. `now − latest updatedAt` may be at most 25h, or 73h when `now` falls on Sat, Sun or Mon. A holiday therefore fails closed.
 - sampling is more than one grid day behind the latest ready day
-- a leg is not registered
+- a leg is not registered or has no samples, or the market has no samples
 
 Separately, `riskOf()` returns `(11, true)`, the worst notch and frozen, for a basket that has never been poked. It also reads frozen once the last `poke` is older than the feed max age above (25h, or 73h on Sat, Sun or Mon), so a grade nobody refreshes fails closed.
 
@@ -95,15 +84,15 @@ Errors:
 | Function | Access | Effect |
 |---|---|---|
 | `setAsset(token, feed, ddExempt)` | owner | registers or updates an asset. Each feed serves one token and can't be `MARKET_FEED` (`FeedInUse`). The feed can't change once the asset has been sampled (`FeedLocked`). |
-| `setReporter(reporter)` | owner | sets the DD reporter |
-| `report(token, shares, debtUsd, periodEnd, sourceHash)` | reporter | stores fundamentals |
+| `setReporter(reporter)` | owner | planned, not implemented |
+| `report(token, shares, debtUsd, periodEnd, sourceHash)` | reporter | planned, not implemented |
 | `sample(hints)` | anyone | processes one grid day |
 | `poke(basket)` | anyone | recomputes and stores a basket's risk |
-| `riskOf(basket)` | view | `(notch, frozen)`, one storage slot read |
+| `riskOf(basket)` | view | `(notch, frozen)`, one storage slot read; frozen also once the last `poke` is past the max age |
 | `basketSigma(basket)` | view | `(sigma, beta)`, for the API |
 | `sri(mrm, crm)` | pure | PRIIPs matrix |
 
-The constructor takes the owner, the market feed and `Params {lambda, hysteresis, seedDays, ddSafe, ddDistress}`. These come from `sim/out/params.json`.
+The constructor takes the owner, the market feed and `Params {lambda, hysteresis, seedDays, ddSafe, ddDistress}`. The deploy script reads them from `sim/out/params.json` when it exists, else uses placeholder defaults.
 
 Access errors (`OnlyOwner`, `ZeroAddress`) and `OWNER()` live in `IStarrAccess`, which both `IRiskSampler` and `IFundamentalsRegistry` extend.
 

@@ -7,24 +7,45 @@ Basket apps sell the story. STARR prices the risk: one onchain risk grade sets t
 ## How it works
 
 - **StarrRiskOracle** samples Chainlink stock feeds once per weekday on a fixed grid, keeps EWMA variance and beta against the market, and grades the basket from A+ to D- (12 notches, PRIIPs-style volatility bands).
-- **StarrHook** (Uniswap v4) charges each swap the LP fee of the current notch and halts swaps while the grade is frozen. LP exits are never hooked.
-- **Seat auction** (designed): managers bid rent for the pool's manager seat. The rent floor rises with the notch, rent drips to in-range LPs, and with no seat holder the capped manager fee goes to LPs too.
+- **StarrHook** (Uniswap v4) charges each swap the LP fee of the current notch plus a manager fee of at most 5 bps, and halts swaps while the grade is frozen. LP exits are never hooked.
+- **StarrSeatAuction** sells the pool's manager seat for a 1-day term. The rent floor rises with the notch, rent drips to in-range LPs, and with no seat holder the 5 bps manager fee goes to LPs too.
+
+## Judging map
+
+| Criterion | Evidence |
+|---|---|
+| Working hook on a real v4 PoolManager | [StarrHookPoolManager.t.sol](contracts/test/unit/hook/StarrHookPoolManager.t.sol), [StarrSeatAuctionPoolManager.t.sol](contracts/test/unit/seat/StarrSeatAuctionPoolManager.t.sol) |
+| Mainnet fork end to end | [Demo on a mainnet fork](#demo-on-a-mainnet-fork), [integration tests](contracts/test/integration) |
+| Real-data replay | [Real-data replay](#real-data-replay), [Replay.t.sol](contracts/test/integration/Replay.t.sol) |
+| Security review findings and fixes | A stale grade kept swaps open: fixed in [#65](https://github.com/sebastianlujan/STAAR/pull/65). Drip JIT capture and `initialize` front-running: documented under [Known limits](#known-limits) |
+| No owner after deploy | [Deploy.t.sol](contracts/test/unit/Deploy.t.sol) `test_Deploy_LeavesNoWorkingAdmin`, [Registry.t.sol](contracts/test/unit/oracle/Registry.t.sol), admin-selector tests in [StarrHook.t.sol](contracts/test/unit/hook/StarrHook.t.sol) and [StarrSeatAuction.t.sol](contracts/test/unit/seat/StarrSeatAuction.t.sol) |
+| Tests and CI | [ci.yml](.github/workflows/ci.yml): unit tests, fmt, solhint, web tests, at most 400 changed lines per commit |
 
 ## Status
 
 | Piece | State | Evidence |
 |---|---|---|
 | Fee hook: fee by notch, freeze halts swaps | Built, tested against a real v4 PoolManager | [StarrHook.sol](contracts/src/contracts/StarrHook.sol), [hook tests](contracts/test/unit/hook) |
-| Oracle asset registry, locked after deploy | Built, tested | [Registry.t.sol](contracts/test/unit/oracle/Registry.t.sol) |
+| Oracle asset registry, locked after deploy | Built, tested | [Registry.t.sol](contracts/test/unit/oracle/Registry.t.sol), [Deploy.t.sol](contracts/test/unit/Deploy.t.sol) |
 | Weekday grid sampling with verified round hints | Built, tested | [Sample.t.sol](contracts/test/unit/oracle/Sample.t.sol) |
 | EWMA variance, beta and idiosyncratic risk | Built, tested | [Moments.t.sol](contracts/test/unit/oracle/Moments.t.sol) |
 | Robinhood Chain preflight: real SPY/USDG v4 pool, feed history | Fork-tested | [Preflight.t.sol](contracts/test/integration/Preflight.t.sol) |
 | Basket grade and `riskOf` | Built, tested | [Grade.t.sol](contracts/test/unit/oracle/Grade.t.sol) |
 | Hysteresis and frozen flags | Built, tested | [Hysteresis.t.sol](contracts/test/unit/oracle/Hysteresis.t.sol), [Frozen.t.sol](contracts/test/unit/oracle/Frozen.t.sol) |
+| Stale-grade freeze: `riskOf` reads frozen 25h after the last poke (73h Sat to Mon) | Built, tested | [Frozen.t.sol](contracts/test/unit/oracle/Frozen.t.sol), [#65](https://github.com/sebastianlujan/STAAR/pull/65) |
 | Deploy script for Robinhood Chain (4663) | Built, dry-run on a fork; live deploy pending | [Deploy.sol](contracts/script/Deploy.sol) |
-| End to end on a Robinhood Chain fork: deploy, seed real feeds, swap at the grade's fee, 106-day replay | Fork-tested | [integration tests](contracts/test/integration) |
+| End to end on a Robinhood Chain fork: deploy, seed real feeds, swap at the grade's fee, seat auction, 106-day replay | Fork-tested | [integration tests](contracts/test/integration), [Demo.s.sol](contracts/script/Demo.s.sol) |
 | Grade card page: grade, allocation against risk, fees, freeze reasons | Built, checked against a demo fork | [web/grade-card](web/grade-card) |
-| Manager fee, seat auction, rent drip | Designed | [ADR 0007](docs/adr/0007-hook-fee-policy.md), [ADR 0008](docs/adr/0008-seat-auction-rent.md) |
+| Seat auction: bids at the grade's rent floor, settle, pulled refunds | Built, tested | [StarrSeatAuction.t.sol](contracts/test/unit/seat/StarrSeatAuction.t.sol), [#59](https://github.com/sebastianlujan/STAAR/pull/59), [#60](https://github.com/sebastianlujan/STAAR/pull/60) |
+| Manager rate, `seat()` and rent drip | Built, tested against a real v4 PoolManager | [StarrSeatAuctionPoolManager.t.sol](contracts/test/unit/seat/StarrSeatAuctionPoolManager.t.sol), [#62](https://github.com/sebastianlujan/STAAR/pull/62) |
+| Manager fee: at most 5 bps through `afterSwapReturnDelta`, paid as ERC-6909 claims | Built, tested against a real v4 PoolManager, fuzzed | [StarrHookPoolManager.t.sol](contracts/test/unit/hook/StarrHookPoolManager.t.sol), [#63](https://github.com/sebastianlujan/STAAR/pull/63) |
+
+## Seat auction rules
+
+- **Manager fee.** At most 5 bps (500 pips) of the swap's unspecified currency, paid as ERC-6909 claims. A winner is seated at the cap and may lower it with `setRate`. With no seat holder the hook still charges the cap, and the auction escrows the claims until `drip()` donates them to in-range LPs.
+- **Auction.** The first bid opens a 15-minute auction. A bid must reach `minRent(notch)`, with the notch read at that bid, and beat the high bid by 5%. A bid in the last 5 minutes moves the end to 5 minutes after it. Bids revert while the grade is frozen or a term is active; outbid amounts are pulled with `withdrawRefund()`.
+- **Term.** After the end anyone can `settle()`, and the winner holds the seat for 1 day. The rent vests linearly over the term; `drip()`, callable by anyone, donates the vested part to in-range LPs, and undonated rent carries over.
+- **Floors.** `minRent` placeholders run from 10 to 120 USDG (`10e6 × (notch + 1)` units), read from `params.json` (`auction.minRent`) when it exists. Rent is paid in USDG, assumed to be a plain ERC20: no transfer fee, no rebasing, no blocklist on the auction.
 
 ## Run it
 
@@ -54,7 +75,7 @@ FORK_BLOCK=127161593 ROBINHOOD_RPC=<archive rpc> pnpm test:integration
 
 ## Demo on a mainnet fork
 
-The whole flow runs on a local anvil fork of Robinhood Chain mainnet: deploy, seed the real Chainlink feeds, grade the basket, add liquidity and swap at the grade's fee. No real funds or keys are used: anvil's unlocked test account sends every transaction, and its SPY and USDG balances are written into the fork's storage.
+The whole flow runs on a local anvil fork of Robinhood Chain mainnet: deploy, seed the real Chainlink feeds, grade the basket, add liquidity, swap at the grade's fee, auction the manager seat and drip its rent to the LPs. No real funds or keys are used: anvil's unlocked test account sends every transaction, and its SPY and USDG balances are written into the fork's storage.
 
 Terminal 1 starts the fork, terminal 2 runs the demo:
 
@@ -68,15 +89,19 @@ cd contracts
 pnpm demo:fork
 ```
 
-The demo prints the applied grade, basket volatility, beta and fee, the fee the swap charged (checked against `feeByNotch(notch)`), and an `export` block with the oracle, basket, hook, pool id and router addresses. Paste that block in terminal 2, then run the freeze scene:
+The demo prints the applied grade, basket volatility, beta and fee, and the fee the swap charged (checked against `feeByNotch(notch)`). No manager is seated yet, so the swap's 5 bps manager fee lands in the auction's escrow; `drip()` donates it to the LPs, and the demo then bids the rent floor for the grade's notch. Last comes an `export` block with the oracle, basket, hook, seat, pool id and router addresses. Paste that block in terminal 2, then run the remaining scenes in order:
 
 ```sh
+pnpm demo:seat
+pnpm demo:rent
 pnpm demo:freeze
 ```
 
-It moves anvil's clock 5 days ahead, so sampling falls more than one ready day behind, and pokes the basket: `riskOf` reads frozen, a swap reverts with `StarrHook_Frozen`, and the liquidity is still removed.
+- `demo:seat` moves anvil's clock 15 minutes ahead and settles the auction. The bidder becomes the manager and lowers its fee to 3 bps, and a swap pays it exactly `abs(unspecified delta) × rate / 1e6` as claims.
+- `demo:rent` moves the clock 12 hours ahead, half the term, and `drip()` donates about half the rent to the LPs.
+- `demo:freeze` moves the clock 5 days ahead, so sampling falls more than one ready day behind, and pokes the basket: `riskOf` reads frozen, a swap reverts with `StarrHook_Frozen`, and the liquidity is still removed.
 
-The public RPC serves state only for roughly the last 10 minutes and anvil fetches it lazily, so run both commands within 10 minutes of starting anvil, or restart anvil. The demo takes about 4 minutes, almost all of it seeding 60 calendar days of feed history; `DEMO_SEED_DAYS` changes the window.
+Forge broadcasts a script's transactions after the script ends, so each scene moves the clock once, before its first transaction. The public RPC serves state only for roughly the last 10 minutes and anvil fetches it lazily, so run all four commands within 10 minutes of starting anvil, or restart anvil. The demo takes about 4 minutes, almost all of it seeding 60 calendar days of feed history; `DEMO_SEED_DAYS` changes the window.
 
 ### Grade card
 
@@ -106,6 +131,14 @@ A worse grade applies at once; a better one waits out the 5-day hysteresis. Fees
 cd contracts
 ROBINHOOD_RPC=https://rpc.mainnet.chain.robinhood.com forge test --match-contract IntegrationReplay -vv
 ```
+
+## Known limits
+
+- Fees (500 + 500 × notch pips) and `minRent` (10 to 120 USDG) are placeholders until the LVR study calibrates them.
+- Anyone can call `drip()`, and someone should call it often: a just-in-time LP added right before a drip shares the rent vested since the previous one. Frequent drips bound that capture to one interval; they do not remove it.
+- `initialize` can be front-run before the pool is live: the hook checks the pool key, not the sender, so someone else can set the starting price. Low impact, since the pool holds no liquidity yet.
+- A keeper must sample each weekday and poke the basket. Without one the grade goes stale and the pool fails closed: swaps and bids halt, LP exits still work. No keeper is built yet.
+- The manager earns ERC-6909 claims, not tokens, and redeems them through its own `unlock` (burn, then take); no redeem helper ships.
 
 ## Read more
 
