@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
   WAD,
+  agoText,
   cardOf,
   contributionsOf,
   feePercent,
@@ -53,6 +54,10 @@ test('risk contributions sum to 100% with a negative-beta leg', () => {
 
 test('letters run from A+ to D-', () => {
   assert.deepEqual([0, 1, 4, 7, 10, 11].map(letterOf), ['A+', 'A', 'B', 'C', 'D', 'D-']);
+});
+
+test('update age reads just now, then seconds, then minutes', () => {
+  assert.deepEqual([0, 4.9, 12.7, 185].map(agoText), ['just now', 'just now', '12 s ago', '3 min ago']);
 });
 
 test('fee percent and preview', () => {

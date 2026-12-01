@@ -6,6 +6,9 @@ const HOUR = 3600;
 
 export const letterOf = (notch) => LETTERS[Math.min(notch, 11)];
 
+/** Age in seconds as "just now", "12 s ago" or "3 min ago". */
+export const agoText = (s) => (s < 5 ? 'just now' : s < 60 ? `${Math.floor(s)} s ago` : `${Math.floor(s / 60)} min ago`);
+
 /** Fee in pips (1e6 = 100%) as a percent. */
 export const feePercent = (pips) => pips / 1e4;
 
@@ -85,14 +88,14 @@ export function frozenReasons({ now, lastDay, marketSamples, legs }) {
 
 /** What each condition means and what clears it. */
 export const REASONS = {
-  'market-unsampled': ['The market feed has no counted return yet.', 'sample() counts a market return.'],
-  'sampling-lag': ['Sampling is two or more ready weekdays behind.', 'A keeper runs sample() until it catches up.'],
-  unregistered: ['{leg} is not a registered asset.', 'Only the owner can register it, and only before lock().'],
-  'leg-unsampled': ['{leg} has no counted return yet.', 'sample() counts a return for it.'],
-  'token-unreadable': ['{leg} does not answer paused() or oraclePaused().', 'The token answers both reads.'],
+  'market-unsampled': ['The market price has no daily return recorded yet.', 'A keeper records the first daily market return.'],
+  'sampling-lag': ['Daily price records are two or more weekdays behind.', 'A keeper records the missing days.'],
+  unregistered: ['{leg} has no registered price feed.', 'The owner registers it, which is only possible before the basket is locked.'],
+  'leg-unsampled': ['{leg} has no daily return recorded yet.', 'A keeper records its first daily return.'],
+  'token-unreadable': ['{leg} does not say whether it is paused.', 'The token answers its pause checks again.'],
   paused: ['{leg} is paused.', 'The issuer unpauses the token.'],
   'oracle-paused': ['{leg} has its price oracle paused.', 'The issuer resumes the token oracle.'],
-  'feed-unreadable': ['The {leg} feed reverts on latestRoundData().', 'The feed answers again.'],
+  'feed-unreadable': ['The {leg} price feed does not answer.', 'The feed answers again.'],
   'stale-feed': ['The {leg} feed is older than 25h (73h Saturday to Monday).', 'The feed posts a new round.'],
 };
 export const reasonText = ({ code, leg }) => REASONS[code].map((s) => s.replace('{leg}', leg ?? ''));
