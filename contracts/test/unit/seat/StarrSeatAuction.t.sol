@@ -69,6 +69,7 @@ contract UnitStarrSeatAuction is Test {
   }
 
   function test_WhenTheConfigIsValid() external view {
+    assertEq(_seat.MANAGER_FEE_CAP(), 500);
     assertEq(_seat.HOOK(), _hook);
     assertEq(_seat.AUCTION_DURATION(), _AUCTION);
     assertEq(_seat.TERM_DURATION(), _TERM);
@@ -85,6 +86,15 @@ contract UnitStarrSeatAuction is Test {
     _unpoked.bid(1000);
     _reader.setRisk(_basket, 3, true);
     _expectBidRevert(_alice, 1000, IStarrSeatAuction.StarrSeatAuction_Frozen.selector);
+  }
+
+  function test_WhenTheBidIsBelowTheNotchFloor(uint8 _notch) external {
+    _notch = uint8(bound(_notch, 0, 11));
+    _reader.setRisk(_basket, _notch, false);
+    uint256 _floor = _config().minRent[_notch];
+    _expectBidRevert(_alice, _floor - 1, IStarrSeatAuction.StarrSeatAuction_BidTooLow.selector);
+    _bid(_alice, _floor);
+    assertEq(_seat.auction().amount, _floor);
   }
 
   function test_WhenTheFirstBidClearsTheFloor() external {
@@ -112,6 +122,21 @@ contract UnitStarrSeatAuction is Test {
     assertEq(_usdg.balanceOf(address(_seat)), 205);
   }
 
+  function test_WhenARefundIsWithdrawn() external {
+    _bid(_alice, 100);
+    _bid(_bob, 105);
+    vm.expectEmit(address(_seat));
+    emit IStarrSeatAuction.RefundWithdrawn(_alice, 100);
+    vm.prank(_alice);
+    _seat.withdrawRefund();
+    assertEq(_usdg.balanceOf(_alice), _FUNDS);
+    assertEq(_seat.refunds(_alice), 0);
+    vm.prank(_alice);
+    _seat.withdrawRefund();
+    assertEq(_usdg.balanceOf(_alice), _FUNDS);
+    assertEq(_usdg.balanceOf(address(_seat)), 105);
+  }
+
   function test_WhenABidLandsInTheLastFiveMinutes() external {
     _bid(_alice, 100);
     uint40 _end = _seat.auction().end;
@@ -127,6 +152,63 @@ contract UnitStarrSeatAuction is Test {
     _bid(_alice, 100);
     vm.warp(block.timestamp + _AUCTION);
     _expectBidRevert(_bob, 105, IStarrSeatAuction.StarrSeatAuction_AuctionEnded.selector);
+  }
+
+  function test_WhenATermIsActive() external {
+    _seatAlice();
+    vm.warp(block.timestamp + _TERM - 1);
+    _expectBidRevert(_bob, 100, IStarrSeatAuction.StarrSeatAuction_TermActive.selector);
+  }
+
+  function test_WhenSettlingWithoutAnAuction() external {
+    vm.expectRevert(IStarrSeatAuction.StarrSeatAuction_NoAuction.selector);
+    _seat.settle();
+  }
+
+  function test_WhenSettlingBeforeTheEnd() external {
+    _bid(_alice, 100);
+    vm.warp(block.timestamp + _AUCTION - 1);
+    vm.expectRevert(IStarrSeatAuction.StarrSeatAuction_AuctionNotEnded.selector);
+    _seat.settle();
+  }
+
+  function test_WhenSettlingAfterTheEnd() external {
+    _bid(_alice, 100);
+    _bid(_bob, 105);
+    vm.warp(block.timestamp + _AUCTION);
+    uint40 _termEnd = uint40(block.timestamp) + _TERM;
+    vm.expectEmit(address(_seat));
+    emit IStarrSeatAuction.Settled(_bob, 105, _termEnd);
+    vm.prank(makeAddr('anyone'));
+    _seat.settle();
+    assertEq(abi.encode(_seat.term()), abi.encode(IStarrSeatAuction.Term(_bob, _seat.MANAGER_FEE_CAP(), _termEnd)));
+    assertEq(uint256(vm.load(address(_seat), bytes32(uint256(16)))), 105, '_rent at slot 16');
+    assertEq(abi.encode(_seat.auction()), abi.encode(IStarrSeatAuction.Auction(address(0), 0, 0)));
+    assertEq(_usdg.balanceOf(address(_seat)), 205);
+  }
+
+  function test_WhenTheTermHasEnded() external {
+    _seatAlice();
+    vm.warp(block.timestamp + _TERM);
+    _reader.setRisk(_basket, 2, false);
+    _expectBidRevert(_bob, 299, IStarrSeatAuction.StarrSeatAuction_BidTooLow.selector);
+    _bid(_bob, 300);
+    assertEq(_seat.auction().bidder, _bob);
+    assertEq(_seat.auction().end, block.timestamp + _AUCTION);
+  }
+
+  function test_WhenCallingARemovedAdminSelector() external {
+    bytes[5] memory _calls = [
+      abi.encodeWithSignature('owner()'),
+      abi.encodeWithSignature('transferOwnership(address)', _alice),
+      abi.encodeWithSignature('setConfig(uint64,uint64,uint64,uint16)', 1, 1, 1, 1),
+      abi.encodeWithSignature('setMarket(uint256,uint256,address)', 0, 1, _alice),
+      abi.encodeWithSignature('setMarket(address)', _alice)
+    ];
+    for (uint256 _i; _i < _calls.length; ++_i) {
+      (bool _ok,) = address(_seat).call(_calls[_i]);
+      assertFalse(_ok);
+    }
   }
 
   function _deploy(address _b) internal returns (StarrSeatAuction) {
@@ -153,6 +235,12 @@ contract UnitStarrSeatAuction is Test {
     vm.prank(_who);
     vm.expectRevert(_error);
     _seat.bid(_amount);
+  }
+
+  function _seatAlice() internal {
+    _bid(_alice, 100);
+    vm.warp(block.timestamp + _AUCTION);
+    _seat.settle();
   }
 
   function _config() internal pure returns (IStarrSeatAuction.Config memory _c) {

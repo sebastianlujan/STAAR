@@ -17,6 +17,16 @@ interface IStarrSeatAuction {
     uint256[12] minRent;
   }
 
+  /// @notice The seat holder's term
+  /// @param manager The seat holder
+  /// @param rate The manager fee, in pips
+  /// @param end When the term ends
+  struct Term {
+    address manager;
+    uint24 rate;
+    uint40 end;
+  }
+
   /// @notice The open auction
   /// @param bidder The high bidder
   /// @param end When bidding closes
@@ -36,6 +46,17 @@ interface IStarrSeatAuction {
   /// @param _end When bidding closes, after any extension
   event BidPlaced(address indexed _bidder, uint256 _amount, uint40 _end);
 
+  /// @notice Emitted when an auction is settled and its winner seated
+  /// @param _manager The winner
+  /// @param _rent The winning bid, in currency1 units
+  /// @param _termEnd When the term ends
+  event Settled(address indexed _manager, uint256 _rent, uint40 _termEnd);
+
+  /// @notice Emitted when an outbid bidder withdraws a refund
+  /// @param _bidder The bidder
+  /// @param _amount The refund, in currency1 units
+  event RefundWithdrawn(address indexed _bidder, uint256 _amount);
+
   /*///////////////////////////////////////////////////////////////
                             ERRORS
   //////////////////////////////////////////////////////////////*/
@@ -45,8 +66,17 @@ interface IStarrSeatAuction {
   /// @notice Thrown when the basket's grade is frozen, including a basket that was never poked
   error StarrSeatAuction_Frozen();
 
+  /// @notice Thrown when bidding while a term is active
+  error StarrSeatAuction_TermActive();
+
   /// @notice Thrown when bidding after the auction end
   error StarrSeatAuction_AuctionEnded();
+
+  /// @notice Thrown when settling without an open auction
+  error StarrSeatAuction_NoAuction();
+
+  /// @notice Thrown when settling before the auction end
+  error StarrSeatAuction_AuctionNotEnded();
 
   /// @notice Thrown when a bid is below the notch floor or less than 5% over the high bid
   error StarrSeatAuction_BidTooLow();
@@ -59,9 +89,20 @@ interface IStarrSeatAuction {
   /// @param _amount The bid, in currency1 units
   function bid(uint256 _amount) external;
 
+  /// @notice Seats the high bidder at the fee cap for `TERM_DURATION` and closes the auction
+  /// @dev Anyone may call it once the auction has ended; it reads no oracle
+  function settle() external;
+
+  /// @notice Pays the caller's refund
+  function withdrawRefund() external;
+
   /*///////////////////////////////////////////////////////////////
                             VARIABLES
   //////////////////////////////////////////////////////////////*/
+  /// @notice Returns the manager fee a winner is seated at
+  /// @return _cap The fee cap, in pips
+  function MANAGER_FEE_CAP() external view returns (uint24 _cap);
+
   /// @notice Returns the hook of the bound pool
   /// @return _hook The hook
   function HOOK() external view returns (address _hook);
@@ -80,7 +121,7 @@ interface IStarrSeatAuction {
   /// @return _rent The floor, in currency1 units
   function minRent(uint8 _notch) external view returns (uint256 _rent);
 
-  /// @notice Returns the outbid amounts credited to a bidder
+  /// @notice Returns a bidder's withdrawable refund
   /// @param _bidder The bidder
   /// @return _amount The refund, in currency1 units
   function refunds(address _bidder) external view returns (uint256 _amount);
@@ -88,4 +129,8 @@ interface IStarrSeatAuction {
   /// @notice Returns the open auction, zeroed when none is open
   /// @return _auction The auction
   function auction() external view returns (Auction memory _auction);
+
+  /// @notice Returns the current or last term
+  /// @return _term The term
+  function term() external view returns (Term memory _term);
 }
