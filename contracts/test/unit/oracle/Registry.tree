@@ -29,5 +29,7 @@ UnitRegistry
 ├── when the owner calls lock
 │   ├── it should set locked
 │   └── it should emit Locked
-└── when the constructor gets a zero owner or market feed
-    └── it should revert with ZeroAddress
+├── when the constructor gets a zero owner or market feed
+│   └── it should revert with ZeroAddress
+└── when lambda is not between zero and one
+    └── it should revert with InvalidParams

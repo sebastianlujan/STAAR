@@ -75,6 +75,8 @@ contract StarrRiskOracle is IRiskSampler {
   /// @param _params The oracle parameters
   constructor(address _owner, address _marketFeed, IStarrRiskOracle.Params memory _params) {
     if (_owner == address(0) || _marketFeed == address(0)) revert StarrRiskOracle_ZeroAddress();
+    // 1 - lambda^n must stay positive for the bias correction
+    if (_params.lambda == 0 || _params.lambda >= 1e18) revert StarrRiskOracle_InvalidParams();
     OWNER = _owner;
     _MARKET_FEED = _marketFeed;
     _MARKET_SCALE = 10 ** (18 - IAggregatorV3(_marketFeed).decimals());
@@ -133,12 +135,13 @@ contract StarrRiskOracle is IRiskSampler {
       emit DaySkipped(_day);
       return;
     }
-    (, bool _marketOk) = _advance(_market, _hints[0], _price, true);
+    // The market passes a zero market return, so its covariance slot stays 0
+    (int256 _marketReturn, bool _marketOk) = _advance(_market, _hints[0], _price, true, 0);
     for (uint256 _i; _i < _tokens.length; ++_i) {
       AssetConfig memory _config = _configs[_tokens[_i]];
       AssetState storage _state = _states[_config.feed];
       _price = _read(_config.feed, _hints[_i + 1], _time, _state.lastRound, _config.scale);
-      if (_price != 0) _advance(_state, _hints[_i + 1], _price, _marketOk);
+      if (_price != 0) _advance(_state, _hints[_i + 1], _price, _marketOk, _marketReturn);
     }
     emit Sampled(_day);
   }
@@ -174,6 +177,22 @@ contract StarrRiskOracle is IRiskSampler {
   }
 
   /// @inheritdoc IRiskSampler
+  function moments(address _token) external view returns (uint256 _variance, int256 _beta, uint256 _idio) {
+    AssetState memory _state = _states[_configs[_token].feed];
+    uint256 _weight = _weightOf(_state.samples);
+    if (_weight == 0) return (0, 0, 0);
+    _variance = FixedPointMathLib.divWad(_state.variance, _weight);
+    int256 _covariance = FixedPointMathLib.sDivWad(_state.covariance, int256(_weight));
+    (_beta, _idio) = _split(_variance, _covariance, marketVariance());
+  }
+
+  /// @inheritdoc IRiskSampler
+  function marketVariance() public view returns (uint256 _variance) {
+    uint256 _weight = _weightOf(_market.samples);
+    return _weight == 0 ? 0 : FixedPointMathLib.divWad(_market.variance, _weight);
+  }
+
+  /// @inheritdoc IRiskSampler
   function gridTime(uint40 _day) public pure returns (uint256 _time) {
     return uint256(_day) * 1 days + 75_900;
   }
@@ -183,13 +202,15 @@ contract StarrRiskOracle is IRiskSampler {
   /// @param _hint The sampled round
   /// @param _price The sampled WAD price
   /// @param _marketOk False when the market return of the day is unusable, so no joint return exists
-  /// @return _return The log return in WAD, for the moments
+  /// @param _marketReturn The market's log return of the day in WAD, for the covariance
+  /// @return _return The log return in WAD
   /// @return _ok True when the return is usable
   function _advance(
     AssetState storage _state,
     uint80 _hint,
     uint256 _price,
-    bool _marketOk
+    bool _marketOk,
+    int256 _marketReturn
   ) internal returns (int256 _return, bool _ok) {
     uint256 _last = _state.lastPrice;
     // The first sample only sets the reference. The ratio is checked before lnWad: it equals |r| < 0.5
@@ -202,7 +223,31 @@ contract StarrRiskOracle is IRiskSampler {
     // A dropped return still moves the reference
     _state.lastRound = _hint;
     _state.lastPrice = SafeCastLib.toUint128(_price);
-    if (_ok && _marketOk) ++_state.samples;
+    // Moments move only on a joint-valid day, so every series keeps the same weights as its count
+    if (_ok && _marketOk) {
+      ++_state.samples;
+      _state.variance = SafeCastLib.toUint128(
+        uint256(_ewma(int256(uint256(_state.variance)), FixedPointMathLib.sMulWad(_return, _return)))
+      );
+      _state.covariance =
+        SafeCastLib.toInt128(_ewma(_state.covariance, FixedPointMathLib.sMulWad(_return, _marketReturn)));
+    }
+  }
+
+  /// @notice Blends an observation into an EWMA, `lambda * old + (1 - lambda) * x`
+  /// @param _old The previous value in WAD
+  /// @param _x The observation in WAD
+  /// @return _blended The new value in WAD
+  function _ewma(int256 _old, int256 _x) internal view returns (int256 _blended) {
+    return FixedPointMathLib.sMulWad(int256(_LAMBDA), _old) + FixedPointMathLib.sMulWad(1e18 - int256(_LAMBDA), _x);
+  }
+
+  /// @notice Returns the bias-correction divisor `1 - lambda^n`, zero when no return was counted
+  /// @param _n The number of counted returns
+  /// @return _weight The sum of the EWMA weights after `n` updates, in WAD
+  function _weightOf(uint32 _n) internal view returns (uint256 _weight) {
+    if (_n == 0) return 0;
+    return uint256(1e18 - FixedPointMathLib.expWad(int256(uint256(_n)) * _LN_LAMBDA));
   }
 
   /// @notice Returns the next weekday to process, and reverts while its grid time is in the future
@@ -263,5 +308,22 @@ contract StarrRiskOracle is IRiskSampler {
     try IAggregatorV3(_feed).getRoundData(_id) returns (uint80, int256 _a, uint256, uint256 _u, uint80) {
       return (_a, _u);
     } catch {}
+  }
+
+  /// @notice Splits an asset's variance into its market part and the idiosyncratic rest
+  /// @param _variance The asset's corrected variance in WAD
+  /// @param _covariance The asset's corrected covariance with the market in WAD
+  /// @param _marketVariance The market's corrected variance in WAD
+  /// @return _beta `cov / varM`, zero when `varM` is zero (then the market explains nothing)
+  /// @return _idio `max(0, var - beta^2 * varM)`; floored because the two series are corrected by different counts
+  function _split(
+    uint256 _variance,
+    int256 _covariance,
+    uint256 _marketVariance
+  ) internal pure returns (int256 _beta, uint256 _idio) {
+    if (_marketVariance == 0) return (0, _variance);
+    _beta = FixedPointMathLib.sDivWad(_covariance, int256(_marketVariance));
+    uint256 _explained = FixedPointMathLib.mulWad(uint256(FixedPointMathLib.sMulWad(_beta, _beta)), _marketVariance);
+    return (_beta, FixedPointMathLib.zeroFloorSub(_variance, _explained));
   }
 }

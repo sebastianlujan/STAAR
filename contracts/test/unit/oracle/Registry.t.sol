@@ -133,6 +133,13 @@ contract UnitRegistry is Test {
     vm.expectRevert(IStarrAccess.StarrRiskOracle_ZeroAddress.selector);
     new StarrRiskOracle(_owner, address(0), IStarrRiskOracle.Params(0.97e18, 5 days, 150, 4e18, 1e18));
   }
+
+  function test_WhenLambdaIsNotBetweenZeroAndOne() external {
+    vm.expectRevert(IRiskSampler.StarrRiskOracle_InvalidParams.selector);
+    new StarrRiskOracle(_owner, address(_marketFeed), IStarrRiskOracle.Params(1e18, 5 days, 150, 4e18, 1e18));
+    vm.expectRevert(IRiskSampler.StarrRiskOracle_InvalidParams.selector);
+    new StarrRiskOracle(_owner, address(_marketFeed), IStarrRiskOracle.Params(0, 5 days, 150, 4e18, 1e18));
+  }
 }
 
 /// @dev Marks a feed as sampled; sampling itself is not implemented yet
