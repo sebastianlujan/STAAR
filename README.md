@@ -23,6 +23,7 @@ Basket apps sell the story. STARR prices the risk: one onchain risk grade sets t
 | Hysteresis and frozen flags | Built, tested | [Hysteresis.t.sol](contracts/test/unit/oracle/Hysteresis.t.sol), [Frozen.t.sol](contracts/test/unit/oracle/Frozen.t.sol) |
 | Deploy script for Robinhood Chain (4663) | Built, dry-run on a fork; live deploy pending | [Deploy.sol](contracts/script/Deploy.sol) |
 | End to end on a Robinhood Chain fork: deploy, seed real feeds, swap at the grade's fee, 106-day replay | Fork-tested | [integration tests](contracts/test/integration) |
+| Grade card page: grade, allocation against risk, fees, freeze reasons | Built, checked against a demo fork | [web/grade-card](web/grade-card) |
 | Manager fee, seat auction, rent drip | Designed | [ADR 0007](docs/adr/0007-hook-fee-policy.md), [ADR 0008](docs/adr/0008-seat-auction-rent.md) |
 
 ## Run it
@@ -76,6 +77,18 @@ pnpm demo:freeze
 It moves anvil's clock 5 days ahead, so sampling falls more than one ready day behind, and pokes the basket: `riskOf` reads frozen, a swap reverts with `StarrHook_Frozen`, and the liquidity is still removed.
 
 The public RPC serves state only for roughly the last 10 minutes and anvil fetches it lazily, so run both commands within 10 minutes of starting anvil, or restart anvil. The demo takes about 4 minutes, almost all of it seeding 60 calendar days of feed history; `DEMO_SEED_DAYS` changes the window.
+
+### Grade card
+
+A static page that reads the grade, allocation, risk, fees and freeze reasons from the hook over JSON-RPC. No wallet, no dependencies. With the demo fork running, from the repository root:
+
+```sh
+python3 -m http.server -d web/grade-card 8080
+```
+
+Open `http://localhost:8080/?rpc=http://127.0.0.1:8545`. Query parameters: `rpc`, the JSON-RPC endpoint (default `http://127.0.0.1:8545`), and `hook`, the StarrHook address (default `0xa2b0B808f10a49b98dAf4BF210AC3949043d6080`, the demo hook on a fresh fork). The oracle, basket and tokens are read from the hook.
+
+`pnpm test:web` runs the page's unit tests.
 
 ## Real-data replay
 
