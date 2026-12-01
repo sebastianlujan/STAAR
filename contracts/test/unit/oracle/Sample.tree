@@ -1,0 +1,38 @@
+UnitSample
+├── when the hints length is wrong
+│   └── it should revert with HintsLength
+├── when the cursor has not started
+│   └── it should start at the first weekday seedDays back
+├── when the last day is a friday
+│   ├── it should revert with NoDayReady before monday's grid time
+│   └── it should move the cursor to monday
+├── when a hint is newer than the grid time
+│   └── it should revert with InvalidHint
+├── when the round after a hint is not later than the grid time
+│   └── it should revert with InvalidHint
+├── when a hint is older than the last round
+│   └── it should revert with InvalidHint
+├── when the answer is not positive
+│   └── it should revert with InvalidHint
+├── when the next phase starts after the grid time
+│   └── it should accept the last round of the old phase
+├── when the next phase starts at or before the grid time
+│   └── it should revert with InvalidHint
+├── when the market hint repeats the last round
+│   └── it should skip the day, emit DaySkipped and leave the state untouched
+├── when the market hint is zero
+│   └── it should skip the day
+├── when an asset hint is zero before its first round
+│   └── it should skip that asset only
+├── when an asset hint is zero after its first round
+│   └── it should revert with InvalidHint
+├── when an asset is sampled for the first time
+│   └── it should set the reference, keep the sample count at zero and emit Sampled
+├── when a return is at least plus one half
+│   └── it should drop the return but advance the reference
+├── when a return is at most minus one half
+│   └── it should drop the return but advance the reference
+├── when a return is just under one half
+│   └── it should count the return
+└── when the market return is dropped
+    └── it should not count the asset return

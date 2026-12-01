@@ -6,9 +6,10 @@ import {IStarrAccess} from 'interfaces/IStarrAccess.sol';
 import {IStarrRiskOracle} from 'interfaces/IStarrRiskOracle.sol';
 import {IAggregatorV3} from 'interfaces/external/IAggregatorV3.sol';
 import {FixedPointMathLib} from 'solady/utils/FixedPointMathLib.sol';
+import {SafeCastLib} from 'solady/utils/SafeCastLib.sol';
 
 /// @title StarrRiskOracle
-/// @notice Grades baskets from sampled Chainlink feeds; this step holds the asset registry only
+/// @notice Grades baskets from sampled Chainlink feeds; this step holds the registry and grid sampling
 contract StarrRiskOracle is IRiskSampler {
   /// @notice A registered asset
   /// @param feed The token's Chainlink feed
@@ -19,6 +20,13 @@ contract StarrRiskOracle is IRiskSampler {
     uint64 scale;
     bool ddExempt;
   }
+
+  /// @notice `e^0.5` in WAD: a price ratio at or above it is a return of at least +0.5
+  uint256 internal constant _EXP_HALF = 1_648_721_270_700_128_146;
+  /// @notice `e^-0.5` in WAD: a price ratio at or below it is a return of at most -0.5
+  uint256 internal constant _EXP_NEG_HALF = 606_530_659_712_633_423;
+  /// @notice Round 1 of phase 1, the earliest round a feed can have
+  uint80 internal constant _FIRST_ROUND = (1 << 64) | 1;
 
   /// @inheritdoc IStarrAccess
   address public immutable OWNER;
@@ -41,6 +49,8 @@ contract StarrRiskOracle is IRiskSampler {
 
   /// @inheritdoc IStarrAccess
   bool public locked;
+  /// @notice The last processed grid day; shares a slot with `locked`, and the reporter lands here later
+  uint40 internal _lastDay;
 
   /// @notice The registered tokens, in registry order
   address[] internal _assets;
@@ -109,6 +119,31 @@ contract StarrRiskOracle is IRiskSampler {
   }
 
   /// @inheritdoc IRiskSampler
+  function sample(uint80[] calldata _hints) external {
+    uint40 _day = _next();
+    address[] memory _tokens = _assets;
+    if (_hints.length != _tokens.length + 1) revert StarrRiskOracle_HintsLength(_tokens.length + 1, _hints.length);
+    // The cursor moves on every outcome, so a day can never be sampled twice
+    _lastDay = _day;
+
+    uint256 _time = gridTime(_day);
+    uint256 _price = _read(_MARKET_FEED, _hints[0], _time, _market.lastRound, _MARKET_SCALE);
+    // No new market round (holiday), or no round yet: nothing to sample
+    if (_price == 0 || _hints[0] == _market.lastRound) {
+      emit DaySkipped(_day);
+      return;
+    }
+    (, bool _marketOk) = _advance(_market, _hints[0], _price, true);
+    for (uint256 _i; _i < _tokens.length; ++_i) {
+      AssetConfig memory _config = _configs[_tokens[_i]];
+      AssetState storage _state = _states[_config.feed];
+      _price = _read(_config.feed, _hints[_i + 1], _time, _state.lastRound, _config.scale);
+      if (_price != 0) _advance(_state, _hints[_i + 1], _price, _marketOk);
+    }
+    emit Sampled(_day);
+  }
+
+  /// @inheritdoc IRiskSampler
   function assets() external view returns (address[] memory _tokens) {
     return _assets;
   }
@@ -129,22 +164,104 @@ contract StarrRiskOracle is IRiskSampler {
   }
 
   /// @inheritdoc IRiskSampler
-  function sample(uint80[] calldata) external pure {
-    revert('NOT_IMPLEMENTED');
+  function nextDay() external view returns (uint40 _day) {
+    return _next();
   }
 
   /// @inheritdoc IRiskSampler
-  function nextDay() external pure returns (uint40) {
-    revert('NOT_IMPLEMENTED');
+  function lastDay() external view returns (uint40 _day) {
+    return _lastDay;
   }
 
   /// @inheritdoc IRiskSampler
-  function lastDay() external pure returns (uint40) {
-    revert('NOT_IMPLEMENTED');
+  function gridTime(uint40 _day) public pure returns (uint256 _time) {
+    return uint256(_day) * 1 days + 75_900;
   }
 
-  /// @inheritdoc IRiskSampler
-  function gridTime(uint40) external pure returns (uint256) {
-    revert('NOT_IMPLEMENTED');
+  /// @notice Moves a feed's reference to a sampled round and counts a usable return
+  /// @param _state The feed's state
+  /// @param _hint The sampled round
+  /// @param _price The sampled WAD price
+  /// @param _marketOk False when the market return of the day is unusable, so no joint return exists
+  /// @return _return The log return in WAD, for the moments
+  /// @return _ok True when the return is usable
+  function _advance(
+    AssetState storage _state,
+    uint80 _hint,
+    uint256 _price,
+    bool _marketOk
+  ) internal returns (int256 _return, bool _ok) {
+    uint256 _last = _state.lastPrice;
+    // The first sample only sets the reference. The ratio is checked before lnWad: it equals |r| < 0.5
+    // and never reaches ln(0)
+    if (_last != 0) {
+      uint256 _ratio = FixedPointMathLib.divWad(_price, _last);
+      _ok = _ratio < _EXP_HALF && _ratio > _EXP_NEG_HALF;
+      if (_ok) _return = FixedPointMathLib.lnWad(int256(_ratio));
+    }
+    // A dropped return still moves the reference
+    _state.lastRound = _hint;
+    _state.lastPrice = SafeCastLib.toUint128(_price);
+    if (_ok && _marketOk) ++_state.samples;
+  }
+
+  /// @notice Returns the next weekday to process, and reverts while its grid time is in the future
+  /// @return _day The day index since the Unix epoch
+  function _next() internal view returns (uint40 _day) {
+    _day = _lastDay;
+    _day = _day == 0 ? uint40(block.timestamp / 1 days) - _SEED_DAYS : _day + 1;
+    // (d + 4) % 7 is 0 on Sunday and 6 on Saturday
+    uint40 _weekday = (_day + 4) % 7;
+    if (_weekday == 6) _day += 2;
+    else if (_weekday == 0) _day += 1;
+    if (gridTime(_day) > block.timestamp) revert StarrRiskOracle_NoDayReady();
+  }
+
+  /// @notice Verifies a round hint and returns the WAD price it proves at the grid time
+  /// @param _feed The feed
+  /// @param _hint The round id, zero when the feed has no round at or before the grid time
+  /// @param _time The grid time
+  /// @param _floor The feed's last sampled round, which the hint cannot precede
+  /// @param _scale The feed's `10 ** (18 - decimals)`
+  /// @return _price The price in WAD, zero when the hint is zero
+  function _read(
+    address _feed,
+    uint80 _hint,
+    uint256 _time,
+    uint80 _floor,
+    uint256 _scale
+  ) internal view returns (uint256 _price) {
+    if (_hint == 0) {
+      // Zero is only provable by the feed's first round being missing or later than the grid time
+      (, uint256 _first) = _round(_feed, _FIRST_ROUND);
+      if (_first != 0 && _first <= _time) revert StarrRiskOracle_InvalidHint(_feed, _hint);
+      return 0;
+    }
+    (int256 _answer, uint256 _at) = _round(_feed, _hint);
+    if (_at == 0 || _at > _time || _answer <= 0 || _hint < _floor) revert StarrRiskOracle_InvalidHint(_feed, _hint);
+
+    // The round after the hint must come later than the grid time, or not exist
+    (, uint256 _following) = _round(_feed, _hint + 1);
+    if (_following == 0) {
+      (uint80 _latest,,,,) = IAggregatorV3(_feed).latestRoundData();
+      if (_latest > _hint) {
+        // Phase boundary: the next round is round 1 of the next phase, `((phase + 1) << 64) | 1`
+        (, _following) = _round(_feed, (_hint | type(uint64).max) + 2);
+        if (_following == 0) revert StarrRiskOracle_InvalidHint(_feed, _hint);
+      }
+    }
+    if (_following != 0 && _following <= _time) revert StarrRiskOracle_InvalidHint(_feed, _hint);
+    return uint256(_answer) * _scale;
+  }
+
+  /// @notice Reads a round, treating a revert or an empty round as missing
+  /// @param _feed The feed
+  /// @param _id The round id
+  /// @return _answer The answer, zero when missing
+  /// @return _updatedAt The update time, zero when missing
+  function _round(address _feed, uint80 _id) internal view returns (int256 _answer, uint256 _updatedAt) {
+    try IAggregatorV3(_feed).getRoundData(_id) returns (uint80, int256 _a, uint256, uint256 _u, uint80) {
+      return (_a, _u);
+    } catch {}
   }
 }
