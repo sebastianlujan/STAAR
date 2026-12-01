@@ -24,5 +24,7 @@ UnitStarrHook
 │   └── it should revert with StarrHook_Frozen
 ├── when the basket is not frozen
 │   └── it should return the notch fee with the override flag and a zero delta
-└── when the fees are valid
-    └── it should keep every fee at most MAX_LP_FEE and monotone
+├── when the fees are valid
+│   └── it should keep every fee at most MAX_LP_FEE and monotone
+└── when calling an admin selector
+    └── it should fail

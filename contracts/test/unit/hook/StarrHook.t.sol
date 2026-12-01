@@ -198,6 +198,19 @@ contract UnitStarrHook is Test {
     }
   }
 
+  function test_WhenCallingAnAdminSelector() external {
+    bytes[4] memory _calls = [
+      abi.encodeWithSignature('owner()'),
+      abi.encodeWithSignature('transferOwnership(address)', address(this)),
+      abi.encodeWithSignature('setFees(uint24[12])', _fees()),
+      abi.encodeWithSignature('setRiskReader(address)', address(this))
+    ];
+    for (uint256 _i; _i < _calls.length; ++_i) {
+      (bool _ok,) = address(_hook).call(_calls[_i]);
+      assertFalse(_ok);
+    }
+  }
+
   function _deploy(uint24[12] memory _f) internal returns (StarrHook _h) {
     address _where = _hookAddress();
     deployCodeTo(

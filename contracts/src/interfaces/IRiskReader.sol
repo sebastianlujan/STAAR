@@ -8,7 +8,7 @@ interface IRiskReader {
                             VARIABLES
   //////////////////////////////////////////////////////////////*/
   /// @notice Returns a basket's risk grade
-  /// @dev A basket that has never been poked returns (11, true)
+  /// @dev A basket that has never been poked returns (11, true); a grade not poked within the feed max age reads frozen
   /// @param _basket The basket
   /// @return _notch The risk notch, from 0 = A+ to 11 = D-
   /// @return _frozen True when the grade must not be used

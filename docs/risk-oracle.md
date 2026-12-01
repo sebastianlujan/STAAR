@@ -83,7 +83,7 @@ The bands come from the PRIIPs MRM VEV edges (Reg. 2017/653 Annex II): MRM ≤ 3
 - sampling is more than one grid day behind the latest ready day
 - a leg is not registered
 
-Separately, `riskOf()` returns `(11, true)`, the worst notch and frozen, for a basket that has never been poked.
+Separately, `riskOf()` returns `(11, true)`, the worst notch and frozen, for a basket that has never been poked. It also reads frozen once the last `poke` is older than the feed max age above (25h, or 73h on Sat, Sun or Mon), so a grade nobody refreshes fails closed.
 
 Errors:
 - `basketSigma` reverts with `UnknownAsset` for an unregistered leg, whereas `poke` freezes the basket instead.

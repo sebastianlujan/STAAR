@@ -167,7 +167,8 @@ contract UnitGrade is Test {
   function test_WhenRiskOfIsCalled() external {
     _simulate(250);
     _oracle.poke(address(_single));
-    _oracle.riskOf(address(_single));
+    // A cold slot, as on the first read of a swap
+    vm.cool(address(_oracle));
     uint256 _gas = gasleft();
     _oracle.riskOf(address(_single));
     assertLt(_gas - gasleft(), 5000);

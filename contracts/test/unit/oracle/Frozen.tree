@@ -31,5 +31,13 @@ UnitFrozen
 │   └── it should freeze the basket
 ├── when a frozen basket recovers
 │   └── it should clear the frozen flag
-└── when a frozen basket is poked
-    └── it should keep storing the applied notch
+├── when a frozen basket is poked
+│   └── it should keep storing the applied notch
+├── when a wednesday grade is 25 hours old
+│   ├── it should not freeze the basket
+│   └── it should freeze the basket one second later
+├── when a friday evening grade is read on monday
+│   ├── it should not freeze the basket within 73 hours
+│   └── it should freeze the basket after 73 hours
+└── when a stale grade is poked again
+    └── it should clear the frozen flag
