@@ -1,6 +1,6 @@
 // Renders the card. Chain strings (token symbols) only ever reach the DOM as text nodes.
 import { readCard } from './chain.mjs';
-import { LETTERS, bandOf, cardOf, feePercent, feePreview, reasonText, volOf } from './model.mjs';
+import { LETTERS, agoText, bandOf, cardOf, feePercent, feePreview, reasonText, volOf } from './model.mjs';
 
 const params = new URLSearchParams(location.search);
 const rpcUrl = params.get('rpc') || 'http://127.0.0.1:8545';
@@ -16,7 +16,11 @@ const wad = (v) => Number(v) / 1e18;
 const pct = (x, d = 1) => (x == null ? 'n/a' : `${(x * 100).toFixed(d)}%`);
 const feeText = (pips) => `${feePercent(pips).toFixed(2)}%`;
 const short = (a) => `${a.slice(0, 6)}…${a.slice(-4)}`;
+const abbr = (textContent, title) => h('abbr', { textContent, title });
+// The on-chain update is poke(), a transaction; the Refresh button only re-reads the chain
+const update = () => abbr('update the grade on-chain', 'poke(basket): a public call on the risk oracle');
 let card;
+let loadedAt;
 
 function validate() {
   if (!/^0x[0-9a-fA-F]{40}$/.test(hook)) throw new Error(`"${hook}" is not an address.`);
@@ -50,27 +54,35 @@ function ring(label, parts) {
 function renderBanner(c) {
   const banner = $('banner');
   banner.hidden = c.state === 'live';
-  const head = {
-    frozen: 'Frozen: swaps revert. The oracle stops at the first condition; every one that holds is listed.',
-    freezing: 'Not frozen yet, but the next poke() freezes the grade.',
-    cleared: 'Frozen at the last poke(). No condition holds now, so the next poke() unfreezes it.',
-  }[c.state];
-  const items = c.reasons.map((r) => {
+  // Consequence first, then the cause, then what clears it
+  const [head, cause, tail] = {
+    frozen: ['Swaps are paused.', "The price data can't be trusted:", ['When every reason clears, anyone can ', update(), ' to resume swaps.']],
+    freezing: ['Swaps still work, but the next on-chain update pauses them.', "The price data can't be trusted:", []],
+    cleared: ['Swaps are paused, but nothing blocks them now.', ['Anyone can ', update(), ' to resume swaps.'], []],
+  }[c.state] ?? ['', '', []];
+  const item = (tag, r) => {
     const [what, clears] = reasonText(r);
-    return h('li', {}, `${what} `, h('span', { className: 'muted' }, `Clears when: ${clears}`));
-  });
-  const tail = c.reasons.length ? h('p', { className: 'muted' }, 'Then anyone calls poke(basket).') : '';
-  banner.replaceChildren(h('strong', { textContent: head ?? '' }), items.length ? h('ul', {}, ...items) : '', tail);
+    return h(tag, {}, `${what} `, h('span', { className: 'muted' }, `Clears when: ${clears}`));
+  };
+  const [first, ...rest] = c.reasons;
+  banner.replaceChildren(
+    h('strong', { textContent: head }),
+    h('p', {}, ...[cause].flat()),
+    first ? item('p', first) : '',
+    rest.length ? h('details', {}, h('summary', { textContent: `${rest.length} more reason${rest.length > 1 ? 's' : ''}` }), h('ul', {}, ...rest.map((r) => item('li', r)))) : '',
+    tail.length ? h('p', { className: 'muted' }, ...tail) : '',
+  );
 }
 
 function render(c) {
   $('title').textContent = `${c.legs.map((l) => l.symbol).join(', ')} basket`;
+  $('model').textContent = `The basket's risk grade sets the swap fee of the ${c.pair.join(' / ')} pool. Riskier means a higher fee; if the data can't be trusted, swaps pause.`;
   const time = new Date(c.now * 1000).toISOString().slice(0, 16).replace('T', ' ');
-  $('meta').textContent = `Prices the ${c.pair.join(' / ')} pool · basket ${short(c.basket)} · block ${c.block} · ${time} UTC`;
+  $('meta').textContent = `Read at block ${c.block} · ${time} UTC · basket ${short(c.basket)}`;
   $('letter').textContent = c.letter;
-  $('pill').textContent = c.risk.frozen ? 'Frozen' : 'Live';
+  $('pill').textContent = c.risk.frozen ? 'Swaps paused' : 'Swaps open';
   $('pill').className = `pill ${c.risk.frozen ? 'frozen' : 'live'}`;
-  $('notch').textContent = `Notch ${c.risk.notch} · LP fee ${feeText(c.fee)}`;
+  $('notch').replaceChildren(`Grade ${c.letter} · `, abbr(`step ${c.risk.notch + 1} of ${LETTERS.length}`, `Notch ${c.risk.notch} on-chain, from 0 (A+) to 11 (D-)`));
   renderBanner(c);
 
   const capital = c.legs.map((l) => ({ symbol: l.symbol, x: wad(l.weight) }));
@@ -84,19 +96,20 @@ function render(c) {
   );
 
   const sigma = c.sigma && wad(c.sigma.sigma);
-  const stat = (label, value) => [h('dt', { textContent: label }), h('dd', { textContent: value })];
+  const stat = (value, ...label) => h('div', {}, h('dt', {}, ...label), h('dd', { textContent: value }));
   $('risk').replaceChildren(
-    ...[stat('Basket volatility', pct(sigma)), stat('Basket beta', c.sigma ? wad(c.sigma.beta).toFixed(2) : 'n/a'), stat('Notch', `${c.risk.notch} (${c.letter})`), stat('Market volatility', pct(volOf(c.marketVariance)))].map((kids) => h('div', {}, ...kids)),
+    stat(pct(sigma), 'Basket volatility'),
+    stat(c.sigma ? wad(c.sigma.beta).toFixed(2) : 'n/a', 'Market sensitivity (', abbr('beta', 'Beta: how many % the basket moves when the market moves 1%'), ')'),
   );
   const fewest = Math.min(...c.legs.map((l) => l.samples));
   const [band, range] = c.sigma ? bandOf(c.sigma.sigma) : [];
   $('band').textContent = c.sigma
-    ? `Volatility ${pct(sigma)} sits in the ${band} band (${range}).${fewest < 30 ? ` A leg has ${fewest} samples, under 30, which adds one notch.` : ''} An upgrade waits out the hysteresis delay.`
-    : 'basketSigma reverts while a leg is unregistered.';
-  const row = (cells, tag) => h('tr', {}, ...cells.map((t) => h(tag, { textContent: t })));
+    ? `Basket volatility of ${pct(sigma)} a year falls in the ${band} range (${range}); the market's is ${pct(volOf(c.marketVariance))}.${fewest < 30 ? ` A leg has only ${fewest} daily samples, under 30, which adds one step.` : ''} A better grade applies only after a waiting period.`
+    : 'Volatility is unavailable while a leg is unregistered.';
+  const row = (cells, tag) => h('tr', {}, ...cells.map((t) => h(tag, {}, t)));
   $('legs').replaceChildren(
     $('legs').querySelector('caption'),
-    h('thead', {}, row(['Leg', 'Volatility', 'Beta', 'Idio vol', 'Samples'], 'th')),
+    h('thead', {}, row(['Leg', 'Volatility', abbr('Beta', 'How many % the leg moves when the market moves 1%'), abbr('Own volatility', 'Idiosyncratic volatility: the swings the market does not explain'), abbr('Samples', 'Daily returns counted so far')], 'th')),
     h('tbody', {}, ...c.legs.map((l) => row([l.symbol, pct(volOf(l.variance)), wad(l.beta).toFixed(2), pct(volOf(l.idio)), String(l.samples)], 'td'))),
   );
 
@@ -115,30 +128,54 @@ function render(c) {
 
 function preview() {
   if (!card) return;
-  const fee = feePreview($('amount').value, card.fee);
-  const amount = fee?.toLocaleString('en-US', { maximumFractionDigits: 6 });
+  const input = $('amount');
+  const fee = feePreview(input.value, card.fee);
+  // A number input reports unparseable text as an empty value plus badInput
+  const empty = input.value.trim() === '' && !input.validity.badInput;
+  const bad = fee === null && !empty;
+  input.setAttribute('aria-invalid', bad);
+  $('amount-msg').classList.toggle('bad', bad);
+  $('amount-msg').textContent = empty ? 'Enter an amount to see its fee.' : bad ? 'Enter a number of 0 or more.' : '';
+  const n = (x) => x.toLocaleString('en-US', { maximumFractionDigits: 6 });
+  const token = $('token').value;
+  const paused = card.risk.frozen;
   $('fee-out').textContent =
     fee === null
-      ? 'Enter an amount of zero or more.'
-      : `${card.risk.frozen ? 'Swaps revert while frozen. At this grade the LP fee would be' : 'LP fee:'} ${amount} ${$('token').value} (${feeText(card.fee)} at ${card.letter}).`;
+      ? ''
+      : `${paused ? 'Swaps are paused. ' : ''}At grade ${card.letter}, a ${n(Number(input.value))} ${token} swap ${paused ? 'would pay' : 'pays'} ${n(fee)} ${token} in fees (${feeText(card.fee)}).`;
 }
 
+const tick = () => {
+  $('updated').textContent = loadedAt ? `Updated ${agoText((Date.now() - loadedAt) / 1000)}` : '';
+};
+
 async function load() {
-  $('refresh').disabled = true;
+  const button = $('refresh');
+  button.disabled = true;
+  button.textContent = 'Refreshing…';
   try {
     validate();
     card = cardOf(await readCard(rpcUrl, hook));
     render(card);
-    $('error').hidden = true;
-    $('card').hidden = false;
+    loadedAt = Date.now();
+    $('error').hidden = $('refresh-err').hidden = true;
+    $('card').hidden = $('scale').hidden = false;
   } catch (e) {
-    card = undefined;
-    $('error-msg').textContent = e.message;
-    $('error').hidden = false;
-    $('card').hidden = $('banner').hidden = true;
-    $('pill').textContent = 'No data';
+    // Keep the last good read on screen and report the failure next to Refresh
+    if (card) {
+      $('refresh-err').textContent = `Refresh failed: ${e.message} Showing the last good read.`;
+      $('refresh-err').hidden = false;
+    } else {
+      $('error-msg').textContent = e.message;
+      $('error').hidden = false;
+      $('card').hidden = $('scale').hidden = $('banner').hidden = true;
+      $('pill').textContent = 'No data';
+      $('notch').textContent = '';
+    }
   } finally {
-    $('refresh').disabled = false;
+    button.disabled = false;
+    button.textContent = 'Refresh';
+    tick();
   }
 }
 
@@ -147,4 +184,5 @@ $('amount').addEventListener('input', preview);
 $('token').addEventListener('change', preview);
 $('preview').addEventListener('submit', (e) => e.preventDefault());
 $('refresh').addEventListener('click', load);
-load();
+// The age ticks without re-reading the chain
+load().then(() => setInterval(tick, 1000));
