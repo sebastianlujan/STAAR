@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 pragma solidity 0.8.39;
 
+import {BaseHook} from '@openzeppelin/uniswap-hooks/base/BaseHook.sol';
 import {IHooks} from '@uniswap/v4-core/src/interfaces/IHooks.sol';
 import {IPoolManager} from '@uniswap/v4-core/src/interfaces/IPoolManager.sol';
 import {Hooks} from '@uniswap/v4-core/src/libraries/Hooks.sol';
@@ -121,11 +122,11 @@ contract UnitStarrHook is Test {
     PoolKey memory _k = _key(_c0, _c1, LPFeeLibrary.DYNAMIC_FEE_FLAG, _SPACING);
     SwapParams memory _params;
 
-    vm.expectRevert(ImmutableState.NotPoolManager.selector);
+    vm.expectRevert(BaseHook.NotPoolManager.selector);
     _hook.beforeInitialize(address(this), _k, 0);
-    vm.expectRevert(ImmutableState.NotPoolManager.selector);
+    vm.expectRevert(BaseHook.NotPoolManager.selector);
     _hook.beforeSwap(address(this), _k, _params, '');
-    vm.expectRevert(ImmutableState.NotPoolManager.selector);
+    vm.expectRevert(BaseHook.NotPoolManager.selector);
     _hook.afterSwap(address(this), _k, _params, BalanceDelta.wrap(0), '');
   }
 
