@@ -86,7 +86,7 @@ A static page that reads the grade, allocation, risk, fees and freeze reasons fr
 python3 -m http.server -d web/grade-card 8080
 ```
 
-Open `http://localhost:8080/?rpc=http://127.0.0.1:8545`. Query parameters: `rpc`, the JSON-RPC endpoint (default `http://127.0.0.1:8545`), and `hook`, the StarrHook address (default `0xa2b0B808f10a49b98dAf4BF210AC3949043d6080`, the demo hook on a fresh fork). The oracle, basket and tokens are read from the hook.
+Open `http://localhost:8080/?rpc=http://127.0.0.1:8545`. Query parameters: `rpc`, the JSON-RPC endpoint (default `http://127.0.0.1:8545`), and `hook`, the StarrHook address (default `0x922405eEC60FF96b015ad033789230Df7708A0c4`, the demo hook on a fresh fork). The oracle, basket and tokens are read from the hook.
 
 `pnpm test:web` runs the page's unit tests.
 

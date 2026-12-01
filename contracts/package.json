@@ -7,6 +7,8 @@
     "build:v4": "FOUNDRY_PROFILE=v4 forge build node_modules/@uniswap/v4-core/src/PoolManager.sol",
     "demo:fork": "forge build --quiet && forge script script/Demo.s.sol:Demo --sig 'demo()' --rpc-url http://127.0.0.1:8545 --broadcast --skip-simulation --slow --offline --unlocked --sender 0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
     "demo:freeze": "forge script script/Demo.s.sol:Demo --sig 'freeze()' --rpc-url http://127.0.0.1:8545 --broadcast --skip-simulation --slow --offline --unlocked --sender 0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
+    "demo:rent": "forge script script/Demo.s.sol:Demo --sig 'rent()' --rpc-url http://127.0.0.1:8545 --broadcast --skip-simulation --slow --offline --unlocked --sender 0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
+    "demo:seat": "forge script script/Demo.s.sol:Demo --sig 'seat()' --rpc-url http://127.0.0.1:8545 --broadcast --skip-simulation --slow --offline --unlocked --sender 0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
     "deploy:fork": "forge script script/Deploy.sol --fork-url robinhood --sender 0x000000000000000000000000000000000000dEaD",
     "lint:check": "forge fmt --check && solhint 'src/**/*.sol' 'script/**/*.sol' 'test/**/*.sol'",
     "lint:fix": "forge fmt && solhint --fix 'src/**/*.sol' 'script/**/*.sol' 'test/**/*.sol'",
