@@ -26,6 +26,9 @@ importers:
 
   contracts:
     dependencies:
+      '@openzeppelin/uniswap-hooks':
+        specifier: github:OpenZeppelin/uniswap-hooks#a5f831963087d44a857ec41ddff4da01949f38ff
+        version: https://codeload.github.com/OpenZeppelin/uniswap-hooks/tar.gz/a5f831963087d44a857ec41ddff4da01949f38ff
       '@uniswap/v4-core':
         specifier: github:Uniswap/v4-core#bea7f6d1c11cd5dc4f0d5151ffa37a1c239feee6
         version: https://codeload.github.com/Uniswap/v4-core/tar.gz/bea7f6d1c11cd5dc4f0d5151ffa37a1c239feee6
@@ -147,6 +150,13 @@ packages:
     resolution: {integrity: sha512-mHyyEL0eIEqJ6+aF24+AdZRo4bu4W5GdUiCiCx5X7kfDY51ye8GQJ264uOINObrRSKxtSRCOWPpl9hbOy4UzxQ==}
     engines: {node: '>=22'}
 
+  '@openzeppelin/contracts@5.6.1':
+    resolution: {integrity: sha512-Ly6SlsVJ3mj+b18W3R8gNufB7dTICT105fJhodGAGgyC2oqnBAhqSiNDJ8V8DLY05cCz81GLI0CU5vNYA1EC/w==}
+
+  '@openzeppelin/uniswap-hooks@https://codeload.github.com/OpenZeppelin/uniswap-hooks/tar.gz/a5f831963087d44a857ec41ddff4da01949f38ff':
+    resolution: {tarball: https://codeload.github.com/OpenZeppelin/uniswap-hooks/tar.gz/a5f831963087d44a857ec41ddff4da01949f38ff}
+    version: 1.1.1
+
   '@simple-libs/child-process-utils@2.0.0':
     resolution: {integrity: sha512-dvNoRKLijXnD0XoJAz94pbNuB5GQgDr55UhpSPhffDkTT0Cmcqh9jSCOtwfT2d4H6MI9E7c4SgtMuJXZ6F3c6A==}
     engines: {node: '>=22'}
@@ -158,9 +168,15 @@ packages:
   '@solidity-parser/parser@0.19.0':
     resolution: {integrity: sha512-RV16k/qIxW/wWc+mLzV3ARyKUaMUTBy9tOLMzFhtNSKYeTAanQ3a5MudJKf/8arIFnA2L27SNjarQKmFg0w/jA==}
 
+  '@uniswap/v4-core@1.0.2':
+    resolution: {integrity: sha512-X15Tm2wWd+USAzEExMbo+g9naA6QN6mPgWm0MzDwRNlOfaNlepfUpSyt9RSrUfEODspwbyWbcLg6t5nwc/e7lg==}
+
   '@uniswap/v4-core@https://codeload.github.com/Uniswap/v4-core/tar.gz/bea7f6d1c11cd5dc4f0d5151ffa37a1c239feee6':
     resolution: {tarball: https://codeload.github.com/Uniswap/v4-core/tar.gz/bea7f6d1c11cd5dc4f0d5151ffa37a1c239feee6}
     version: 1.0.2
+
+  '@uniswap/v4-periphery@1.0.3':
+    resolution: {integrity: sha512-JxLL0Djv9XcMvI2PatEnWrCrxuEaYNVhHxstndBOP+aJfh1XLg5ec8SDZ0xyoVfg2ElJTvuKpBgnu90bNValsg==}
 
   '@uniswap/v4-periphery@https://codeload.github.com/Uniswap/v4-periphery/tar.gz/c6e4754dab11bd38c6f08ac51c3c868569e93d64':
     resolution: {tarball: https://codeload.github.com/Uniswap/v4-periphery/tar.gz/c6e4754dab11bd38c6f08ac51c3c868569e93d64}
@@ -704,6 +720,14 @@ snapshots:
 
   '@conventional-changelog/template@1.4.1': {}
 
+  '@openzeppelin/contracts@5.6.1': {}
+
+  '@openzeppelin/uniswap-hooks@https://codeload.github.com/OpenZeppelin/uniswap-hooks/tar.gz/a5f831963087d44a857ec41ddff4da01949f38ff':
+    dependencies:
+      '@openzeppelin/contracts': 5.6.1
+      '@uniswap/v4-core': 1.0.2
+      '@uniswap/v4-periphery': 1.0.3
+
   '@simple-libs/child-process-utils@2.0.0':
     dependencies:
       '@simple-libs/stream-utils': 2.0.0
@@ -712,7 +736,11 @@ snapshots:
 
   '@solidity-parser/parser@0.19.0': {}
 
+  '@uniswap/v4-core@1.0.2': {}
+
   '@uniswap/v4-core@https://codeload.github.com/Uniswap/v4-core/tar.gz/bea7f6d1c11cd5dc4f0d5151ffa37a1c239feee6': {}
+
+  '@uniswap/v4-periphery@1.0.3': {}
 
   '@uniswap/v4-periphery@https://codeload.github.com/Uniswap/v4-periphery/tar.gz/c6e4754dab11bd38c6f08ac51c3c868569e93d64': {}
 

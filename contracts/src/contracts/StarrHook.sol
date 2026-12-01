@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 pragma solidity 0.8.39;
 
+import {BaseHook} from '@openzeppelin/uniswap-hooks/base/BaseHook.sol';
 import {IHooks} from '@uniswap/v4-core/src/interfaces/IHooks.sol';
 import {IPoolManager} from '@uniswap/v4-core/src/interfaces/IPoolManager.sol';
 import {Hooks} from '@uniswap/v4-core/src/libraries/Hooks.sol';
@@ -11,7 +12,6 @@ import {BeforeSwapDelta, BeforeSwapDeltaLibrary} from '@uniswap/v4-core/src/type
 import {Currency} from '@uniswap/v4-core/src/types/Currency.sol';
 import {PoolKey} from '@uniswap/v4-core/src/types/PoolKey.sol';
 import {SwapParams} from '@uniswap/v4-core/src/types/PoolOperation.sol';
-import {BaseHook} from '@uniswap/v4-hooks-public/src/base/BaseHook.sol';
 import {StarrSeatAuction} from 'contracts/StarrSeatAuction.sol';
 import {IRiskReader} from 'interfaces/IRiskReader.sol';
 import {IStarrHook} from 'interfaces/IStarrHook.sol';

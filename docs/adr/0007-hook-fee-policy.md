@@ -8,7 +8,7 @@ The hookathon judges Uniswap v4 hooks, so STARR needs a hook that turns the orac
 
 ## Decision
 
-- `StarrHook` extends `BaseHook` from v4-hooks-public and enables `beforeInitialize`, `beforeSwap`, `afterSwap` and `afterSwapReturnDelta`. `beforeSwapReturnDelta` stays off, so there is no NoOp surface, and liquidity callbacks are not hooked, so LP exits can never be blocked. `afterSwapReturnDelta` puts the hook in the HIGH risk tier.
+- `StarrHook` extends OpenZeppelin's audited Uniswap Hooks `BaseHook` (1.1.1, pinned by SHA; [ADR 0004](0004-contracts-tooling.md)) and enables `beforeInitialize`, `beforeSwap`, `afterSwap` and `afterSwapReturnDelta`. `beforeSwapReturnDelta` stays off, so there is no NoOp surface, and liquidity callbacks are not hooked, so LP exits can never be blocked. `afterSwapReturnDelta` puts the hook in the HIGH risk tier.
 - `beforeInitialize` requires currency0, currency1 and tickSpacing to match and `fee == DYNAMIC_FEE_FLAG`, else it reverts with `StarrHook_InvalidPoolKey()`. This binds the hook to one pool.
 - `beforeSwap` reads `riskOf(basket)`. If the basket is frozen it reverts with `StarrHook_Frozen()`; otherwise it returns `feeByNotch[min(notch, 11)] | OVERRIDE_FEE_FLAG`. A never-poked basket reads `(11, true)`, so swaps halt until the first `poke`, and an oracle revert fails the swap.
 - The 12 fees are packed as 20-bit values into one `uint256` immutable. The constructor requires each fee to be at most `MAX_LP_FEE` and non-decreasing in notch, else it reverts with `StarrHook_InvalidFees()`. The placeholder defaults are `500 + 500·n` pips (0.05% to 0.60%) until the LVR study calibrates them through `params.json`.
@@ -30,6 +30,7 @@ The hookathon judges Uniswap v4 hooks, so STARR needs a hook that turns the orac
 - **`beforeSwap` override.** Pros: the fee follows the grade on every swap; freezing halts swaps but never LP exits; no admin can change fees. Cons: changing fees means a new hook and pool; an oracle outage halts trading; the oracle's trust becomes the pool's trust.
 - **Fee-free swaps for the manager (am-AMM style, no deltas).** Pros: no return-delta permission. Cons: the swap `sender` is usually a shared router, so a manager could make all router flow fee-free.
 - **Manager fee via `afterSwapReturnDelta`, capped.** Pros: the seat earns from flow without trusting `sender`; a constant cap bounds every manager; pulled claims keep swaps live. Cons: HIGH risk tier, a second hook call per swap, and delta accounting that must be fuzzed.
+- **OpenZeppelin fee bases and `LiquidityPenaltyHook` (evaluated, deferred).** `BaseHookFee` (1.2 and later) is unaudited, mints the fee as claims to the hook instead of the seat holder, and adds a permissionless `handleHookFees` selector. `LiquidityPenaltyHook` hooks LP exits, and its window uses `block.number`, which on Robinhood Chain counts parent-chain blocks. Each conflicts with a decision above.
 
 ## Trade-off Analysis
 

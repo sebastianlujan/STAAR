@@ -4,12 +4,13 @@
 
 ## Context
 
-The contracts must build identically on a laptop and in CI, inside a pnpm workspace. Uniswap v4 core, periphery and hooks-public are consumed from GitHub, and `BaseHook` and `HookMiner` now live in v4-hooks-public. v4-core's `PoolManager.sol` pins `pragma solidity 0.8.26` exactly, while hook tests need a real PoolManager and the rest of the code targets a newer compiler. The house convention is the Wonderland Foundry boilerplate.
+The contracts must build identically on a laptop and in CI, inside a pnpm workspace. Uniswap v4 core, periphery and hooks-public are consumed from GitHub; `HookMiner` lives in v4-hooks-public, and the security base for hooks is OpenZeppelin's audited Uniswap Hooks `BaseHook`. v4-core's `PoolManager.sol` pins `pragma solidity 0.8.26` exactly, while hook tests need a real PoolManager and the rest of the code targets a newer compiler. The house convention is the Wonderland Foundry boilerplate.
 
 ## Decision
 
 - Follow Wonderland conventions: its Foundry profiles and `[fmt]` block, solhint-wonderland, lintspec NatSpec checks, bulloak test trees, `_`-prefixed parameters, contract-prefixed errors, and events, errors and structs in interfaces.
-- Install v4-core, v4-periphery and v4-hooks-public through pnpm GitHub refs pinned by commit SHA; forge-std and solady are pinned by tag. Foundry reads them from `node_modules`.
+- Install v4-core, v4-periphery, v4-hooks-public and `@openzeppelin/uniswap-hooks` through pnpm GitHub refs pinned by commit SHA; forge-std and solady are pinned by tag. Foundry reads them from `node_modules`.
+- `StarrHook` extends OpenZeppelin's `BaseHook` from uniswap-hooks commit `a5f8319`, byte-identical to npm 1.1.1 (the audited 1.1.0 code with import paths changed). Pin by SHA only: the `v1.1.1` git tag points at different code. Its registry v4-core and v4-periphery dependencies are installed but never compiled, because the `@uniswap/v4-core/` remapping resolves its imports to our pinned copy. v4-hooks-public stays for `HookMiner`.
 - Pin solc 0.8.39 in the default profile (`evm_version = 'cancun'`, `bytecode_hash = 'none'`).
 - Add a `[profile.v4]` (solc 0.8.26, `via_ir`, `out-v4`) that builds only `PoolManager.sol`. Tests load that artifact with `deployCode`, and CI runs the build step.
 
