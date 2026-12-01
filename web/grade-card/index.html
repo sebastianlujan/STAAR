@@ -9,13 +9,15 @@
 <style>
 :root {
   --bg: #f4f4f5; --surface: #fff; --ink: #18181b; --muted: #52525b; --line: #e4e4e7;
-  --capital: #a1a1aa; --accent: #0f766e; --accent-ink: #fff; --warn-bg: #fef3c7; --warn-ink: #713f12; --warn-line: #f59e0b;
+  --c1: #257de0; --c2: #f47230; --c3: #00b894; --c4: #f2a600; --c5: #ee7fac; --c6: #008a17; --c7: #6a4ce2; --c8: #ec4647;
+  --accent: #0f766e; --accent-ink: #fff; --warn-bg: #fef3c7; --warn-ink: #713f12; --warn-line: #f59e0b;
   --ok: #15803d; --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
 }
 @media (prefers-color-scheme: dark) {
   :root {
     --bg: #111113; --surface: #19191c; --ink: #f4f4f5; --muted: #a1a1aa; --line: #2a2a2e;
-    --capital: #71717a; --accent: #2dd4bf; --accent-ink: #042f2e; --warn-bg: #2b2010; --warn-ink: #fcd34d; --warn-line: #b45309; --ok: #4ade80;
+    --c1: #338ced; --c2: #e76624; --c3: #00a888; --c4: #d28e05; --c5: #e24d8b; --c6: #0aac23; --c7: #9887ef; --c8: #eb6263;
+    --accent: #2dd4bf; --accent-ink: #042f2e; --warn-bg: #2b2010; --warn-ink: #fcd34d; --warn-line: #b45309; --ok: #4ade80;
   }
 }
 * { box-sizing: border-box; }
@@ -37,14 +39,11 @@ h2 { font-size: 0.8rem; font-weight: 600; text-transform: uppercase; letter-spac
 .grid { display: grid; grid-template-columns: 1.35fr 1fr; gap: 16px; }
 .panel { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 20px; display: grid; gap: 14px; align-content: start; min-width: 0; }
 .wide { grid-column: 1 / -1; }
-.leg { display: grid; grid-template-columns: 4.5rem 1fr 4.5rem; gap: 4px 12px; align-items: center; padding: 10px 0; border-top: 1px solid var(--line); }
-.leg b { grid-row: span 2; }
-.track { height: 10px; border-radius: 5px; background: var(--line); overflow: hidden; }
-.bar { height: 100%; transform-origin: left; transform: scaleX(var(--x, 0)); background: var(--capital); transition: transform 0.7s cubic-bezier(0.16, 1, 0.3, 1); }
-@starting-style { .bar { transform: scaleX(0); } }
-.bar.risk { background: var(--accent); } .bar.neg { background: repeating-linear-gradient(135deg, var(--accent) 0 3px, transparent 3px 6px); }
-.leg .num { text-align: right; font-size: 0.85rem; }
-.key { display: flex; gap: 16px; } .key span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; background: var(--capital); } .key span.r::before { background: var(--accent); }
+.rings { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: center; }
+.ring { margin: 0; } .ring svg { display: block; width: 100%; max-width: 190px; margin: 0 auto; }
+.ring text { fill: var(--muted); font-size: 11px; font-weight: 600; }
+.seg { fill: none; stroke: var(--k); stroke-width: 14; }
+.sw { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 8px; background: var(--k); }
 dl { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 0; }
 dd { margin: 0; font: 600 1.4rem/1.2 var(--mono); }
 dt { color: var(--muted); font-size: 0.8rem; }
@@ -67,7 +66,7 @@ footer { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; jus
 #source { overflow-wrap: anywhere; }
 .sk { height: 14px; border-radius: 6px; background: var(--line); animation: pulse 1.2s ease-in-out infinite alternate; }
 @keyframes pulse { to { opacity: 0.4; } }
-@media (prefers-reduced-motion: reduce) { .sk { animation: none; } .bar { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .sk { animation: none; } }
 @media (max-width: 767px) {
   .top, .grid { grid-template-columns: 1fr; }
   .fees ol { grid-template-columns: repeat(4, minmax(0, 1fr)); }
@@ -100,7 +99,6 @@ footer { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; jus
   <div class="grid" id="card">
     <section class="panel" aria-labelledby="alloc-h">
       <h2 id="alloc-h">Allocation</h2>
-      <p class="key muted"><span>Capital weight</span><span class="r">Risk contribution</span></p>
       <div id="alloc"><div class="sk"></div><br><div class="sk"></div><br><div class="sk"></div></div>
       <p class="muted">Risk contribution is each leg's share of basket variance: market part plus its own idiosyncratic part. A negative share hedges.</p>
     </section>

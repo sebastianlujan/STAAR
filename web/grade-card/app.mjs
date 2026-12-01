@@ -23,12 +23,29 @@ function validate() {
   if (!/^https?:\/\/[^\s]+$/.test(rpcUrl)) throw new Error(`"${rpcUrl}" is not an http or https URL.`);
 }
 
-function bar(x, cls) {
-  const b = h('div', { className: `bar ${cls}${x < 0 ? ' neg' : ''}` });
-  b.style.setProperty('--x', Math.min(Math.abs(x ?? 0), 1));
-  return h('div', { className: 'track', ariaHidden: 'true' }, b);
+const s = (tag, attrs, ...kids) => {
+  const el = document.createElementNS('http://www.w3.org/2000/svg', tag);
+  for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
+  el.append(...kids);
+  return el;
+};
+// Leg i wears categorical slot i in both rings and the legend, so colour follows the leg
+const slot = (i) => `--k: var(--c${(i % 8) + 1})`;
+const RADIUS = 48;
+const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
+
+// One ring of non-negative shares, clockwise from the top, a surface gap between segments
+function ring(label, parts) {
+  let at = 0;
+  const arcs = parts.map((p, i) => {
+    const len = p.x * CIRCUMFERENCE;
+    const arc = s('circle', { cx: 60, cy: 60, r: RADIUS, class: 'seg', style: slot(i), 'stroke-dasharray': `${Math.max(len - 1.5, 0)} ${CIRCUMFERENCE}`, 'stroke-dashoffset': -at }, s('title', {}, `${p.symbol} ${label.toLowerCase()} ${pct(p.x)}`));
+    at += len;
+    return arc;
+  });
+  const name = `${label}: ${parts.map((p) => `${p.symbol} ${pct(p.x)}`).join(', ')}`;
+  return h('figure', { className: 'ring' }, s('svg', { viewBox: '0 0 120 120', role: 'img', 'aria-label': name }, s('g', { transform: 'rotate(-90 60 60)' }, ...arcs), s('text', { x: 60, y: 64, 'text-anchor': 'middle' }, label)));
 }
-const num = (label, x) => h('span', { className: 'num' }, h('span', { className: 'vh', textContent: `${label} ` }), pct(x));
 
 function renderBanner(c) {
   const banner = $('banner');
@@ -56,10 +73,14 @@ function render(c) {
   $('notch').textContent = `Notch ${c.risk.notch} · LP fee ${feeText(c.fee)}`;
   renderBanner(c);
 
+  const capital = c.legs.map((l) => ({ symbol: l.symbol, x: wad(l.weight) }));
+  const risk = c.legs.map((l) => ({ symbol: l.symbol, x: l.share }));
+  // A hedge has a negative share, which a ring cannot draw; the table still lists it
+  const hedged = risk.some((p) => p.x == null || p.x < 0);
+  const legRow = (l, i) => h('tr', {}, h('td', {}, h('span', { className: 'sw', ariaHidden: 'true', style: slot(i) }), l.symbol), h('td', { textContent: pct(wad(l.weight)) }), h('td', { textContent: pct(l.share) }));
   $('alloc').replaceChildren(
-    ...c.legs.map((l) =>
-      h('div', { className: 'leg' }, h('b', { textContent: l.symbol }), bar(wad(l.weight), ''), num('Capital weight', wad(l.weight)), bar(l.share, 'risk'), num('Risk contribution', l.share)),
-    ),
+    h('div', { className: 'rings' }, ring('Capital', capital), hedged ? h('p', { className: 'muted', textContent: 'A leg hedges (negative risk share), so risk has no ring; the table lists it.' }) : ring('Risk', risk)),
+    h('table', {}, h('thead', {}, h('tr', {}, ...['Leg', 'Capital', 'Risk'].map((t) => h('th', { textContent: t })))), h('tbody', {}, ...c.legs.map(legRow))),
   );
 
   const sigma = c.sigma && wad(c.sigma.sigma);
