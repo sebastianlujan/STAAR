@@ -20,6 +20,8 @@ evm_version = 'cancun'
 bytecode_hash = 'none'
 libs = ['node_modules']
 optimizer_runs = 10_000
+# Gas snapshots only hold under --isolate, so plain runs never write them; `pnpm test:gas` checks or updates them
+gas_snapshot_emit = false
 
 [profile.optimized]
 via_ir = true
@@ -34,6 +36,19 @@ src = 'src/interfaces/'
 
 [fuzz]
 runs = 1000
+# Fixed so a failing input reproduces in CI and locally
+seed = '0x4444'
+
+[invariant]
+runs = 256
+depth = 128
+
+[profile.ci.fuzz]
+runs = 10_000
+
+[profile.ci.invariant]
+runs = 1000
+depth = 256
 
 [rpc_endpoints]
 robinhood = '${ROBINHOOD_RPC}'

@@ -63,11 +63,21 @@ contract UnitStarrHook is Test {
     _deploy(_bad);
   }
 
-  function test_WhenAFeeExceedsMaxLpFee() external {
+  function test_WhenAFeeExceedsTheCeiling() external {
     uint24[12] memory _bad = _fees();
-    _bad[11] = LPFeeLibrary.MAX_LP_FEE + 1;
+    // a 100% swap fee, and 999,999 plus a protocol fee, would make exact-output swaps revert
+    _bad[11] = 999_999;
     vm.expectRevert(IStarrHook.StarrHook_InvalidFees.selector);
     _deploy(_bad);
+    _bad[11] = LPFeeLibrary.MAX_LP_FEE;
+    vm.expectRevert(IStarrHook.StarrHook_InvalidFees.selector);
+    _deploy(_bad);
+  }
+
+  function test_WhenAFeeEqualsTheCeiling() external {
+    uint24[12] memory _top = _fees();
+    _top[11] = 999_998;
+    assertEq(_deploy(_top).feeByNotch(11), 999_998);
   }
 
   function test_WhenDeployedAtAnAddressWithoutTheFlags() external {
@@ -184,7 +194,7 @@ contract UnitStarrHook is Test {
     uint24 _previous;
     for (uint256 _i; _i < 12; ++_i) {
       // monotone by construction: each fee is bounded below by the previous one
-      _sorted[_i] = uint24(bound(_raw[_i], _previous, LPFeeLibrary.MAX_LP_FEE));
+      _sorted[_i] = uint24(bound(_raw[_i], _previous, 999_998));
       _previous = _sorted[_i];
     }
     StarrHook _fuzzed = _deploy(_sorted);
@@ -193,7 +203,7 @@ contract UnitStarrHook is Test {
     for (uint8 _n; _n < 12; ++_n) {
       uint24 _fee = _fuzzed.feeByNotch(_n);
       assertEq(_fee, _sorted[_n]);
-      assertLe(_fee, LPFeeLibrary.MAX_LP_FEE);
+      assertLe(_fee, 999_998);
       assertGe(_fee, _last);
       _last = _fee;
     }
