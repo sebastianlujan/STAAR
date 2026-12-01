@@ -1,9 +1,12 @@
 // SPDX-License-Identifier: MIT
 pragma solidity 0.8.39;
 
+import {IHooks} from '@uniswap/v4-core/src/interfaces/IHooks.sol';
 import {IPoolManager} from '@uniswap/v4-core/src/interfaces/IPoolManager.sol';
+import {StateLibrary} from '@uniswap/v4-core/src/libraries/StateLibrary.sol';
 import {Currency} from '@uniswap/v4-core/src/types/Currency.sol';
 import {PoolKey} from '@uniswap/v4-core/src/types/PoolKey.sol';
+import {SafeCallback} from '@uniswap/v4-periphery/src/base/SafeCallback.sol';
 import {IRiskReader} from 'interfaces/IRiskReader.sol';
 import {IStarrSeatAuction} from 'interfaces/IStarrSeatAuction.sol';
 import {FixedPointMathLib} from 'solady/utils/FixedPointMathLib.sol';
@@ -12,8 +15,9 @@ import {SafeTransferLib} from 'solady/utils/SafeTransferLib.sol';
 /// @title StarrSeatAuction
 /// @notice Sells the pool's manager seat for a fixed term in an English auction paid in currency1
 /// @dev No owner and no setters. Outbid amounts are pulled through `withdrawRefund`, and a sitting manager is
-///      never cut off: bidding reopens only after the term ends. The winning rent stays in escrow
-contract StarrSeatAuction is IStarrSeatAuction {
+///      never cut off: bidding reopens only after the term ends. The winning rent stays in escrow and `drip`
+///      donates it to in-range LPs as it vests, with the fee claims escrowed while no manager is seated
+contract StarrSeatAuction is SafeCallback, IStarrSeatAuction {
   /// @notice Number of risk notches, 0 = A+ to 11 = D-
   uint256 internal constant _NOTCHES = 12;
   /// @notice Basis points denominator
@@ -62,6 +66,10 @@ contract StarrSeatAuction is IStarrSeatAuction {
   Term internal _term;
   /// @notice The rent of the current or last term, in currency1 units
   uint256 internal _rent;
+  /// @notice The part of `_rent` already donated
+  uint256 internal _rentDonated;
+  /// @notice Rent of earlier terms not yet donated
+  uint256 internal _carry;
 
   /// @notice Binds the auction to one pool and basket with an immutable config
   /// @param _poolManager The PoolManager
@@ -75,7 +83,7 @@ contract StarrSeatAuction is IStarrSeatAuction {
     address _basket,
     PoolKey memory _key,
     Config memory _config
-  ) {
+  ) SafeCallback(_poolManager) {
     if (
       address(_poolManager) == address(0) || address(_riskReader) == address(0) || _basket == address(0)
         || address(_key.hooks) == address(0) || Currency.unwrap(_key.currency1) == address(0)
@@ -133,7 +141,9 @@ contract StarrSeatAuction is IStarrSeatAuction {
 
     uint40 _termEnd = uint40(block.timestamp) + TERM_DURATION;
     _term = Term({manager: _winning.bidder, rate: MANAGER_FEE_CAP, end: _termEnd});
+    _carry += _rent - _rentDonated;
     _rent = _winning.amount;
+    _rentDonated = 0;
     delete _auction;
     emit Settled(_winning.bidder, _winning.amount, _termEnd);
   }
@@ -149,6 +159,43 @@ contract StarrSeatAuction is IStarrSeatAuction {
   }
 
   /// @inheritdoc IStarrSeatAuction
+  function setRate(uint24 _rate) external {
+    Term memory _current = _term;
+    if (msg.sender != _current.manager || block.timestamp >= _current.end) revert StarrSeatAuction_NotManager();
+    if (_rate > MANAGER_FEE_CAP) revert StarrSeatAuction_RateTooHigh();
+    _term.rate = _rate;
+    emit RateSet(msg.sender, _rate);
+  }
+
+  /// @inheritdoc IStarrSeatAuction
+  function drip() external {
+    Term memory _current = _term;
+    uint256 _vested;
+    if (_current.end != 0) {
+      uint256 _elapsed = FixedPointMathLib.min(block.timestamp - (_current.end - TERM_DURATION), TERM_DURATION);
+      _vested = _rent * _elapsed / TERM_DURATION;
+    }
+    uint256 _due = _carry + _vested - _rentDonated;
+    uint256 _fee0 = poolManager.balanceOf(address(this), _CURRENCY0.toId());
+    uint256 _fee1 = poolManager.balanceOf(address(this), _CURRENCY1.toId());
+    // Pool.donate reverts with no liquidity in range, so everything stays in escrow for a later drip
+    if (_due + _fee0 + _fee1 == 0 || StateLibrary.getLiquidity(poolManager, _poolKey().toId()) == 0) return;
+
+    _carry = 0;
+    _rentDonated = _vested;
+    emit Dripped(_fee0, _fee1 + _due);
+
+    poolManager.unlock(abi.encode(_fee0, _fee1, _due));
+  }
+
+  /// @inheritdoc IStarrSeatAuction
+  function seat() external view returns (address _beneficiary, uint24 _rate) {
+    Term memory _current = _term;
+    if (block.timestamp < _current.end) return (_current.manager, _current.rate);
+    return (address(this), MANAGER_FEE_CAP);
+  }
+
+  /// @inheritdoc IStarrSeatAuction
   function auction() external view returns (Auction memory _open) {
     _open = _auction;
   }
@@ -161,5 +208,29 @@ contract StarrSeatAuction is IStarrSeatAuction {
   /// @inheritdoc IStarrSeatAuction
   function minRent(uint8 _notch) public view returns (uint256 _floor) {
     _floor = _minRent[_notch >= _NOTCHES ? _NOTCHES - 1 : _notch];
+  }
+
+  /// @notice Donates the escrowed claims and the due rent, burns the claims and settles the rent
+  /// @param _data The encoded claims of currency0 and currency1 and the due rent
+  /// @return Empty bytes
+  function _unlockCallback(bytes calldata _data) internal override returns (bytes memory) {
+    (uint256 _fee0, uint256 _fee1, uint256 _due) = abi.decode(_data, (uint256, uint256, uint256));
+    poolManager.donate(_poolKey(), _fee0, _fee1 + _due, '');
+    if (_fee0 != 0) poolManager.burn(address(this), _CURRENCY0.toId(), _fee0);
+    if (_fee1 != 0) poolManager.burn(address(this), _CURRENCY1.toId(), _fee1);
+    if (_due != 0) {
+      poolManager.sync(_CURRENCY1);
+      SafeTransferLib.safeTransfer(Currency.unwrap(_CURRENCY1), address(poolManager), _due);
+      poolManager.settle();
+    }
+    return '';
+  }
+
+  /// @notice Rebuilds the bound pool's key
+  /// @return _key The key
+  function _poolKey() internal view returns (PoolKey memory _key) {
+    _key = PoolKey({
+      currency0: _CURRENCY0, currency1: _CURRENCY1, fee: _FEE, tickSpacing: _TICK_SPACING, hooks: IHooks(HOOK)
+    });
   }
 }
