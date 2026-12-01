@@ -1,0 +1,35 @@
+UnitFrozen
+├── when a leg is paused
+│   └── it should freeze the basket
+├── when a leg oracle is paused
+│   └── it should freeze the basket
+├── when a flag read reverts
+│   └── it should freeze the basket
+├── when a flag read returns garbage
+│   └── it should freeze the basket
+├── when a flag read burns all gas
+│   └── it should freeze the basket
+├── when a feed is 25 hours old on a Wednesday
+│   └── it should not freeze the basket
+├── when a feed is over 25 hours old on a Wednesday
+│   └── it should freeze the basket
+├── when a feed is 73 hours old on a Monday
+│   └── it should not freeze the basket
+├── when a feed is over 73 hours old on a Monday
+│   └── it should freeze the basket
+├── when a feed has no latest round
+│   └── it should freeze the basket
+├── when sampling is one ready day behind
+│   └── it should not freeze the basket
+├── when sampling is two ready days behind
+│   └── it should freeze the basket
+├── when a leg is not registered
+│   └── it should freeze the basket without reverting
+├── when the market has no samples
+│   └── it should freeze the basket
+├── when a leg has no samples
+│   └── it should freeze the basket
+├── when a frozen basket recovers
+│   └── it should clear the frozen flag
+└── when a frozen basket is poked
+    └── it should keep storing the applied notch
