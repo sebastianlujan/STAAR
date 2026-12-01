@@ -3,6 +3,7 @@
   "private": true,
   "scripts": {
     "build": "forge build",
+    "build:v4": "FOUNDRY_PROFILE=v4 forge build node_modules/@uniswap/v4-core/src/PoolManager.sol",
     "lint:check": "forge fmt --check && solhint 'src/**/*.sol' 'script/**/*.sol' 'test/**/*.sol'",
     "lint:fix": "forge fmt && solhint --fix 'src/**/*.sol' 'script/**/*.sol' 'test/**/*.sol'",
     "lint:natspec": "lintspec",
@@ -15,7 +16,8 @@
     "@uniswap/v4-hooks-public": "github:Uniswap/v4-hooks-public#e354058156f8f4f1aff1594a932513e7064956c7",
     "@uniswap/v4-periphery": "github:Uniswap/v4-periphery#c6e4754dab11bd38c6f08ac51c3c868569e93d64",
     "forge-std": "github:foundry-rs/forge-std#f3dae6e6ee381f25eb6a246f7da9b85c91a68219",
-    "solady": "github:Vectorized/solady#ca783f241435e5c4662b0175a1fae58f8cf7e3c5"
+    "solady": "github:Vectorized/solady#ca783f241435e5c4662b0175a1fae58f8cf7e3c5",
+    "solmate": "github:transmissions11/solmate#89365b880c4f3c786bdd453d4b8e8fe410344a69"
   },
   "devDependencies": {
     "solhint-community": "4.0.1",

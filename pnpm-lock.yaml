@@ -41,6 +41,9 @@ importers:
       solady:
         specifier: github:Vectorized/solady#ca783f241435e5c4662b0175a1fae58f8cf7e3c5
         version: https://codeload.github.com/Vectorized/solady/tar.gz/ca783f241435e5c4662b0175a1fae58f8cf7e3c5
+      solmate:
+        specifier: github:transmissions11/solmate#89365b880c4f3c786bdd453d4b8e8fe410344a69
+        version: https://codeload.github.com/transmissions11/solmate/tar.gz/89365b880c4f3c786bdd453d4b8e8fe410344a69
     devDependencies:
       solhint-community:
         specifier: 4.0.1
@@ -483,6 +486,10 @@ packages:
 
   solhint-config-wonderland@0.0.1:
     resolution: {integrity: sha512-VyIbo6+gSw2XH/j9s3c2zJdpq+gYmOrSCzbU2zg+USponXwRfk/kJ1DGT/p+lENAYQOwddMlRR/GrvuD9CIPbg==}
+
+  solmate@https://codeload.github.com/transmissions11/solmate/tar.gz/89365b880c4f3c786bdd453d4b8e8fe410344a69:
+    resolution: {tarball: https://codeload.github.com/transmissions11/solmate/tar.gz/89365b880c4f3c786bdd453d4b8e8fe410344a69}
+    version: 6.8.0
 
   sort-object-keys@2.1.0:
     resolution: {integrity: sha512-SOiEnthkJKPv2L6ec6HMwhUcN0/lppkeYuN1x63PbyPRrgSPIuBJCiYxYyvWRTtjMlOi14vQUCGUJqS6PLVm8g==}
@@ -976,6 +983,8 @@ snapshots:
       - typescript
 
   solhint-config-wonderland@0.0.1: {}
+
+  solmate@https://codeload.github.com/transmissions11/solmate/tar.gz/89365b880c4f3c786bdd453d4b8e8fe410344a69: {}
 
   sort-object-keys@2.1.0: {}
 

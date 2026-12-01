@@ -3,3 +3,5 @@ out-via-ir/
 cache/
 broadcast/*/31337/
 .env
+out-v4/
+cache-v4/
