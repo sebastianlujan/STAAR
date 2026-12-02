@@ -1,0 +1,167 @@
+.grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-6);
+  align-items: start;
+  margin-top: var(--space-6);
+}
+
+@media (max-width: 959px) {
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.panel {
+  display: grid;
+  gap: var(--space-3);
+  align-content: start;
+  padding: var(--space-5);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+
+.panel h2 {
+  margin: 0;
+  font-size: 1.125rem;
+}
+
+.panel h3 {
+  margin: var(--space-3) 0 0;
+  font-size: 0.9375rem;
+}
+
+.note {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+
+.legend {
+  display: flex;
+  gap: var(--space-4);
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+
+.legend span::before {
+  content: '';
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: var(--space-2);
+  border-radius: 2px;
+  background: var(--copper);
+}
+
+.legend [data-kind='weight']::before {
+  opacity: 0.4;
+}
+
+.rows,
+.fees {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.875rem;
+}
+
+.rows li {
+  display: grid;
+  grid-template-columns: 4.5rem minmax(0, 1fr) 8.5rem;
+  gap: var(--space-3);
+  align-items: center;
+}
+
+.bars {
+  display: grid;
+  gap: 2px;
+}
+
+.bars i,
+.track i {
+  display: block;
+  height: 6px;
+  border-radius: 0 3px 3px 0;
+  background: var(--copper);
+}
+
+.bars [data-kind='weight'] {
+  opacity: 0.4;
+}
+
+.num {
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.facts {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  font-size: 0.875rem;
+}
+
+.facts div {
+  display: flex;
+  justify-content: space-between;
+}
+
+.facts dt {
+  color: var(--muted);
+}
+
+.facts dd {
+  margin: 0;
+  font-family: var(--font-mono);
+}
+
+.fees li {
+  display: grid;
+  grid-template-columns: 2rem minmax(0, 1fr) 15.5rem;
+  gap: var(--space-3);
+  align-items: center;
+}
+
+.track {
+  display: block;
+}
+
+.track i {
+  background: var(--faint);
+  opacity: 0.55;
+}
+
+.fees [data-applied='true'] .track i {
+  background: var(--ice);
+  opacity: 1;
+}
+
+.fees [data-applied='true'] {
+  color: var(--ice);
+}
+
+.fees [data-planned='true'] {
+  color: var(--faint);
+}
+
+.fees [data-planned='true'] .track i {
+  opacity: 0.2;
+}
+
+@media (max-width: 559px) {
+  .fees li {
+    grid-template-columns: 2rem minmax(0, 1fr) 9rem;
+  }
+
+  .fees .num {
+    white-space: normal;
+  }
+}
