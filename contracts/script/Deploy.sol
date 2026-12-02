@@ -15,8 +15,10 @@ import {IERC20} from 'forge-std/interfaces/IERC20.sol';
 import {IRiskSampler} from 'interfaces/IRiskSampler.sol';
 import {IStarrRiskOracle} from 'interfaces/IStarrRiskOracle.sol';
 import {IStarrSeatAuction} from 'interfaces/IStarrSeatAuction.sol';
+import {IAggregatorV3} from 'interfaces/external/IAggregatorV3.sol';
 import {NavLib} from 'libraries/NavLib.sol';
 import {SafeCastLib} from 'solady/utils/SafeCastLib.sol';
+import {RoundHints} from 'test/utils/RoundHints.sol';
 
 /// @notice Deploys the oracle, the basket factory and the fee hook, then launches the Tech basket's pool at its NAV
 contract Deploy is Script {
@@ -105,7 +107,7 @@ contract Deploy is Script {
   }
 
   /// @notice Deploys the full stack from the broadcaster
-  function run() external {
+  function run() external virtual {
     DeploymentParams memory _p = _deploymentParams[block.chainid];
     if (_p.poolManager == address(0)) revert Deploy_UnsupportedChain(block.chainid);
     (IStarrRiskOracle.Params memory _oracleParams, uint24[12] memory _fees, uint256[12] memory _minRent) = _loadParams();
@@ -157,6 +159,29 @@ contract Deploy is Script {
     );
     IPoolManager(_p.poolManager)
       .initialize(_d.hook.poolKeyOf(address(_d.basket)), _navSqrtPrice(_d.oracle, address(_d.basket), _p.quote));
+  }
+
+  /// @dev Samples every ready day with hints found on the real feeds and returns how many
+  function _seed(StarrRiskOracle _oracle, DeploymentParams memory _p) internal returns (uint256 _days) {
+    address[] memory _feeds = new address[](_p.feeds.length + 1);
+    _feeds[0] = _p.marketFeed;
+    for (uint256 _i; _i < _p.feeds.length; ++_i) {
+      _feeds[_i + 1] = _p.feeds[_i];
+    }
+    uint80[] memory _hints = new uint80[](_feeds.length);
+    while (true) {
+      uint256 _time;
+      try _oracle.nextDay() returns (uint40 _day) {
+        _time = _oracle.gridTime(_day);
+      } catch {
+        return _days;
+      }
+      for (uint256 _i; _i < _feeds.length; ++_i) {
+        _hints[_i] = RoundHints.find(IAggregatorV3(_feeds[_i]), _time, _hints[_i]);
+      }
+      _oracle.sample(_hints);
+      ++_days;
+    }
   }
 
   /// @dev Mined off-chain against the factory's init code hash, so the basket sorts below the quote as currency0

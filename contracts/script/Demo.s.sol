@@ -24,11 +24,9 @@ import {IRiskSampler} from 'interfaces/IRiskSampler.sol';
 import {IStarrHook} from 'interfaces/IStarrHook.sol';
 import {IStarrRiskOracle} from 'interfaces/IStarrRiskOracle.sol';
 import {IStarrSeatAuction} from 'interfaces/IStarrSeatAuction.sol';
-import {IAggregatorV3} from 'interfaces/external/IAggregatorV3.sol';
 import {Deploy} from 'script/Deploy.sol';
 import {FixedPointMathLib} from 'solady/utils/FixedPointMathLib.sol';
 import {SafeCastLib} from 'solady/utils/SafeCastLib.sol';
-import {RoundHints} from 'test/utils/RoundHints.sol';
 
 /// @notice The STARR flow on a local anvil fork of Robinhood Chain (4663, or 466399 for the reviewers' fork).
 /// `demo()` deploys and launches the Tech basket at its NAV, seeds the real feeds, grades the basket, mints shares from
@@ -212,29 +210,6 @@ contract Demo is Deploy {
       IERC20(_p.quote).balanceOf(_sender) - _usdg
     );
     vm.assertEq(StateLibrary.getLiquidity(IPoolManager(_p.poolManager), _key.toId()), 0, 'liquidity left');
-  }
-
-  /// @dev Samples every ready day with hints found on the real feeds and returns how many
-  function _seed(StarrRiskOracle _oracle, DeploymentParams memory _p) internal returns (uint256 _days) {
-    address[] memory _feeds = new address[](_p.feeds.length + 1);
-    _feeds[0] = _p.marketFeed;
-    for (uint256 _i; _i < _p.feeds.length; ++_i) {
-      _feeds[_i + 1] = _p.feeds[_i];
-    }
-    uint80[] memory _hints = new uint80[](_feeds.length);
-    while (true) {
-      uint256 _time;
-      try _oracle.nextDay() returns (uint40 _day) {
-        _time = _oracle.gridTime(_day);
-      } catch {
-        return _days;
-      }
-      for (uint256 _i; _i < _feeds.length; ++_i) {
-        _hints[_i] = RoundHints.find(IAggregatorV3(_feeds[_i]), _time, _hints[_i]);
-      }
-      _oracle.sample(_hints);
-      ++_days;
-    }
   }
 
   /// @dev Funds the sender, mints shares from the legs, deploys the v4-core test routers, adds liquidity, swaps and
