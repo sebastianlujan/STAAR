@@ -1,0 +1,79 @@
+import type { Capability, TxResult } from '../../application/ports/capability';
+import type { WalletState } from '../../application/ports/wallet';
+import type { SwapQuote } from '../../application/use-cases/quoteSwap';
+import { formatAmount } from '../../domain/amount';
+import { feeText } from '../../domain/fee';
+import { reasonText, swapsOpen, type FreezeView } from '../../domain/freeze';
+import type { GradeView } from '../../domain/grade';
+import type { QuoteRowsProps } from '../ui/molecules/QuoteRows';
+import type { TxStatusProps } from '../ui/molecules/TxStatus';
+import { txStatusOf } from './txView';
+
+export type Cta = { label: string; reason: string | null; disabled: boolean };
+export type CtaInput = {
+  frozen: boolean;
+  capability: Capability;
+  simulated: boolean;
+  wallet: WalletState;
+  hasQuote: boolean;
+  amountValid: boolean;
+};
+export type Swapping = TxResult | 'signing' | null;
+
+const FROZEN_REASON = 'Swaps are paused for safety. LP exits stay open.';
+
+export function ctaOf({ frozen, capability, simulated, wallet, hasQuote, amountValid }: CtaInput): Cta {
+  const blocked = (reason: string, label = 'Buy'): Cta => ({ label, reason, disabled: true });
+  if (frozen) return blocked(FROZEN_REASON, 'Buy paused');
+  if (capability === 'unavailable') return blocked('Not available on this network');
+  if (capability === 'preview') return blocked('Coming soon');
+  if (!amountValid) return blocked('Enter an amount');
+  if (!hasQuote) return blocked('Waiting for a quote');
+  if (!simulated) {
+    if (wallet.kind === 'unavailable') return blocked('No wallet found');
+    if (wallet.kind === 'disconnected') return blocked('Connect your wallet in the top bar');
+    if (!wallet.onForkChain) return blocked('Switch network in the top bar');
+  }
+  return { label: simulated ? 'Simulate buy' : 'Buy', reason: null, disabled: false };
+}
+
+export const isFrozen = (freeze: FreezeView): boolean => !swapsOpen(freeze);
+
+export function freezeReasonOf(freeze: FreezeView): string | undefined {
+  if (freeze.state === 'frozen' || freeze.state === 'freezing') {
+    const first = freeze.conditions[0];
+    return first && reasonText(first)[0];
+  }
+  return freeze.state === 'cleared' ? reasonText({ code: freeze.cause })[0] : undefined;
+}
+
+export function quoteRowsOf(quote: Extract<SwapQuote, { status: 'ok' }>, minOut: bigint, grade: GradeView): QuoteRowsProps {
+  const { tokenOut } = quote.quote;
+  const impact = `${(Number(quote.impactBps) / 100).toFixed(2)}%${quote.thinLiquidity ? ' · thin liquidity' : ''}`;
+  return {
+    receive: `${formatAmount(quote.quote.amountOut, tokenOut.decimals)} ${tokenOut.symbol}`,
+    fee: {
+      letter: grade.kind === 'graded' ? grade.letter : null,
+      percent: feeText(quote.feePips),
+      amount: `${formatAmount(quote.feeAmount, quote.feeToken.decimals)} ${quote.feeToken.symbol}`,
+      recipient: quote.feeTo,
+    },
+    priceImpact: impact,
+    minReceived: `${formatAmount(minOut, tokenOut.decimals)} ${tokenOut.symbol}`,
+  };
+}
+
+export function swapStatusOf(swapping: Swapping): TxStatusProps | null {
+  if (swapping === null) return null;
+  if (swapping === 'signing') return txStatusOf({ kind: 'signing' });
+  switch (swapping.kind) {
+    case 'unavailable':
+      return txStatusOf({ kind: 'reverted', reason: 'Trading is not available yet' });
+    case 'simulated':
+      return { icon: 'check', text: 'Simulated, no funds moved', tone: 'neutral' };
+    case 'sent':
+      return txStatusOf({ kind: 'pending', hash: swapping.hash });
+    case 'rejected':
+      return txStatusOf({ kind: 'reverted', reason: swapping.error.kind === 'reverted' ? swapping.error.reason : swapping.error.kind === 'invalid' ? swapping.error.detail : 'The network could not be reached' });
+  }
+}

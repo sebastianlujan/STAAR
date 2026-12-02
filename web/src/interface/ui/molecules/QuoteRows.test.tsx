@@ -11,12 +11,17 @@ describe('QuoteRows', () => {
     const html = renderToStaticMarkup(quote('lps'));
     expect(html).toContain('You receive');
     expect(html).toContain('0.40% to LPs, 4.00 USDG');
-    expect(html).toContain('Grade fee (C)');
+    expect(html).toContain('LP fee (C)');
     expect(html).toContain('Min received');
   });
 
   it('sends the fee to the seat holder when seated', () => {
     expect(renderToStaticMarkup(quote('seatHolder'))).toContain('0.40% to the seat holder, 4.00 USDG');
+  });
+
+  it('names the seat holder fee when seated and drops the letter when ungraded', () => {
+    expect(renderToStaticMarkup(quote('seatHolder'))).toContain('Seat holder fee (C)');
+    expect(renderToStaticMarkup(<QuoteRows receive="1" fee={{ letter: null, percent: '0.1%', amount: '1', recipient: 'lps' }} priceImpact="0%" minReceived="1" />)).toContain('<dt>LP fee</dt>');
   });
 
   it('has no manager-fee row', () => {
