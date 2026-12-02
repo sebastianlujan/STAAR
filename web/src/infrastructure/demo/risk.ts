@@ -61,6 +61,8 @@ export function createDemoRisk(engine: DemoEngine): RiskPort {
       return [
         { t: now - SPAN_S[range] / 2, notch: earlier, frozen: false },
         { t: now - SPAN_S[range] / 4, notch: current, frozen: false },
+        { t: now - SPAN_S[range] / 8, notch: current, frozen: true },
+        { t: now - SPAN_S[range] / 16, notch: current, frozen: false },
       ];
     },
     refresh: async () => {

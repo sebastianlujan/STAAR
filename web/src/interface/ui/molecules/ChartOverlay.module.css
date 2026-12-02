@@ -9,12 +9,12 @@
   position: absolute;
   top: 0;
   bottom: 0;
-  background: color-mix(in srgb, var(--grade-b) 8%, transparent);
+  background: color-mix(in srgb, var(--grade-b) 14%, transparent);
 }
 
-.band[data-grade='A'] { background: color-mix(in srgb, var(--grade-a) 8%, transparent); }
-.band[data-grade='C'] { background: color-mix(in srgb, var(--grade-c) 8%, transparent); }
-.band[data-grade='D'] { background: color-mix(in srgb, var(--grade-d) 8%, transparent); }
+.band[data-grade='A'] { background: color-mix(in srgb, var(--grade-a) 14%, transparent); }
+.band[data-grade='C'] { background: color-mix(in srgb, var(--grade-c) 14%, transparent); }
+.band[data-grade='D'] { background: color-mix(in srgb, var(--grade-d) 14%, transparent); }
 
 .frost {
   position: absolute;
