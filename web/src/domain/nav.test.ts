@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Address, LegRef } from './types';
-import { changeOf, indexOf, mintAmounts, navOf, navSeries, priceImpactBps, priceToWad, redeemAmounts } from './nav';
+import { changeOf, indexOf, mintAmounts, navOf, navSeries, priceImpactBps, priceToWad, redeemAmounts, weightsOf } from './nav';
 import { WAD } from './wad';
 
 const wad = (n: number): bigint => BigInt(n) * WAD;
@@ -101,5 +101,16 @@ describe('priceImpactBps', () => {
   it('never goes negative and survives a zero spot', () => {
     expect(priceImpactBps(20_000n, 10_000n, 0)).toBe(0);
     expect(priceImpactBps(0n, 0n, 0)).toBe(0);
+  });
+});
+
+describe('weightsOf', () => {
+  it('weighs legs by units times price', () => {
+    const legs = [500n, 150n, 250n].map((p) => ({ units: WAD, priceWad: p * WAD }));
+    expect(weightsOf(legs).map((w) => Math.round(w * 1000))).toEqual([556, 167, 278]);
+  });
+
+  it('is all zero for an empty basket value', () => {
+    expect(weightsOf([{ units: 0n, priceWad: WAD }])).toEqual([0]);
   });
 });
