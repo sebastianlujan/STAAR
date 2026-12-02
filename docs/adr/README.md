@@ -15,3 +15,4 @@ This directory records the significant architecture decisions behind STARR, one 
 | [0009](0009-web-frontend.md) | Web frontend, landing and app | Accepted |
 | [0010](0010-modular-singletons.md) | Modular singletons, a token-only factory, no upgradeability | Accepted |
 | [0011](0011-rebalancing-by-versions.md) | Rebalancing by versioned baskets | Accepted |
+| [0012](0012-keeper-infrastructure.md) | A standalone TypeScript keeper with mirrored feeds on the testnet | Accepted |

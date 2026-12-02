@@ -138,7 +138,7 @@ ROBINHOOD_RPC=https://rpc.mainnet.chain.robinhood.com forge test --match-contrac
 - Anyone can call `drip()`, and someone should call it every hour: one call donates at most one 1-hour window of rent and leaves the rest due, so a just-in-time LP added right before a drip shares at most that window.
 - `initialize` can be front-run before the pool is live: the hook checks the pool key, not the sender, so someone else can set the starting price. Low impact, since the pool holds no liquidity yet.
 - A stopped market feed freezes the basket, like a stale leg feed (25h, 73h Saturday to Monday).
-- A keeper must sample each weekday and poke the basket. Without one the grade goes stale and the pool fails closed: swaps and bids halt, LP exits still work. No keeper is built yet.
+- A keeper must sample each weekday and drip every basket, which pokes its grade. Without one the grade goes stale and the pool fails closed: swaps and bids halt, LP exits still work. `pnpm keeper` in `contracts/` (`Keeper.s.sol`) does both in one forge run, for the fork or manual runs; the [keeper service](infra/keeper/README.md) also mirrors mainnet feeds onto the Robinhood testnet (46630) and runs on a best-effort 15-minute cron.
 - The manager earns ERC-6909 claims, not tokens, and redeems them through its own `unlock` (burn, then take); no redeem helper ships.
 
 ## Read more
