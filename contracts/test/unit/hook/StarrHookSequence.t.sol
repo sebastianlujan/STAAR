@@ -16,18 +16,18 @@ import {BalanceDelta, toBalanceDelta} from '@uniswap/v4-core/src/types/BalanceDe
 import {Currency} from '@uniswap/v4-core/src/types/Currency.sol';
 import {PoolKey} from '@uniswap/v4-core/src/types/PoolKey.sol';
 import {ModifyLiquidityParams, SwapParams} from '@uniswap/v4-core/src/types/PoolOperation.sol';
+import {StarrBasketFactory} from 'contracts/StarrBasketFactory.sol';
 import {StarrHook} from 'contracts/StarrHook.sol';
+import {IRiskSampler} from 'interfaces/IRiskSampler.sol';
 import {IStarrHook} from 'interfaces/IStarrHook.sol';
 import {IStarrSeatAuction} from 'interfaces/IStarrSeatAuction.sol';
 import {FixedPointMathLib} from 'solady/utils/FixedPointMathLib.sol';
-import {PoolManagerHarness} from 'test/utils/PoolManagerHarness.sol';
+import {StarrHarness} from 'test/utils/StarrHarness.sol';
 import {MockRiskReader} from 'test/utils/mocks/MockRiskReader.sol';
 
 /// @notice Drives the hook, its pool and its seat auction through random steps and keeps ghost sums of what moved.
 ///         Each step asserts its own outcome, so any unexpected revert fails the run (`fail-on-revert`)
-contract StarrHookSequenceHandler is PoolManagerHarness {
-  int24 internal constant _SPACING = 60;
-  uint40 internal constant _AUCTION = 15 minutes;
+contract StarrHookSequenceHandler is StarrHarness {
   uint256 internal constant _RENT = 100;
 
   address public basket;
@@ -48,28 +48,14 @@ contract StarrHookSequenceHandler is PoolManagerHarness {
 
   constructor() {
     deployHarness();
-    // The seat finds a basket's pool by the basket, so the basket is the pool's currency0
-    basket = Currency.unwrap(currency0);
-    address _where = address(
-      uint160(0x4444 << 144) | Hooks.BEFORE_INITIALIZE_FLAG | Hooks.BEFORE_SWAP_FLAG | Hooks.AFTER_SWAP_FLAG
-        | Hooks.AFTER_SWAP_RETURNS_DELTA_FLAG
-    );
-    uint24[12] memory _fees;
-    IStarrSeatAuction.Config memory _config;
-    _config.auctionDuration = _AUCTION;
-    _config.termDuration = 1 days;
-    for (uint24 _n; _n < 12; ++_n) {
-      _fees[_n] = 500 + 500 * _n;
-      _config.minRent[_n] = _RENT;
-    }
-    deployCodeTo(
-      'StarrHook.sol:StarrHook',
-      abi.encode(address(manager), reader, basket, currency0, currency1, _SPACING, _fees, _config),
-      _where
-    );
-    hook = StarrHook(_where);
+    // The basket's pool is (basket, quote), so the handler trades currency0 for currency1 as before
+    currency1 = _deployQuote();
+    StarrBasketFactory _factory = new StarrBasketFactory(IRiskSampler(address(reader)), _QUOTE);
+    basket = _createBasket(_factory, reader);
+    currency0 = Currency.wrap(basket);
+    hook = _deployHook(basket, reader, _RENT);
     seat = hook.SEAT();
-    _poolKey = PoolKey(currency0, currency1, LPFeeLibrary.DYNAMIC_FEE_FLAG, _SPACING, IHooks(_where));
+    _poolKey = PoolKey(currency0, currency1, LPFeeLibrary.DYNAMIC_FEE_FLAG, _SPACING, IHooks(_HOOK));
     manager.initialize(_poolKey, TickMath.getSqrtPriceAtTick(0));
     // A full-range position that never exits keeps every bounded swap inside the price limits
     int24 _max = TickMath.maxUsableTick(_SPACING);
@@ -232,7 +218,7 @@ contract UnitStarrHookSequence is Test {
     _handler = new StarrHookSequenceHandler();
     targetContract(address(_handler));
     bytes4[] memory _excluded = new bytes4[](1);
-    _excluded[0] = PoolManagerHarness.deployHarness.selector;
+    _excluded[0] = _handler.deployHarness.selector;
     excludeSelector(FuzzSelector(address(_handler), _excluded));
   }
 
