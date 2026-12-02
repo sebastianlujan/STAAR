@@ -72,6 +72,20 @@ describe('market data', () => {
   });
 });
 
+describe('leg history', () => {
+  it('ends each leg at its live price, deterministically', async () => {
+    const a = demo();
+    a.tick();
+    const live = (await a.marketData.readNav(BASKET)).legs;
+    const legs = await a.marketData.legHistory(BASKET, '1M');
+    expect(legs.map((l) => l.symbol)).toEqual(live.map((l) => l.symbol));
+    legs.forEach((leg, i) => expect(leg.points.at(-1)?.priceWad).toBe(live[i]?.priceWad));
+    const again = demo();
+    again.tick();
+    expect(await again.marketData.legHistory(BASKET, '1M')).toEqual(legs);
+  });
+});
+
 describe('risk', () => {
   it('reads a C grade at 24% with the calibrated fee schedule, then a D at once in a storm', async () => {
     const { engine, risk } = demo();

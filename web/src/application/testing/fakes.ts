@@ -101,6 +101,7 @@ export const createFakeMarketData = (capabilities: Capabilities<'liveNav' | 'his
     readNav: async () => nav.get(),
     watchNav: () => nav.watch,
     history: async () => noHistory,
+    legHistory: async () => [],
   };
 };
 

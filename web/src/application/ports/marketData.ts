@@ -19,6 +19,7 @@ export type History = {
   step: boolean;
 };
 
+export type LegSeries = { symbol: string; points: readonly { t: Seconds; priceWad: Wad }[] };
 export type HistoryOptions = { signal?: AbortSignal; onProgress?: (partial: History) => void };
 
 export interface MarketDataPort extends Capable<'liveNav' | 'history' | 'shelf'> {
@@ -26,4 +27,5 @@ export interface MarketDataPort extends Capable<'liveNav' | 'history' | 'shelf'>
   readNav(basket: Address): Promise<NavSnapshot>;
   watchNav(basket: Address): Watch<NavSnapshot>;
   history(basket: Address, range: HistoryRange, options?: HistoryOptions): Promise<History>;
+  legHistory(basket: Address, range: HistoryRange, options?: Pick<HistoryOptions, 'signal'>): Promise<readonly LegSeries[]>;
 }

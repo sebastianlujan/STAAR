@@ -39,6 +39,14 @@ export function marketDataContract(name: string, make: () => MarketDataPort, bas
       const { points } = await make().history(basket, '1D');
       expect(points.map((p) => p.t)).toEqual([...points.map((p) => p.t)].sort((a, b) => a - b));
     });
+
+    it('returns each leg oldest first, one series per leg', async () => {
+      const legs = await make().legHistory(basket, '1D');
+      for (const leg of legs) {
+        expect(leg.symbol).not.toBe('');
+        expect(leg.points.map((p) => p.t)).toEqual([...leg.points.map((p) => p.t)].sort((a, b) => a - b));
+      }
+    });
   });
 }
 

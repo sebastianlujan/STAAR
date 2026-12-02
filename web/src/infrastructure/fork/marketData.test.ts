@@ -64,6 +64,18 @@ describe('fork market data', () => {
     expect(roundReads()).toBe(walked);
   });
 
+  it('serves per-leg history from the rounds the NAV history already walked', async () => {
+    const { marketData, requests } = build();
+    const nav = await marketData.history(BASKET, '1D');
+    const roundReads = () => requests.filter((r) => JSON.stringify(r.params).includes(ROUND_SELECTOR)).length;
+    const walked = roundReads();
+    const legs = await marketData.legHistory(BASKET, '1D');
+    expect(legs.length).toBeGreaterThan(0);
+    expect(legs.every((l) => l.points.length > 0)).toBe(true);
+    expect(roundReads()).toBe(walked);
+    expect(nav.points.length).toBeGreaterThan(0);
+  });
+
   it('cancels a history walk', async () => {
     const controller = new AbortController();
     controller.abort();

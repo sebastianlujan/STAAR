@@ -32,6 +32,11 @@ export function navSeries(legs: readonly LegHistory[], from: Seconds, now: Secon
   return points;
 }
 
+export const rebased = (prices: readonly Wad[]): number[] => {
+  const base = Number(prices[0] ?? 0n);
+  return prices.map((p) => (base === 0 ? 0 : (Number(p) / base) * 100));
+};
+
 export const indexOf = (nav: Wad, base: Wad): Wad | null => (base === 0n ? null : (nav * 100n * WAD) / base);
 
 export const changeOf = (nav: Wad, base: Wad): Wad | null => (base === 0n ? null : ((nav - base) * WAD) / base);
