@@ -2,8 +2,10 @@ import type { GradeView } from '../../../domain/grade';
 import { Badge } from '../atoms/Badge';
 import { Constellation, type ConstellationLeg } from '../atoms/Constellation';
 import { GradeRing } from '../atoms/GradeRing';
+import { DataSourceBadge } from '../atoms/DataSourceBadge';
 import { Label } from '../atoms/Label';
 import { Odometer } from '../atoms/Odometer';
+import { StatusPill, type StatusState } from '../atoms/StatusPill';
 import { Sparkline } from '../atoms/Sparkline';
 import { TickerOrb } from '../atoms/TickerOrb';
 import styles from './HeroCard.module.css';
@@ -16,11 +18,13 @@ export type HeroCardProps = {
   nav: string;
   change: { text: string; direction: 'up' | 'down' | 'flat' };
   index: readonly number[];
+  source?: 'demo' | 'live';
+  status?: StatusState;
 };
 
-export function HeroCard({ symbol, legs, grade, fee, nav, change, index }: HeroCardProps) {
+export function HeroCard({ symbol, legs, grade, fee, nav, change, index, source = 'demo', status }: HeroCardProps) {
   return (
-    <aside className={styles.card} aria-label={`${symbol} basket, sample data`}>
+    <aside className={styles.card} aria-label={`${symbol} basket, ${source === 'live' ? 'live data' : 'sample data'}`}>
       <header className={styles.head}>
         <Constellation legs={legs} size={56} />
         <div className={styles.name}>
@@ -31,13 +35,14 @@ export function HeroCard({ symbol, legs, grade, fee, nav, change, index }: HeroC
             ))}
           </span>
         </div>
-        <Label kind="DEMO DATA" />
+        {source === 'live' ? <DataSourceBadge status="fork-live" /> : <Label kind="DEMO DATA" />}
       </header>
       <div className={styles.grade}>
         <GradeRing grade={grade} />
         <div className={styles.fee}>
           <span className={styles.caption}>Grade fee</span>
           <Badge tone="accent">{fee}</Badge>
+          {status ? <StatusPill state={status} /> : null}
         </div>
       </div>
       <div className={styles.nav}>
