@@ -60,13 +60,6 @@ interface IRiskGrader {
   /// @return _crm The credit risk measure
   function ISSUER_CRM() external view returns (uint8 _crm);
 
-  /// @notice Returns a basket's volatility and market beta
-  /// @dev Reverts with `StarrRiskOracle_UnknownAsset` when a leg is not registered
-  /// @param _basket The basket
-  /// @return _sigma The annualized basket volatility in WAD
-  /// @return _beta The value-weighted basket beta in WAD
-  function basketSigma(address _basket) external view returns (uint256 _sigma, int256 _beta);
-
   /// @notice Returns the PRIIPs summary risk indicator from the pt 52 matrix, for display only
   /// @param _mrm The market risk measure, 1 to 7
   /// @param _crm The credit risk measure, 1 to 6

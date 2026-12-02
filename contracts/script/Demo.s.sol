@@ -275,10 +275,10 @@ contract Demo is Deploy {
   function _unseated(DeploymentParams memory _p, StarrRiskOracle _oracle, StarrHook _hook, address _basket) internal {
     IStarrSeatAuction _seat = _hook.SEATS();
     (uint8 _notch,) = _oracle.riskOf(_basket);
-    uint256 _floor = _seat.minRent(_notch);
+    uint256 _floor = FixedPointMathLib.max(_seat.minRent(_notch), _seat.lvrRent(_basket));
     IERC20(_p.quote).approve(address(_seat), _floor);
     _seat.bid(_basket, _floor);
-    console.log('bid: rent floor minRent(notch) (USDG units) / notch', _floor, _notch);
+    console.log('bid: rent floor max(minRent(notch), lvrRent) (USDG units) / notch', _floor, _notch);
   }
 
   /// @dev Anvil's clock moves for the broadcast, the local one for the simulation

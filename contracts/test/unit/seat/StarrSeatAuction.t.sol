@@ -5,6 +5,7 @@ import {IHooks} from '@uniswap/v4-core/src/interfaces/IHooks.sol';
 import {IPoolManager} from '@uniswap/v4-core/src/interfaces/IPoolManager.sol';
 import {LPFeeLibrary} from '@uniswap/v4-core/src/libraries/LPFeeLibrary.sol';
 import {StateLibrary} from '@uniswap/v4-core/src/libraries/StateLibrary.sol';
+import {TickMath} from '@uniswap/v4-core/src/libraries/TickMath.sol';
 import {TestERC20} from '@uniswap/v4-core/src/test/TestERC20.sol';
 import {Currency} from '@uniswap/v4-core/src/types/Currency.sol';
 import {PoolKey} from '@uniswap/v4-core/src/types/PoolKey.sol';
@@ -428,6 +429,73 @@ contract UnitStarrSeatAuction is Test {
     _seat.accrue(_basket);
   }
 
+  function test_WhenReadingTheLVRRentWithNoAuctionOpen() external {
+    // Exact ceilings of sigma^2 * L * sqrtP / 4 * 1 day / 365 days from python3 rationals, see the LVR ADR
+    _expectLvr(0.3e18, 1e18, 1 << 96, 61_643_835_616_439);
+    // 100 USDG (6 decimals) per 18-decimal basket: P = 1e-10, sqrtPriceX96 = floor(2^96 / 1e5)
+    _expectLvr(0.8e18, 1e16, 792_281_625_142_643_375_935_439, 43_835_617);
+    // The largest liquidity and price overflow no step
+    _expectLvr(
+      5e18,
+      type(uint128).max,
+      TickMath.MAX_SQRT_PRICE,
+      107_480_578_704_040_866_666_226_367_332_846_450_562_461_067_262_312_777_941
+    );
+    _expectLvr(0, 1e18, 1 << 96, 0);
+  }
+
+  function test_WhenTheOpeningLVRRentIsBelowTheNotchFloor() external {
+    // 61.64 rounds up to 62, under the notch 0 floor of 100
+    _setLvr(0.3e18, 1e6);
+    assertEq(_seat.lvrRent(_basket), 62);
+    _expectBidRevert(_alice, 99, IStarrSeatAuction.StarrSeatAuction_BidTooLow.selector);
+    _bid(_alice, 100);
+  }
+
+  function test_WhenTheOpeningLVRRentIsAboveTheNotchFloor() external {
+    // 616.44 rounds up to 617, over the notch 0 floor of 100
+    _setLvr(0.3e18, 1e7);
+    _expectBidRevert(_alice, 616, IStarrSeatAuction.StarrSeatAuction_BidTooLow.selector);
+    _bid(_alice, 617);
+    assertEq(_seat.auction(_basket).amount, 617);
+  }
+
+  function test_WhenLiquidityIsAddedAfterTheOpeningBid() external {
+    _setLvr(0.3e18, 1e7);
+    _bid(_alice, 617);
+    // Ten times the liquidity would make the live rent 6_165; the floor stays 5% over 617
+    _setLiquidity(_basket, 1e8);
+    assertEq(_seat.lvrRent(_basket), 617, 'snapshot');
+    _expectBidRevert(_bob, 647, IStarrSeatAuction.StarrSeatAuction_BidTooLow.selector);
+    _bid(_bob, 648);
+
+    vm.warp(block.timestamp + _AUCTION);
+    _seat.settle(_basket);
+    vm.warp(block.timestamp + _TERM);
+    assertEq(_seat.lvrRent(_basket), 6165, 'live');
+    _expectBidRevert(_alice, 6164, IStarrSeatAuction.StarrSeatAuction_BidTooLow.selector);
+    _bid(_alice, 6165);
+  }
+
+  function test_WhenSigmaOrLiquidityRises(
+    uint256 _sigma,
+    uint256 _sigmaRise,
+    uint128 _liquidity,
+    uint128 _liquidityRise,
+    uint160 _sqrtPriceX96
+  ) external {
+    _sigma = bound(_sigma, 0, 10e18);
+    _sigmaRise = bound(_sigmaRise, 0, 10e18 - _sigma);
+    _liquidityRise = uint128(bound(_liquidityRise, 0, type(uint128).max - _liquidity));
+    _initPool(_basket, uint160(bound(_sqrtPriceX96, TickMath.MIN_SQRT_PRICE, TickMath.MAX_SQRT_PRICE)));
+    _setLvr(_sigma, _liquidity);
+    uint256 _rent = _seat.lvrRent(_basket);
+    _setLvr(_sigma + _sigmaRise, _liquidity);
+    assertGe(_seat.lvrRent(_basket), _rent, 'sigma');
+    _setLvr(_sigma, _liquidity + _liquidityRise);
+    assertGe(_seat.lvrRent(_basket), _rent, 'liquidity');
+  }
+
   function _deploy(IStarrSeatAuction.Config memory _c) internal returns (StarrSeatAuction) {
     return new StarrSeatAuction(IPoolManager(_poolManager), _reader, _hook, Currency.wrap(address(_usdg)), 60, _c);
   }
@@ -443,6 +511,7 @@ contract UnitStarrSeatAuction is Test {
     vm.mockCall(
       _poolManager, abi.encodeWithSignature('extsload(bytes32)', _slot), abi.encode(bytes32(uint256(_sqrtPriceX96)))
     );
+    _setLiquidity(_b, 0);
   }
 
   function _fund(address _who) internal {
@@ -464,7 +533,7 @@ contract UnitStarrSeatAuction is Test {
 
   /// @dev Answers the seat's liquidity read of the basket's pool and accepts its unlock, without the donate callback
   function _mockLiquidity() internal {
-    vm.mockCall(_poolManager, abi.encodeWithSignature('extsload(bytes32)', _liquiditySlot()), abi.encode(uint256(1e18)));
+    _setLiquidity(_basket, 1e18);
     vm.mockCall(_poolManager, abi.encodeWithSelector(IPoolManager.unlock.selector), abi.encode(bytes('')));
   }
 
@@ -478,6 +547,25 @@ contract UnitStarrSeatAuction is Test {
     vm.mockCall(_poolManager, abi.encodeWithSelector(IPoolManager.donate.selector), abi.encode(int256(0)));
     vm.mockCall(_poolManager, abi.encodeWithSelector(IPoolManager.sync.selector), '');
     vm.mockCall(_poolManager, abi.encodeWithSelector(IPoolManager.settle.selector), abi.encode(_paid));
+  }
+
+  /// @dev Answers the seat's in-range liquidity read of a basket's pool, as the PoolManager would
+  function _setLiquidity(address _b, uint128 _liquidity) internal {
+    bytes32 _slot = bytes32(uint256(StateLibrary._getPoolStateSlot(_key(_b).toId())) + StateLibrary.LIQUIDITY_OFFSET);
+    vm.mockCall(_poolManager, abi.encodeWithSignature('extsload(bytes32)', _slot), abi.encode(uint256(_liquidity)));
+  }
+
+  /// @dev Sets the basket's sigma and its pool's in-range liquidity, the LVR rent's inputs besides the price
+  function _setLvr(uint256 _sigma, uint128 _liquidity) internal {
+    _reader.setSigma(_basket, _sigma);
+    _setLiquidity(_basket, _liquidity);
+  }
+
+  /// @dev Expects the live LVR rent of the basket's pool at a sigma, liquidity and price
+  function _expectLvr(uint256 _sigma, uint128 _liquidity, uint160 _sqrtPriceX96, uint256 _rent) internal {
+    _initPool(_basket, _sqrtPriceX96);
+    _setLvr(_sigma, _liquidity);
+    assertEq(_seat.lvrRent(_basket), _rent);
   }
 
   /// @dev Drips as the keeper, expecting `_tip` of the `_due` rent paid to it and the rest donated
