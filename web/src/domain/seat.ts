@@ -65,3 +65,8 @@ export const breakEvenVolume = (rentPerDay: bigint, pips: Pips): bigint => (rent
 
 export const curatorPnl = (rentPerDay: bigint, dailyVolume: bigint, pips: Pips): bigint =>
   feeOn(dailyVolume, pips) - rentPerDay;
+
+export function rentVested(rent: bigint, termEnd: Seconds, now: Seconds): bigint {
+  const elapsed = Math.max(0, Math.min(now - (termEnd - TERM_SECONDS), TERM_SECONDS));
+  return (rent * BigInt(elapsed)) / BigInt(TERM_SECONDS);
+}

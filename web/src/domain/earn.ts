@@ -19,3 +19,13 @@ export function blendedApr(unseated: number | null, seated: number | null, seate
 
 // shortcut: full-range virtual reserves, so it overstates concentrated pools, upgrade with tick-level liquidity
 export const inRangeValueEstimate = (liquidity: bigint, sqrtPriceX96: bigint): bigint => (2n * liquidity * sqrtPriceX96) >> 96n;
+
+// assumption, not a measurement: no volume feed exists yet, so swap-fee income is shown for this turnover
+export const ASSUMED_TURNOVER_PER_DAY = 0.5;
+
+export type AprBreakdown = { swap: number | null; rent: number | null };
+
+export function aprBreakdown(seated: boolean, pips: number, rentPerDay: bigint, tvl: bigint): AprBreakdown {
+  if (seated) return { swap: 0, rent: rentApr(rentPerDay, tvl) };
+  return { swap: swapFeeApr(BigInt(Math.round(Number(tvl) * ASSUMED_TURNOVER_PER_DAY)), pips, tvl), rent: 0 };
+}

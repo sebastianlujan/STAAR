@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { blendedApr, inRangeValueEstimate, rentApr, swapFeeApr } from './earn';
+import { aprBreakdown, blendedApr, inRangeValueEstimate, rentApr, swapFeeApr } from './earn';
 
 const usdg = (n: number): bigint => BigInt(n) * 10n ** 6n;
 
@@ -32,5 +32,19 @@ describe('earn', () => {
     const q96 = 1n << 96n;
     expect(inRangeValueEstimate(1_000n, q96)).toBe(2_000n);
     expect(inRangeValueEstimate(0n, q96)).toBe(0n);
+  });
+});
+
+describe('aprBreakdown', () => {
+  it('pays swap fees only while unseated', () => {
+    expect(aprBreakdown(false, 1500, 0n, 1_000_000n)).toEqual({ swap: 0.2737, rent: 0 });
+  });
+
+  it('pays rent only while seated', () => {
+    expect(aprBreakdown(true, 1500, 10n, 1_000n)).toEqual({ swap: 0, rent: 3.65 });
+  });
+
+  it('is unknown for an empty pool', () => {
+    expect(aprBreakdown(true, 1500, 10n, 0n).rent).toBeNull();
   });
 });

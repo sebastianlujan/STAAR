@@ -13,6 +13,7 @@ import {
   minNextBid,
   calibratedRentFloors,
   rentDue,
+  rentVested,
 } from './seat';
 
 const ZERO: Address = '0x0000000000000000000000000000000000000000';
@@ -114,5 +115,14 @@ describe('curator economics', () => {
     expect(curatorPnl(usdg(10), usdg(100_000), 100)).toBe(0n);
     expect(curatorPnl(usdg(10), usdg(200_000), 100)).toBe(usdg(10));
     expect(curatorPnl(usdg(10), 0n, 100)).toBe(-usdg(10));
+  });
+});
+
+describe('rentVested', () => {
+  const end = 1_000_000;
+  it('streams linearly across the term and clamps at both ends', () => {
+    expect(rentVested(86_400n, end, end - TERM_SECONDS / 2)).toBe(43_200n);
+    expect(rentVested(86_400n, end, end + 10)).toBe(86_400n);
+    expect(rentVested(86_400n, end, end - TERM_SECONDS - 10)).toBe(0n);
   });
 });
