@@ -11,6 +11,7 @@ export type SeatSnapshot = {
   term: { manager: Address; end: Seconds } | null;
   rent: { amount: bigint; donated: bigint; carry: bigint; lastDrip: Seconds } | null;
   minRent: readonly bigint[];
+  lvrRent: bigint | null;
   durations: { auction: Seconds; term: Seconds };
 };
 export type SeatAccount = { refund: bigint; claims: readonly [bigint, bigint]; operatorSet: boolean };

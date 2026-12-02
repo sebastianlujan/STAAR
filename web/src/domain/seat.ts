@@ -70,3 +70,10 @@ export function rentVested(rent: bigint, termEnd: Seconds, now: Seconds): bigint
   const elapsed = Math.max(0, Math.min(now - (termEnd - TERM_SECONDS), TERM_SECONDS));
   return (rent * BigInt(elapsed)) / BigInt(TERM_SECONDS);
 }
+
+export type Floor = { amount: bigint; source: 'grade' | 'lvr' | 'pending' };
+
+export function floorOf(minRent: bigint, lvrRent: bigint | null): Floor {
+  if (lvrRent === null) return { amount: minRent, source: 'pending' };
+  return lvrRent > minRent ? { amount: lvrRent, source: 'lvr' } : { amount: minRent, source: 'grade' };
+}

@@ -5,6 +5,8 @@ import type { Seconds } from '../../domain/types';
 import { BASKET, DEMO_MANAGER } from './basket';
 import type { DemoEngine } from './engine';
 
+const DEMO_LVR_RENT = 45_000_000n;
+
 export type DemoSeat = { port: SeatPort; handle(event: ScenarioEvent): void };
 
 export function createDemoSeat(engine: DemoEngine): DemoSeat {
@@ -22,6 +24,7 @@ export function createDemoSeat(engine: DemoEngine): DemoSeat {
       term,
       rent: seated ? { amount: calibratedRentFloors[scenario.stored.notch ?? 11] ?? 0n, donated: 0n, carry: 0n, lastDrip: now } : null,
       minRent: calibratedRentFloors,
+      lvrRent: DEMO_LVR_RENT,
       durations: { auction: AUCTION_SECONDS, term: TERM_SECONDS },
     };
   };

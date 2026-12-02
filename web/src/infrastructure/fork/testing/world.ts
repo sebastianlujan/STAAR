@@ -46,6 +46,8 @@ export function worldAnswer({ unregistered, notch = 7, approved = false }: World
         return 25n;
       case 'minRent':
         return (BigInt(args[0] as number) + 1n) * 10_000_000n;
+      case 'lvrRent':
+        return 55_000_000n;
       case 'AUCTION_DURATION':
         return 900;
       case 'TERM_DURATION':

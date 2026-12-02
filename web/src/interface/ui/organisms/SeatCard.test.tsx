@@ -10,6 +10,7 @@ const props: SeatCardProps = {
   feeRights: 'While seated the LP fee is 0.',
   auction: { status: 'Term running', timeLeft: null, highBid: '42.00 USDG', rule: 'Each bid must beat the high bid by 5%.' },
   floor: '10.00 USDG per day',
+  floorNote: 'Floor set by the grade',
   claims: [{ label: 'Claim 1.5 USDG', onClick: () => undefined }],
   refund: null,
   settle: null,

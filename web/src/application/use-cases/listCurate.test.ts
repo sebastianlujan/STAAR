@@ -14,7 +14,13 @@ describe('listCurate', () => {
     const minRent = Array.from({ length: 12 }, (_, i) => BigInt(i) * 10n);
     const [row] = await listCurate(portsWith({ ...sampleSeat, minRent }));
     expect(row?.epoch).toEqual({ kind: 'idle' });
-    expect(row?.floor).toBe(70n);
+    expect(row?.floor).toEqual({ amount: 70n, source: 'pending' });
+  });
+
+  it('floors at the pool LVR rent when it exceeds the grade floor', async () => {
+    const minRent = Array.from({ length: 12 }, () => 10n);
+    const [row] = await listCurate(portsWith({ ...sampleSeat, minRent, lvrRent: 25n }));
+    expect(row?.floor).toEqual({ amount: 25n, source: 'lvr' });
   });
 
   it('reports the running term and the open auction', async () => {

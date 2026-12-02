@@ -10,6 +10,7 @@ import {
   breakEvenVolume,
   curatorPnl,
   epochOf,
+  floorOf,
   minNextBid,
   calibratedRentFloors,
   rentDue,
@@ -124,5 +125,21 @@ describe('rentVested', () => {
     expect(rentVested(86_400n, end, end - TERM_SECONDS / 2)).toBe(43_200n);
     expect(rentVested(86_400n, end, end + 10)).toBe(86_400n);
     expect(rentVested(86_400n, end, end - TERM_SECONDS - 10)).toBe(0n);
+  });
+});
+
+describe('floorOf', () => {
+  it('takes the larger of the grade floor and the LVR rent', () => {
+    expect(floorOf(10n, 25n)).toEqual({ amount: 25n, source: 'lvr' });
+    expect(floorOf(30n, 25n)).toEqual({ amount: 30n, source: 'grade' });
+  });
+
+  it('falls back to the grade floor while the LVR view is missing', () => {
+    expect(floorOf(10n, null)).toEqual({ amount: 10n, source: 'pending' });
+  });
+
+  it('adds the 5% increment after the first bid on top of the floor', () => {
+    expect(minNextBid(floorOf(10n, 25n).amount, 100n)).toBe(105n);
+    expect(minNextBid(floorOf(10n, 25n).amount, 0n)).toBe(25n);
   });
 });
