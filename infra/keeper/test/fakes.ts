@@ -1,5 +1,7 @@
 import type { FeedMirror, FeedSource } from '../src/application/ports/feeds.ts';
+import type { RiskOracle } from '../src/application/ports/protocol.ts';
 import type { Clock, LogFields, Logger } from '../src/application/ports/runtime.ts';
+import { gridTime, nextWeekday } from '../src/domain/calendar.ts';
 import type { Address } from '../src/domain/duties.ts';
 import { FIRST_ROUND, firstRoundOfPhase, type Round } from '../src/domain/round.ts';
 
@@ -60,4 +62,29 @@ export const memoryLogger = (): Logger & { lines: Line[] } => {
     info: (message, fields = {}) => lines.push({ level: 'info', message, fields }),
     warn: (message, fields = {}) => lines.push({ level: 'warn', message, fields }),
   };
+};
+
+export type FakeOracle = RiskOracle & { samples: bigint[][]; lastDay: bigint };
+
+// advances = false behaves like a dry run: nothing onchain moves
+export const fakeOracle = (opts: {
+  readonly feeds: readonly Address[];
+  readonly lastRounds: readonly bigint[];
+  readonly next: bigint | null;
+  readonly now: bigint;
+  readonly advances?: boolean;
+}): FakeOracle => {
+  let next = opts.next;
+  const oracle: FakeOracle = {
+    samples: [],
+    lastDay: 0n,
+    nextDay: async () => (next !== null && gridTime(next) <= opts.now ? next : null),
+    hintFeeds: async () => [...opts.feeds],
+    lastRounds: async () => [...opts.lastRounds],
+    sample: async (hints) => {
+      oracle.samples.push([...hints]);
+      if (opts.advances !== false && next !== null) next = nextWeekday(next);
+    },
+  };
+  return oracle;
 };
