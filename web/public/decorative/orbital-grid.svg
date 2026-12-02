@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900" fill="none" role="img" aria-label="STARR orbital grid" focusable="false">
+  <title>STARR orbital grid</title>
+  <desc>Decorative orbital geometry on a transparent canvas. This is a visual motif, not an astronomical chart or protocol data.</desc>
+  <defs>
+    <pattern id="starr-orbital-grid-pattern" width="100" height="100" patternUnits="userSpaceOnUse">
+      <path d="M100 0H0V100" stroke="#A9D9E5" stroke-opacity="0.10" stroke-width="0.75"/>
+      <path d="M50 0V100M0 50H100" stroke="#A9D9E5" stroke-opacity="0.035" stroke-width="0.5"/>
+    </pattern>
+    <radialGradient id="starr-orbital-grid-fade">
+      <stop offset="0" stop-color="white"/>
+      <stop offset="0.64" stop-color="white" stop-opacity="0.8"/>
+      <stop offset="1" stop-color="white" stop-opacity="0"/>
+    </radialGradient>
+    <mask id="starr-orbital-grid-mask"><rect width="1600" height="900" fill="url(#starr-orbital-grid-fade)"/></mask>
+  </defs>
+  <g mask="url(#starr-orbital-grid-mask)">
+    <rect width="1600" height="900" fill="url(#starr-orbital-grid-pattern)"/>
+    <path d="M110 450H1490M800 110V790" stroke="#A9D9E5" stroke-opacity="0.15" stroke-width="0.8"/>
+    <g transform="rotate(-20 800 450)" stroke="#A9D9E5">
+      <ellipse cx="800" cy="450" rx="690" ry="235" stroke-opacity="0.38" stroke-width="1"/>
+      <ellipse cx="800" cy="450" rx="545" ry="186" stroke-opacity="0.20" stroke-width="0.8"/>
+      <ellipse cx="800" cy="450" rx="400" ry="136" stroke-opacity="0.14" stroke-width="0.8"/>
+      <path d="M110 450H1490" stroke-opacity="0.12" stroke-width="0.6" stroke-dasharray="3 11"/>
+      <circle cx="1243.5" cy="630" r="4" fill="#e2a575" stroke="none"/>
+      <circle cx="1243.5" cy="630" r="13" stroke="#e2a575" stroke-opacity="0.24" stroke-width="0.8"/>
+      <circle cx="455" cy="246.5" r="3" fill="#A9D9E5" stroke="none"/>
+      <circle cx="928" cy="269.2" r="2.5" fill="#A9D9E5" stroke="none"/>
+    </g>
+    <circle cx="800" cy="450" r="5" fill="#A9D9E5" fill-opacity="0.55"/>
+    <circle cx="800" cy="450" r="24" stroke="#A9D9E5" stroke-opacity="0.12" stroke-width="0.8"/>
+  </g>
+</svg>

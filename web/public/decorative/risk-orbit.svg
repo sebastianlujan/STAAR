@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="320" viewBox="0 0 320 320" fill="none" role="img" aria-label="STARR neutral risk orbit" focusable="false">
+  <title>STARR neutral risk orbit</title>
+  <desc>A neutral twelve-segment ornamental orbit derived from the app visual language. No segment is selected and no grade, value or live risk data is encoded.</desc>
+  <circle cx="160" cy="160" r="88" stroke="#A9D9E5" stroke-opacity="0.10" stroke-width="1"/>
+  <circle cx="160" cy="160" r="130" stroke="#A9D9E5" stroke-opacity="0.08" stroke-width="0.8"/>
+  <ellipse cx="160" cy="160" rx="145" ry="46" transform="rotate(-24 160 160)" stroke="#A9D9E5" stroke-opacity="0.24" stroke-width="1"/>
+  <g stroke="#A9D9E5" stroke-opacity="0.46" stroke-width="2" stroke-linecap="round">
+    <path d="M74.203 231.992A112 112 0 0 1 55.230 199.589"/>
+    <path d="M51.617 188.232A112 112 0 0 1 48.377 150.823"/>
+    <path d="M49.984 139.013A112 112 0 0 1 63.103 103.831"/>
+    <path d="M69.620 93.852A112 112 0 0 1 96.563 67.698"/>
+    <path d="M106.730 61.479A112 112 0 0 1 142.286 49.410"/>
+    <path d="M154.138 48.153A112 112 0 0 1 191.435 52.502"/>
+    <path d="M202.680 56.451A112 112 0 0 1 234.506 76.377"/>
+    <path d="M242.970 84.767A112 112 0 0 1 263.173 116.418"/>
+    <path d="M267.220 127.628A112 112 0 0 1 271.893 164.885"/>
+    <path d="M270.741 176.748A112 112 0 0 1 258.982 212.408"/>
+    <path d="M252.852 222.630A112 112 0 0 1 226.934 249.799"/>
+    <path d="M217.013 256.403A112 112 0 0 1 181.946 269.829"/>
+  </g>
+  <circle cx="292.46" cy="101.02" r="3" fill="#e2a575"/>
+  <path d="M151 160H169M160 151V169" stroke="#A9D9E5" stroke-opacity="0.22" stroke-width="0.8"/>
+
+</svg>

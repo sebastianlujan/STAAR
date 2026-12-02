@@ -1,11 +1,23 @@
 import type { Metadata } from 'next';
-import { Noto_Serif_Display, Open_Sans } from 'next/font/google';
+import localFont from 'next/font/local';
 import type { ReactNode } from 'react';
 import '@/interface/styles/tokens.css';
 import '@/interface/styles/globals.css';
 
-const serif = Noto_Serif_Display({ subsets: ['latin'], display: 'swap', variable: '--font-serif' });
-const sans = Open_Sans({ subsets: ['latin'], display: 'swap', variable: '--font-sans' });
+const serif = localFont({
+  src: '../interface/fonts/NotoSerifDisplay-Regular.woff',
+  weight: '400',
+  display: 'swap',
+  variable: '--font-serif',
+});
+const sans = localFont({
+  src: [
+    { path: '../interface/fonts/OpenSans-Regular.woff', weight: '400' },
+    { path: '../interface/fonts/OpenSans-Semibold.woff', weight: '600' },
+  ],
+  display: 'swap',
+  variable: '--font-sans',
+});
 
 export const metadata: Metadata = {
   title: 'STARR',
