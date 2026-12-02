@@ -3,7 +3,8 @@ pragma solidity 0.8.39;
 
 import {IRiskReader} from 'interfaces/IRiskReader.sol';
 
-/// @notice Settable risk reader for hook tests; unset baskets read (11, true) like a never-poked basket
+/// @notice Settable risk reader for hook tests; unset baskets read (11, true) like a never-poked basket. Holds each
+///         leg's feed like the oracle, for the factory and the hook's NAV
 contract MockRiskReader is IRiskReader {
   struct Risk {
     uint8 notch;
@@ -12,6 +13,11 @@ contract MockRiskReader is IRiskReader {
   }
 
   mapping(address _basket => Risk _risk) internal _risks;
+  mapping(address _token => address _feed) public feedOf;
+
+  function setFeed(address _token, address _feed) external {
+    feedOf[_token] = _feed;
+  }
 
   function setRisk(address _basket, uint8 _notch, bool _frozen) external {
     _risks[_basket] = Risk(_notch, _frozen, true);

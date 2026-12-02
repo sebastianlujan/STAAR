@@ -2,8 +2,6 @@
 pragma solidity 0.8.39;
 
 import {IHooks} from '@uniswap/v4-core/src/interfaces/IHooks.sol';
-import {IERC20Minimal} from '@uniswap/v4-core/src/interfaces/external/IERC20Minimal.sol';
-import {Hooks} from '@uniswap/v4-core/src/libraries/Hooks.sol';
 import {LPFeeLibrary} from '@uniswap/v4-core/src/libraries/LPFeeLibrary.sol';
 import {TickMath} from '@uniswap/v4-core/src/libraries/TickMath.sol';
 import {PoolSwapTest} from '@uniswap/v4-core/src/test/PoolSwapTest.sol';
@@ -16,25 +14,22 @@ import {StarrRiskOracle} from 'contracts/StarrRiskOracle.sol';
 import {IStarrRiskOracle} from 'interfaces/IStarrRiskOracle.sol';
 import {IStarrSeatAuction} from 'interfaces/IStarrSeatAuction.sol';
 import {MockERC20} from 'solmate/src/test/utils/mocks/MockERC20.sol';
-import {PoolManagerHarness} from 'test/utils/PoolManagerHarness.sol';
+import {StarrHarness} from 'test/utils/StarrHarness.sol';
 import {MockAggregator} from 'test/utils/mocks/MockAggregator.sol';
 import {MockStockToken} from 'test/utils/mocks/MockStockToken.sol';
 
 /// @notice Gas snapshots, in `snapshots/`. Only `--isolate` runs give each call its own transaction, so check or
 ///         update them with `pnpm test:gas`; plain runs do not write them
-contract UnitGasSnapshot is PoolManagerHarness {
+contract UnitGasSnapshot is StarrHarness {
   // 20_500 is a Monday
   uint40 internal constant _MON = 20_500;
   uint256 internal constant _RENT = 100;
-  uint40 internal constant _AUCTION = 15 minutes;
-  // The highest address, so every basket sorts below the quote
-  address internal constant _QUOTE = address(type(uint160).max);
 
   // the market and three legs: a 4-feed day
   MockAggregator[4] internal _feeds;
   StarrRiskOracle internal _oracle;
   address internal _basket;
-  Currency internal _quote = Currency.wrap(_QUOTE);
+  Currency internal _quote;
   StarrHook internal _hook;
   PoolKey internal _poolKey;
 
@@ -51,36 +46,15 @@ contract UnitGasSnapshot is PoolManagerHarness {
       _units[_i] = 0.0033e18;
       _oracle.setAsset(_tokens[_i], address(_feeds[_i + 1]), false);
     }
-    deployCodeTo('MockERC20.sol:MockERC20', abi.encode('Quote', 'QUOTE', uint8(18)), _QUOTE);
-    MockERC20(_QUOTE).mint(address(this), type(uint128).max);
-    _basket = new StarrBasketFactory(_oracle, _QUOTE).createBasket('Basket', 'BSKT', _tokens, _units, 0, address(0));
-    deal(_basket, address(this), type(uint128).max);
-    IERC20Minimal(_basket).approve(address(swapRouter), type(uint256).max);
-    IERC20Minimal(_basket).approve(address(modifyLiquidityRouter), type(uint256).max);
-    MockERC20(_QUOTE).approve(address(modifyLiquidityRouter), type(uint256).max);
+    _quote = _deployQuote();
+    StarrBasketFactory _factory = new StarrBasketFactory(_oracle, _QUOTE);
+    _basket = _createBasket(_factory, _tokens, _units);
     _sampleDay(_MON);
     _sampleDay(_MON + 1);
     _oracle.poke(_basket);
 
-    uint24[12] memory _fees;
-    IStarrSeatAuction.Config memory _config;
-    _config.auctionDuration = _AUCTION;
-    _config.termDuration = 1 days;
-    for (uint24 _n; _n < 12; ++_n) {
-      _fees[_n] = 500 + 500 * _n;
-      _config.minRent[_n] = _RENT;
-    }
-    address _where = address(
-      uint160(0x4444 << 144) | Hooks.BEFORE_INITIALIZE_FLAG | Hooks.BEFORE_SWAP_FLAG | Hooks.AFTER_SWAP_FLAG
-        | Hooks.AFTER_SWAP_RETURNS_DELTA_FLAG
-    );
-    deployCodeTo(
-      'StarrHook.sol:StarrHook',
-      abi.encode(address(manager), _oracle, _basket, _basket, _quote, 60, _fees, _config),
-      _where
-    );
-    _hook = StarrHook(_where);
-    _poolKey = PoolKey(Currency.wrap(_basket), _quote, LPFeeLibrary.DYNAMIC_FEE_FLAG, 60, IHooks(_where));
+    _hook = _deployHook(_basket, _oracle, _RENT);
+    _poolKey = PoolKey(Currency.wrap(_basket), _quote, LPFeeLibrary.DYNAMIC_FEE_FLAG, _SPACING, IHooks(_HOOK));
     manager.initialize(_poolKey, TickMath.getSqrtPriceAtTick(0));
     modifyLiquidityRouter.modifyLiquidity(_poolKey, ModifyLiquidityParams(-60, 60, 1e18, 0), '');
     MockERC20(_QUOTE).approve(address(_hook.SEAT()), type(uint256).max);

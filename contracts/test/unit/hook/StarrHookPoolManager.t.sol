@@ -16,36 +16,40 @@ import {BalanceDelta, toBalanceDelta} from '@uniswap/v4-core/src/types/BalanceDe
 import {Currency} from '@uniswap/v4-core/src/types/Currency.sol';
 import {PoolKey} from '@uniswap/v4-core/src/types/PoolKey.sol';
 import {ModifyLiquidityParams, SwapParams} from '@uniswap/v4-core/src/types/PoolOperation.sol';
+import {StarrBasketFactory} from 'contracts/StarrBasketFactory.sol';
 import {StarrHook} from 'contracts/StarrHook.sol';
 import {IRiskReader} from 'interfaces/IRiskReader.sol';
+import {IRiskSampler} from 'interfaces/IRiskSampler.sol';
 import {IStarrHook} from 'interfaces/IStarrHook.sol';
 import {IStarrRiskOracle} from 'interfaces/IStarrRiskOracle.sol';
 import {IStarrSeatAuction} from 'interfaces/IStarrSeatAuction.sol';
 import {FixedPointMathLib} from 'solady/utils/FixedPointMathLib.sol';
 import {HysteresisOracle} from 'test/unit/oracle/Hysteresis.t.sol';
-import {PoolManagerHarness} from 'test/utils/PoolManagerHarness.sol';
+import {StarrHarness} from 'test/utils/StarrHarness.sol';
 import {MockAggregator} from 'test/utils/mocks/MockAggregator.sol';
 import {MockRiskReader} from 'test/utils/mocks/MockRiskReader.sol';
 
-contract UnitStarrHookPoolManager is PoolManagerHarness {
-  int24 internal constant _SPACING = 60;
+contract UnitStarrHookPoolManager is StarrHarness {
   uint8 internal constant _NOTCH = 5;
   uint256 internal constant _AMOUNT_IN = 1e14;
-  uint40 internal constant _AUCTION = 15 minutes;
   uint256 internal constant _RENT = 100;
 
   address internal _basket;
   address internal _manager = makeAddr('manager');
   MockRiskReader internal _reader = new MockRiskReader();
+  StarrBasketFactory internal _factory;
   StarrHook internal _hook;
   IStarrSeatAuction internal _seat;
   PoolKey internal _poolKey;
 
   function setUp() public {
     deployHarness();
-    // The seat finds a basket's pool by the basket, so the basket is the pool's currency0
-    _basket = Currency.unwrap(currency0);
-    _deployHook(_reader);
+    // The basket's pool is (basket, quote), so the tests trade currency0 for currency1 as before
+    currency1 = _deployQuote();
+    _factory = new StarrBasketFactory(IRiskSampler(address(_reader)), _QUOTE);
+    _basket = _createBasket(_factory, _reader);
+    currency0 = Currency.wrap(_basket);
+    _bindHook(_reader);
   }
 
   function test_Initialize_WhenTheFeeIsDynamic() external {
@@ -64,7 +68,7 @@ contract UnitStarrHookPoolManager is PoolManagerHarness {
     manager.initialize(_poolKey, TickMath.getSqrtPriceAtTick(0));
 
     _poolKey.tickSpacing = _SPACING;
-    _poolKey.currency1 = Currency.wrap(address(uint160(Currency.unwrap(currency1)) + 1));
+    _poolKey.currency1 = Currency.wrap(address(uint160(Currency.unwrap(currency1)) - 1));
     _expectWrapped(IHooks.beforeInitialize.selector, IStarrHook.StarrHook_InvalidPoolKey.selector);
     manager.initialize(_poolKey, TickMath.getSqrtPriceAtTick(0));
   }
@@ -97,7 +101,7 @@ contract UnitStarrHookPoolManager is PoolManagerHarness {
     HysteresisOracle _oracle = new HysteresisOracle(
       address(this), address(new MockAggregator(8)), IStarrRiskOracle.Params(0.97e18, 5 days, 0, 4e18, 1e18)
     );
-    _deployHook(_oracle);
+    _bindHook(_oracle);
     _initWithLiquidity();
     // 20_502 is a Wednesday; `store` is the write `poke` makes
     vm.warp(20_502 days);
@@ -176,28 +180,11 @@ contract UnitStarrHookPoolManager is PoolManagerHarness {
     assertEq(manager.balanceOf(_manager, currency1.toId()), 0);
   }
 
-  /// @dev Deploys the hook at its flag address, bound to `_riskReader`, and rebuilds the pool key
-  function _deployHook(IRiskReader _riskReader) internal {
-    address _where = address(
-      uint160(0x4444 << 144) | Hooks.BEFORE_INITIALIZE_FLAG | Hooks.BEFORE_SWAP_FLAG | Hooks.AFTER_SWAP_FLAG
-        | Hooks.AFTER_SWAP_RETURNS_DELTA_FLAG
-    );
-    uint24[12] memory _fees;
-    IStarrSeatAuction.Config memory _config;
-    _config.auctionDuration = _AUCTION;
-    _config.termDuration = 1 days;
-    for (uint24 _n; _n < 12; ++_n) {
-      _fees[_n] = 500 + 500 * _n;
-      _config.minRent[_n] = _RENT;
-    }
-    deployCodeTo(
-      'StarrHook.sol:StarrHook',
-      abi.encode(address(manager), _riskReader, _basket, currency0, currency1, _SPACING, _fees, _config),
-      _where
-    );
-    _hook = StarrHook(_where);
+  /// @dev Deploys the hook over `_riskReader` and rebuilds the basket's pool key
+  function _bindHook(IRiskReader _riskReader) internal {
+    _hook = _deployHook(_basket, _riskReader, _RENT);
     _seat = _hook.SEAT();
-    _poolKey = PoolKey(currency0, currency1, LPFeeLibrary.DYNAMIC_FEE_FLAG, _SPACING, IHooks(_where));
+    _poolKey = PoolKey(currency0, currency1, LPFeeLibrary.DYNAMIC_FEE_FLAG, _SPACING, IHooks(_HOOK));
   }
 
   /// @dev Swaps and checks the fees against the pool's own delta and LP fee, read from the Swap event: seated, LP fee 0
