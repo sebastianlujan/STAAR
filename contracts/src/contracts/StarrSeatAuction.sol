@@ -8,6 +8,7 @@ import {StateLibrary} from '@uniswap/v4-core/src/libraries/StateLibrary.sol';
 import {Currency} from '@uniswap/v4-core/src/types/Currency.sol';
 import {PoolKey} from '@uniswap/v4-core/src/types/PoolKey.sol';
 import {SafeCallback} from '@uniswap/v4-periphery/src/base/SafeCallback.sol';
+import {IRiskGrader} from 'interfaces/IRiskGrader.sol';
 import {IRiskReader} from 'interfaces/IRiskReader.sol';
 import {IStarrSeatAuction} from 'interfaces/IStarrSeatAuction.sol';
 import {FixedPointMathLib} from 'solady/utils/FixedPointMathLib.sol';
@@ -19,20 +20,20 @@ import {SafeTransferLib} from 'solady/utils/SafeTransferLib.sol';
 /// @dev One contract runs every basket's auction, keyed by the basket, and derives the basket's pool key.
 ///      No owner and no setters. Outbid amounts are pulled through `withdrawRefund`, and a sitting manager is
 ///      never cut off: bidding reopens only after the term ends. The winning rent stays in escrow and `drip`
-///      donates it to in-range LPs as it vests
+///      donates it to in-range LPs as it vests, less a tip for the keeper that calls it
 contract StarrSeatAuction is SafeCallback, IStarrSeatAuction {
   /// @notice One basket's auction, term and rent escrow
   /// @param auction The open auction
   /// @param term The current or last term
   /// @param rent The rent of the current or last term, in currency1 units
-  /// @param rentDonated The part of `rent` already donated
-  /// @param carry Rent of earlier terms not yet donated
-  /// @param lastDrip When a drip last donated anything
+  /// @param rentPaid The part of `rent` already paid out, donated or tipped
+  /// @param carry Rent of earlier terms not yet paid out
+  /// @param lastDrip When a drip last paid out anything
   struct Seat {
     Auction auction;
     Term term;
     uint256 rent;
-    uint256 rentDonated;
+    uint256 rentPaid;
     uint256 carry;
     uint40 lastDrip;
   }
@@ -59,6 +60,9 @@ contract StarrSeatAuction is SafeCallback, IStarrSeatAuction {
   /// @inheritdoc IStarrSeatAuction
   uint40 public immutable TERM_DURATION;
 
+  /// @inheritdoc IStarrSeatAuction
+  uint256 public immutable KEEPER_TIP;
+
   /// @notice The risk reader
   IRiskReader internal immutable _RISK_READER;
   /// @notice Every basket pool's currency1, the rent token
@@ -81,7 +85,7 @@ contract StarrSeatAuction is SafeCallback, IStarrSeatAuction {
   /// @param _hook The hook of every basket pool
   /// @param _quote Every basket pool's currency1, the rent token
   /// @param _tickSpacing Every basket pool's tick spacing
-  /// @param _config The durations and the bid floor per notch
+  /// @param _config The durations, the bid floor per notch and the keeper tip
   constructor(
     IPoolManager _poolManager,
     IRiskReader _riskReader,
@@ -102,6 +106,7 @@ contract StarrSeatAuction is SafeCallback, IStarrSeatAuction {
     HOOK = _hook;
     AUCTION_DURATION = _config.auctionDuration;
     TERM_DURATION = _config.termDuration;
+    KEEPER_TIP = _config.keeperTip;
     _RISK_READER = _riskReader;
     _QUOTE = _quote;
     _TICK_SPACING = _tickSpacing;
@@ -148,9 +153,9 @@ contract StarrSeatAuction is SafeCallback, IStarrSeatAuction {
 
     uint40 _termEnd = uint40(block.timestamp) + TERM_DURATION;
     _seat.term = Term({manager: _winning.bidder, end: _termEnd});
-    _seat.carry += _seat.rent - _seat.rentDonated;
+    _seat.carry += _seat.rent - _seat.rentPaid;
     _seat.rent = _winning.amount;
-    _seat.rentDonated = 0;
+    _seat.rentPaid = 0;
     delete _seat.auction;
     emit Settled(_basket, _winning.bidder, _winning.amount, _termEnd);
   }
@@ -167,6 +172,9 @@ contract StarrSeatAuction is SafeCallback, IStarrSeatAuction {
 
   /// @inheritdoc IStarrSeatAuction
   function drip(address _basket) external {
+    // A reverting poke must never lock the rent in escrow, since neither contract can be replaced
+    try IRiskGrader(address(_RISK_READER)).poke(_basket) {} catch {}
+
     Seat storage _seat = _seats[_basket];
     Term memory _current = _seat.term;
     uint256 _rent = _seat.rent;
@@ -176,11 +184,11 @@ contract StarrSeatAuction is SafeCallback, IStarrSeatAuction {
       _vested = _rent * _elapsed / TERM_DURATION;
     }
     uint256 _carried = _seat.carry;
-    uint256 _donated = _seat.rentDonated;
+    uint256 _paid = _seat.rentPaid;
     // At most one window of the rent and the carry, rounded up so a small rent still drains; the rest stays due
     uint256 _window = FixedPointMathLib.min(block.timestamp - _seat.lastDrip, _DRIP_WINDOW);
     uint256 _due = FixedPointMathLib.min(
-      _carried + _vested - _donated, FixedPointMathLib.mulDivUp(_rent + _carried, _window, TERM_DURATION)
+      _carried + _vested - _paid, FixedPointMathLib.mulDivUp(_rent + _carried, _window, TERM_DURATION)
     );
     // Pool.donate reverts with no liquidity in range, so the rent stays in escrow for a later drip
     if (_due == 0 || StateLibrary.getLiquidity(poolManager, _poolKey(_basket).toId()) == 0) return;
@@ -188,11 +196,16 @@ contract StarrSeatAuction is SafeCallback, IStarrSeatAuction {
     // The carry drains first
     uint256 _fromCarry = FixedPointMathLib.min(_carried, _due);
     _seat.carry = _carried - _fromCarry;
-    _seat.rentDonated = _donated + _due - _fromCarry;
+    _seat.rentPaid = _paid + _due - _fromCarry;
     _seat.lastDrip = uint40(block.timestamp);
-    emit Dripped(_basket, _due);
-
-    poolManager.unlock(abi.encode(false, _basket, _due));
+    // The tip scales with the window, so dripping more often than hourly never pays more per hour
+    uint256 _tip = FixedPointMathLib.min(KEEPER_TIP * _window / _DRIP_WINDOW, _due);
+    emit Dripped(_basket, _due - _tip);
+    if (_tip != 0) {
+      emit Tipped(_basket, msg.sender, _tip);
+      SafeTransferLib.safeTransfer(Currency.unwrap(_QUOTE), msg.sender, _tip);
+    }
+    if (_due != _tip) poolManager.unlock(abi.encode(false, _basket, _due - _tip));
   }
 
   /// @inheritdoc IStarrSeatAuction
@@ -223,8 +236,8 @@ contract StarrSeatAuction is SafeCallback, IStarrSeatAuction {
     _floor = _minRent[_notch >= _NOTCHES ? _NOTCHES - 1 : _notch];
   }
 
-  /// @notice A claim burns the owner's claims and pays it the tokens; a drip donates a basket's due rent and settles it
-  /// @param _data Whether it is a claim, then the claim's owner, currency and amount, or the basket and its due rent
+  /// @notice A claim burns the owner's claims and pays it the tokens; a drip donates a basket's rent and settles it
+  /// @param _data Whether it is a claim, then the claim's owner, currency and amount, or the basket and its rent
   /// @return Empty bytes
   function _unlockCallback(bytes calldata _data) internal override returns (bytes memory) {
     if (abi.decode(_data, (bool))) {
@@ -233,10 +246,10 @@ contract StarrSeatAuction is SafeCallback, IStarrSeatAuction {
       poolManager.take(_currency, _owner, _amount);
       return '';
     }
-    (, address _basket, uint256 _due) = abi.decode(_data, (bool, address, uint256));
-    poolManager.donate(_poolKey(_basket), 0, _due, '');
+    (, address _basket, uint256 _rent) = abi.decode(_data, (bool, address, uint256));
+    poolManager.donate(_poolKey(_basket), 0, _rent, '');
     poolManager.sync(_QUOTE);
-    SafeTransferLib.safeTransfer(Currency.unwrap(_QUOTE), address(poolManager), _due);
+    SafeTransferLib.safeTransfer(Currency.unwrap(_QUOTE), address(poolManager), _rent);
     poolManager.settle();
     return '';
   }

@@ -15,10 +15,12 @@ interface IStarrSeatAuction {
   /// @param auctionDuration How long an auction runs from its first bid, in seconds
   /// @param termDuration How long a winner holds the seat, in seconds
   /// @param minRent The bid floor per notch, in currency1 units, non-decreasing in notch
+  /// @param keeperTip The tip a drip pays its caller per 1-hour window out of the rent it moves, in currency1 units
   struct Config {
     uint40 auctionDuration;
     uint40 termDuration;
     uint256[12] minRent;
+    uint256 keeperTip;
   }
 
   /// @notice The seat holder's term
@@ -63,8 +65,14 @@ interface IStarrSeatAuction {
 
   /// @notice Emitted when a basket's vested rent is donated to its pool's in-range LPs
   /// @param _basket The basket
-  /// @param _rent The rent donated, in currency1 units
+  /// @param _rent The rent donated, in currency1 units, after the keeper tip
   event Dripped(address indexed _basket, uint256 _rent);
+
+  /// @notice Emitted when a drip pays its caller a tip out of the basket's rent
+  /// @param _basket The basket
+  /// @param _keeper The caller of the drip
+  /// @param _tip The tip, in currency1 units
+  event Tipped(address indexed _basket, address indexed _keeper, uint256 _tip);
 
   /// @notice Emitted when an account turns its fee claims into tokens
   /// @param _owner The account whose claims were burned and who received the tokens
@@ -117,11 +125,14 @@ interface IStarrSeatAuction {
   /// @notice Pays the caller's refund
   function withdrawRefund() external;
 
-  /// @notice Donates a basket's vested rent to its pool's in-range LPs through `PoolManager.donate`
-  /// @dev Anyone may call it. Rent vests linearly over the term, and undonated rent carries over to the next term.
-  ///      One call donates at most `(rent + carry) * min(time since the last drip, 1 hour) / TERM_DURATION`, so
-  ///      liquidity added just before it captures at most one hour's share; the rest stays due. With nothing due or
-  ///      no liquidity in range it returns without effect, leaving the rent in escrow
+  /// @notice Pokes a basket's grade, then donates its vested rent to its pool's in-range LPs through
+  ///         `PoolManager.donate`, less a tip for the caller
+  /// @dev Anyone may call it, and a reverting poke never stops it. Rent vests linearly over the term, and undonated
+  ///      rent carries over to the next term. One call moves at most `(rent + carry) * min(time since the last drip,
+  ///      1 hour) / TERM_DURATION`, so liquidity added just before it captures at most one hour's share; the rest
+  ///      stays due. Of that, it pays the caller `KEEPER_TIP * min(time since the last drip, 1 hour) / 1 hour`, at
+  ///      most the rent it moves, so tips never exceed `KEEPER_TIP` per hour however often it runs. With nothing due
+  ///      or no liquidity in range it moves no rent and pays no tip, leaving the rent in escrow
   /// @param _basket The basket
   function drip(address _basket) external;
 
@@ -146,6 +157,10 @@ interface IStarrSeatAuction {
   /// @notice Returns how long a winner holds the seat
   /// @return _duration The duration, in seconds
   function TERM_DURATION() external view returns (uint40 _duration);
+
+  /// @notice Returns the tip a drip pays its caller per 1-hour window, out of the rent it moves
+  /// @return _tip The tip, in currency1 units
+  function KEEPER_TIP() external view returns (uint256 _tip);
 
   /// @notice Returns the bid floor for a notch
   /// @dev Notches above 11 read as 11

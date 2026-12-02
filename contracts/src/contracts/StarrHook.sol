@@ -71,7 +71,7 @@ contract StarrHook is BaseHook, IStarrHook {
   /// @param _quote Every basket pool's currency1
   /// @param _tickSpacing Every basket pool's tick spacing
   /// @param _fees The LP fee per notch in pips, monotone non-decreasing and at most 999,998
-  /// @param _seat The seat auction's durations and bid floor per notch
+  /// @param _seat The seat auction's durations, bid floor per notch and keeper tip
   constructor(
     IPoolManager _poolManager,
     IRiskReader _riskReader,

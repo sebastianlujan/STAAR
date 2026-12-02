@@ -111,24 +111,26 @@ contract UnitStarrHookPoolManager is StarrHarness {
   }
 
   function test_Swap_WhenTheGradeIsStale() external {
-    HysteresisOracle _oracle = new HysteresisOracle(
-      address(this), address(new MockAggregator(8)), IStarrRiskOracle.Params(0.97e18, 5 days, 0, 4e18, 1e18)
-    );
-    _bindHook(_oracle);
-    // The hook prices the pool's opening with the oracle's feed for each leg
-    (address[] memory _legs,) = IBasket(_basket).legs();
-    _oracle.setAsset(_legs[0], _reader.feedOf(_legs[0]), false);
-    _initWithLiquidity();
-    // 20_502 is a Wednesday; `store` is the write `poke` makes
-    vm.warp(20_502 days);
-    _oracle.store(_basket, _NOTCH, false);
-
+    _bindGradedOracle();
     skip(25 hours);
     _swap();
     // No poke since: the grade is now older than the max age
     skip(1);
     _expectWrapped(IHooks.beforeSwap.selector, IStarrHook.StarrHook_Frozen.selector);
     _swap();
+  }
+
+  function test_Drip_WhenTheGradeIsStale() external {
+    HysteresisOracle _oracle = _bindGradedOracle();
+    _seatManager();
+    // Past the max age the grade reads frozen; the drip still pokes it and moves the rent
+    skip(25 hours + 1);
+    (, bool _frozen) = _oracle.riskOf(_basket);
+    assertTrue(_frozen, 'grade not stale');
+    uint256 _escrow = currency1.balanceOf(address(_seat));
+    _seat.drip(_basket);
+    assertEq(_oracle.risk(_basket).pokedAt, block.timestamp, 'grade not poked');
+    assertLt(currency1.balanceOf(address(_seat)), _escrow, 'rent did not move');
   }
 
   function test_RemoveLiquidity_WhenTheBasketIsFrozen() external {
@@ -300,6 +302,21 @@ contract UnitStarrHookPoolManager is StarrHarness {
     vm.warp(block.timestamp + _AUCTION);
     _seat.settle(_basket);
     vm.stopPrank();
+  }
+
+  /// @dev Binds the hook to a real oracle, opens the pool with liquidity and stores a fresh grade on a Wednesday
+  function _bindGradedOracle() internal returns (HysteresisOracle _oracle) {
+    _oracle = new HysteresisOracle(
+      address(this), address(new MockAggregator(8)), IStarrRiskOracle.Params(0.97e18, 5 days, 0, 4e18, 1e18)
+    );
+    _bindHook(_oracle);
+    // The hook prices the pool's opening with the oracle's feed for each leg
+    (address[] memory _legs,) = IBasket(_basket).legs();
+    _oracle.setAsset(_legs[0], _reader.feedOf(_legs[0]), false);
+    _initWithLiquidity();
+    // 20_502 is a Wednesday; `store` is the write `poke` makes
+    vm.warp(20_502 days);
+    _oracle.store(_basket, _NOTCH, false);
   }
 
   function _initWithLiquidity() internal {

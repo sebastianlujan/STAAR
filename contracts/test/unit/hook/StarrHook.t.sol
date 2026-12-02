@@ -97,6 +97,7 @@ contract UnitStarrHook is StarrHarness {
     assertEq(_seat.HOOK(), address(_hook));
     assertEq(_seat.AUCTION_DURATION(), 15 minutes);
     assertEq(_seat.TERM_DURATION(), 1 days);
+    assertEq(_seat.KEEPER_TIP(), 0.05e6);
     for (uint8 _n; _n < 12; ++_n) {
       assertEq(_seat.minRent(_n), _seatConfig().minRent[_n]);
     }
@@ -308,6 +309,7 @@ contract UnitStarrHook is StarrHarness {
   function _seatConfig() internal pure returns (IStarrSeatAuction.Config memory _c) {
     _c.auctionDuration = 15 minutes;
     _c.termDuration = 1 days;
+    _c.keeperTip = 0.05e6;
     for (uint256 _n; _n < 12; ++_n) {
       _c.minRent[_n] = 10e6 * (_n + 1);
     }

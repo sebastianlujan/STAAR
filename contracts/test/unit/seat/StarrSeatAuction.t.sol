@@ -10,6 +10,7 @@ import {Currency} from '@uniswap/v4-core/src/types/Currency.sol';
 import {PoolKey} from '@uniswap/v4-core/src/types/PoolKey.sol';
 import {StarrSeatAuction} from 'contracts/StarrSeatAuction.sol';
 import {Test} from 'forge-std/Test.sol';
+import {IRiskGrader} from 'interfaces/IRiskGrader.sol';
 import {IRiskReader} from 'interfaces/IRiskReader.sol';
 import {IStarrSeatAuction} from 'interfaces/IStarrSeatAuction.sol';
 import {MockRiskReader} from 'test/utils/mocks/MockRiskReader.sol';
@@ -18,12 +19,16 @@ contract UnitStarrSeatAuction is Test {
   uint40 internal constant _AUCTION = 15 minutes;
   uint40 internal constant _TERM = 1 days;
   uint256 internal constant _FUNDS = 1e9;
+  // One quote unit per second of the window, so a 1-hour window tips 3600
+  uint256 internal constant _TIP = 3600;
+  uint256 internal constant _RENT = 1_000_000;
 
   address internal _poolManager = makeAddr('poolManager');
   address internal _basket = makeAddr('basket');
   address internal _hook = makeAddr('hook');
   address internal _alice = makeAddr('alice');
   address internal _bob = makeAddr('bob');
+  address internal _keeper = makeAddr('keeper');
   MockRiskReader internal _reader = new MockRiskReader();
   TestERC20 internal _usdg = new TestERC20(0);
   StarrSeatAuction internal _seat;
@@ -72,6 +77,7 @@ contract UnitStarrSeatAuction is Test {
     assertEq(_seat.HOOK(), _hook);
     assertEq(_seat.AUCTION_DURATION(), _AUCTION);
     assertEq(_seat.TERM_DURATION(), _TERM);
+    assertEq(_seat.KEEPER_TIP(), _TIP);
     for (uint8 _n; _n < 12; ++_n) {
       assertEq(_seat.minRent(_n), _config().minRent[_n]);
     }
@@ -244,7 +250,7 @@ contract UnitStarrSeatAuction is Test {
     vm.warp(block.timestamp + _AUCTION);
     _seat.settle(_basket);
     assertEq(_seatSlot(_basket, 3), 300, 'rent');
-    assertEq(_seatSlot(_basket, 4), 0, 'rent donated');
+    assertEq(_seatSlot(_basket, 4), 0, 'rent paid');
     assertEq(_seatSlot(_basket, 5), 100, 'carry');
   }
 
@@ -272,6 +278,56 @@ contract UnitStarrSeatAuction is Test {
     assertEq(_seat.term(_other).end, block.timestamp + _TERM);
     assertEq(_seatSlot(_basket, 3), 100, 'rent of the basket');
     assertEq(_seatSlot(_other, 3), 1200, 'rent of the other basket');
+  }
+
+  function test_WhenADripFindsNothingDue() external {
+    vm.warp(1 days);
+    vm.recordLogs();
+    vm.prank(_keeper);
+    _seat.drip(_basket);
+    assertEq(_reader.pokedAt(_basket), block.timestamp, 'not poked');
+    assertEq(vm.getRecordedLogs().length, 0, 'rent moved');
+    assertEq(_usdg.balanceOf(_keeper), 0, 'tipped');
+  }
+
+  function test_WhenADripFindsRentDue() external {
+    _seatAlice(_RENT);
+    _mockLiquidity();
+    // One hour into the term: 41_666 vested, the whole tip for a 1-hour window
+    skip(1 hours);
+    _expectDrip(41_666, _TIP);
+    assertEq(_reader.pokedAt(_basket), block.timestamp, 'not poked');
+    // Ten minutes later: one 10-minute window of rent, 6945 rounded up, and a sixth of the tip
+    skip(10 minutes);
+    _expectDrip(6945, 600);
+    assertEq(_usdg.balanceOf(_keeper), _TIP + 600, 'tips');
+    assertEq(_seatSlot(_basket, 4), 41_666 + 6945, 'rent paid counts the tips');
+  }
+
+  function test_WhenTheTipCoversTheDueRent() external {
+    _seatAlice();
+    _mockLiquidity();
+    // One hour of a 100 rent is 4, all of it tip
+    skip(1 hours);
+    _expectDrip(4, 4);
+    assertEq(_usdg.balanceOf(_keeper), 4);
+  }
+
+  function test_WhenDrippingOnAFrozenGrade() external {
+    _seatAlice(_RENT);
+    _mockLiquidity();
+    _reader.setRisk(_basket, 0, true);
+    skip(1 hours);
+    _expectDrip(41_666, _TIP);
+    assertEq(_reader.pokedAt(_basket), block.timestamp, 'not poked');
+  }
+
+  function test_WhenThePokeReverts() external {
+    _seatAlice(_RENT);
+    _mockLiquidity();
+    vm.mockCallRevert(address(_reader), abi.encodeWithSelector(IRiskGrader.poke.selector), '');
+    skip(1 hours);
+    _expectDrip(41_666, _TIP);
   }
 
   function _deploy(IStarrSeatAuction.Config memory _c) internal returns (StarrSeatAuction) {
@@ -308,13 +364,37 @@ contract UnitStarrSeatAuction is Test {
     _seat.bid(_basket, _amount);
   }
 
-  /// @dev A word of a basket's seat: `_seats` is at slot 13, then auction (2 words), term, rent, rent donated, carry
+  /// @dev Answers the seat's liquidity read of the basket's pool and accepts its unlock, without the donate callback
+  function _mockLiquidity() internal {
+    bytes32 _slot =
+      bytes32(uint256(StateLibrary._getPoolStateSlot(_key(_basket).toId())) + StateLibrary.LIQUIDITY_OFFSET);
+    vm.mockCall(_poolManager, abi.encodeWithSignature('extsload(bytes32)', _slot), abi.encode(uint256(1e18)));
+    vm.mockCall(_poolManager, abi.encodeWithSelector(IPoolManager.unlock.selector), abi.encode(bytes('')));
+  }
+
+  /// @dev Drips as the keeper, expecting `_tip` of the `_due` rent paid to it and the rest donated
+  function _expectDrip(uint256 _due, uint256 _tip) internal {
+    vm.expectEmit(address(_seat));
+    emit IStarrSeatAuction.Dripped(_basket, _due - _tip);
+    vm.expectEmit(address(_seat));
+    emit IStarrSeatAuction.Tipped(_basket, _keeper, _tip);
+    bytes memory _unlock = abi.encodeCall(IPoolManager.unlock, (abi.encode(false, _basket, _due - _tip)));
+    vm.expectCall(_poolManager, _unlock, _due == _tip ? 0 : 1);
+    vm.prank(_keeper);
+    _seat.drip(_basket);
+  }
+
+  /// @dev A word of a basket's seat: `_seats` is at slot 13, then auction (2 words), term, rent, rent paid, carry
   function _seatSlot(address _b, uint256 _offset) internal view returns (uint256) {
     return uint256(vm.load(address(_seat), bytes32(uint256(keccak256(abi.encode(_b, uint256(13)))) + _offset)));
   }
 
   function _seatAlice() internal {
-    _bid(_alice, 100);
+    _seatAlice(100);
+  }
+
+  function _seatAlice(uint256 _rent) internal {
+    _bid(_alice, _rent);
     vm.warp(block.timestamp + _AUCTION);
     _seat.settle(_basket);
   }
@@ -322,6 +402,7 @@ contract UnitStarrSeatAuction is Test {
   function _config() internal pure returns (IStarrSeatAuction.Config memory _c) {
     _c.auctionDuration = _AUCTION;
     _c.termDuration = _TERM;
+    _c.keeperTip = _TIP;
     for (uint256 _n; _n < 12; ++_n) {
       _c.minRent[_n] = 100 * (_n + 1);
     }
