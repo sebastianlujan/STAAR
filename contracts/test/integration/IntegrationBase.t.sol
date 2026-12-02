@@ -5,7 +5,7 @@ import {Test} from 'forge-std/Test.sol';
 
 import {Deploy} from 'script/Deploy.sol';
 
-import {FixedBasket} from 'contracts/FixedBasket.sol';
+import {StarrBasketVault} from 'contracts/StarrBasketVault.sol';
 import {StarrHook} from 'contracts/StarrHook.sol';
 import {StarrRiskOracle} from 'contracts/StarrRiskOracle.sol';
 import {IStarrRiskOracle} from 'interfaces/IStarrRiskOracle.sol';
@@ -13,10 +13,10 @@ import {IAggregatorV3} from 'interfaces/external/IAggregatorV3.sol';
 import {RoundHints} from 'test/utils/RoundHints.sol';
 
 /// @notice Forks Robinhood Chain (4663) at the latest block, or at `FORK_BLOCK` when an archive RPC is available,
-/// and deploys the real stack with the deploy script
+/// and deploys the real stack with the deploy script, which launches the Tech basket's pool at its NAV
 abstract contract IntegrationBase is Test, Deploy {
   StarrRiskOracle internal _oracle;
-  FixedBasket internal _basket;
+  StarrBasketVault internal _basket;
   StarrHook internal _hook;
   DeploymentParams internal _config;
   address[] internal _feeds;
@@ -28,13 +28,14 @@ abstract contract IntegrationBase is Test, Deploy {
     if (_block == 0) vm.createSelectFork(vm.rpcUrl('robinhood'));
     else vm.createSelectFork(vm.rpcUrl('robinhood'), _block);
 
-    _config = _deploymentParams[4663];
+    _config = _deploymentParams[_MAINNET];
     (IStarrRiskOracle.Params memory _oracleParams, uint24[12] memory _fees, uint256[12] memory _minRent) = _loadParams();
     if (_seedDays() != 0) _oracleParams.seedDays = _seedDays();
     // The oracle owner is the caller and the hook is mined for this contract's CREATE2 address
     vm.startPrank(address(this));
-    (_oracle, _basket, _hook) = _deploy(_config, _oracleParams, _fees, _seatConfig(_minRent));
+    Deployment memory _d = _deploy(_config, _oracleParams, _fees, _seatConfig(_minRent));
     vm.stopPrank();
+    (_oracle, _basket, _hook) = (_d.oracle, _d.basket, _d.hook);
 
     _feeds.push(_config.marketFeed);
     for (uint256 _i; _i < _config.feeds.length; ++_i) {
