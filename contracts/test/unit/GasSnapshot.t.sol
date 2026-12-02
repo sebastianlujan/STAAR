@@ -10,11 +10,12 @@ import {PoolSwapTest} from '@uniswap/v4-core/src/test/PoolSwapTest.sol';
 import {Currency} from '@uniswap/v4-core/src/types/Currency.sol';
 import {PoolKey} from '@uniswap/v4-core/src/types/PoolKey.sol';
 import {ModifyLiquidityParams, SwapParams} from '@uniswap/v4-core/src/types/PoolOperation.sol';
-import {FixedBasket} from 'contracts/FixedBasket.sol';
+import {StarrBasketFactory} from 'contracts/StarrBasketFactory.sol';
 import {StarrHook} from 'contracts/StarrHook.sol';
 import {StarrRiskOracle} from 'contracts/StarrRiskOracle.sol';
 import {IStarrRiskOracle} from 'interfaces/IStarrRiskOracle.sol';
 import {IStarrSeatAuction} from 'interfaces/IStarrSeatAuction.sol';
+import {MockERC20} from 'solmate/src/test/utils/mocks/MockERC20.sol';
 import {PoolManagerHarness} from 'test/utils/PoolManagerHarness.sol';
 import {MockAggregator} from 'test/utils/mocks/MockAggregator.sol';
 import {MockStockToken} from 'test/utils/mocks/MockStockToken.sol';
@@ -26,11 +27,14 @@ contract UnitGasSnapshot is PoolManagerHarness {
   uint40 internal constant _MON = 20_500;
   uint256 internal constant _RENT = 100;
   uint40 internal constant _AUCTION = 15 minutes;
+  // The highest address, so every basket sorts below the quote
+  address internal constant _QUOTE = address(type(uint160).max);
 
   // the market and three legs: a 4-feed day
   MockAggregator[4] internal _feeds;
   StarrRiskOracle internal _oracle;
   address internal _basket;
+  Currency internal _quote = Currency.wrap(_QUOTE);
   StarrHook internal _hook;
   PoolKey internal _poolKey;
 
@@ -43,10 +47,17 @@ contract UnitGasSnapshot is PoolManagerHarness {
     uint256[] memory _units = new uint256[](3);
     for (uint256 _i; _i < 3; ++_i) {
       _tokens[_i] = address(new MockStockToken());
-      _units[_i] = 1;
+      // about 101 USD a leg at the pool's opening, so the NAV is near one quote and the pool opens at tick 0
+      _units[_i] = 0.0033e18;
       _oracle.setAsset(_tokens[_i], address(_feeds[_i + 1]), false);
     }
-    _basket = address(new FixedBasket(_tokens, _units));
+    deployCodeTo('MockERC20.sol:MockERC20', abi.encode('Quote', 'QUOTE', uint8(18)), _QUOTE);
+    MockERC20(_QUOTE).mint(address(this), type(uint128).max);
+    _basket = new StarrBasketFactory(_oracle, _QUOTE).createBasket('Basket', 'BSKT', _tokens, _units, 0, address(0));
+    deal(_basket, address(this), type(uint128).max);
+    IERC20Minimal(_basket).approve(address(swapRouter), type(uint256).max);
+    IERC20Minimal(_basket).approve(address(modifyLiquidityRouter), type(uint256).max);
+    MockERC20(_QUOTE).approve(address(modifyLiquidityRouter), type(uint256).max);
     _sampleDay(_MON);
     _sampleDay(_MON + 1);
     _oracle.poke(_basket);
@@ -65,14 +76,14 @@ contract UnitGasSnapshot is PoolManagerHarness {
     );
     deployCodeTo(
       'StarrHook.sol:StarrHook',
-      abi.encode(address(manager), _oracle, _basket, currency0, currency1, 60, _fees, _config),
+      abi.encode(address(manager), _oracle, _basket, _basket, _quote, 60, _fees, _config),
       _where
     );
     _hook = StarrHook(_where);
-    _poolKey = PoolKey(currency0, currency1, LPFeeLibrary.DYNAMIC_FEE_FLAG, 60, IHooks(_where));
+    _poolKey = PoolKey(Currency.wrap(_basket), _quote, LPFeeLibrary.DYNAMIC_FEE_FLAG, 60, IHooks(_where));
     manager.initialize(_poolKey, TickMath.getSqrtPriceAtTick(0));
     modifyLiquidityRouter.modifyLiquidity(_poolKey, ModifyLiquidityParams(-60, 60, 1e18, 0), '');
-    IERC20Minimal(Currency.unwrap(currency1)).approve(address(_hook.SEAT()), type(uint256).max);
+    MockERC20(_QUOTE).approve(address(_hook.SEAT()), type(uint256).max);
   }
 
   function test_Gas_Oracle() external {
@@ -104,7 +115,7 @@ contract UnitGasSnapshot is PoolManagerHarness {
     swapRouter.swap(_poolKey, _params, PoolSwapTest.TestSettings(false, false), '');
     vm.snapshotGasLastCall('swap seated');
     manager.setOperator(address(_seat), true);
-    _seat.claimFees(currency1, manager.balanceOf(address(this), currency1.toId()));
+    _seat.claimFees(_quote, manager.balanceOf(address(this), _quote.toId()));
     vm.snapshotGasLastCall('claimFees');
     // one hour of rent
     skip(1 hours);
