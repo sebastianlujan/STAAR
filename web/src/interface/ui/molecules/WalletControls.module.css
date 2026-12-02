@@ -1,0 +1,11 @@
+.controls {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.note {
+  color: var(--muted);
+  font-size: 0.75rem;
+  max-width: 16rem;
+}

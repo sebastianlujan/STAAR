@@ -1,7 +1,9 @@
 import type { Ports } from '../application/ports/ports';
 import type { ScenarioPort } from '../application/ports/scenario';
+import type { WalletPort } from '../application/ports/wallet';
 import type { Watch } from '../application/ports/capability';
 import { chainMismatch, isAllowedRpcUrl, isComplete, parseConfig, type ForkConfig } from '../infrastructure/config';
+import type { Eip1193 } from '../infrastructure/fork/wallet';
 import { createPreviewShortMarket } from '../infrastructure/preview/shortMarket';
 
 export type DemoReason =
@@ -14,8 +16,8 @@ export type DemoReason =
 export type DataSource =
   | { kind: 'fork'; chainId: number; chainName: string; watchHealth: Watch<'live' | 'offline'> }
   | { kind: 'demo'; reason: DemoReason; seed: number };
-export type AppServices = { source: DataSource; ports: Ports; scenario: ScenarioPort | null; dispose: () => void };
-export type ComposeEnv = { origin: string; fetch: typeof fetch; seed: number };
+export type AppServices = { source: DataSource; ports: Ports; wallet: WalletPort; scenario: ScenarioPort | null; dispose: () => void };
+export type ComposeEnv = { origin: string; fetch: typeof fetch; seed: number; ethereum?: Eip1193 };
 export type Detection = { kind: 'fork'; config: ForkConfig } | { kind: 'demo'; reason: DemoReason };
 
 const DEFAULT_SEED = 42;
@@ -65,19 +67,22 @@ export async function compose(env: ComposeEnv): Promise<AppServices> {
   if (detection.kind === 'fork') {
     const { config } = detection;
     const { createForkAdapters } = await import('../infrastructure/fork/index');
-    const fork = createForkAdapters(config, env.origin);
+    const fork = createForkAdapters(config, { origin: env.origin, fetch: env.fetch, ethereum: env.ethereum });
     return {
       source: { kind: 'fork', chainId: config.chainId, chainName: config.chainName, watchHealth: fork.watchHealth },
       ports: { ...fork.ports, shortMarket: createPreviewShortMarket(fork.ports) },
+      wallet: fork.wallet,
       scenario: null,
       dispose: fork.dispose,
     };
   }
   const { createDemoAdapters } = await import('../infrastructure/demo/index');
+  const { createDemoWallet } = await import('../infrastructure/demo/wallet');
   const { scenario, ...adapters } = createDemoAdapters({ seed: env.seed });
   return {
     source: { kind: 'demo', reason: detection.reason, seed: env.seed },
     ports: { ...adapters, shortMarket: createPreviewShortMarket(adapters) },
+    wallet: createDemoWallet(),
     scenario,
     dispose: () => undefined,
   };
