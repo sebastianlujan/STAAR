@@ -2,6 +2,7 @@ import type { Ports } from '../application/ports/ports';
 import type { ScenarioPort } from '../application/ports/scenario';
 import type { WalletPort } from '../application/ports/wallet';
 import type { Watch } from '../application/ports/capability';
+import type { Address } from '../domain/types';
 import { chainMismatch, isAllowedRpcUrl, isComplete, parseConfig, type ForkConfig } from '../infrastructure/config';
 import type { Eip1193 } from '../infrastructure/fork/wallet';
 import { createPreviewShortMarket } from '../infrastructure/preview/shortMarket';
@@ -16,12 +17,23 @@ export type DemoReason =
 export type DataSource =
   | { kind: 'fork'; chainId: number; chainName: string; watchHealth: Watch<'live' | 'offline'> }
   | { kind: 'demo'; reason: DemoReason; seed: number };
-export type AppServices = { source: DataSource; ports: Ports; wallet: WalletPort; scenario: ScenarioPort | null; dispose: () => void };
+export type ContractEntry = { label: string; address: Address };
+export type AppServices = { source: DataSource; ports: Ports; wallet: WalletPort; scenario: ScenarioPort | null; contracts: readonly ContractEntry[]; dispose: () => void };
 export type ComposeEnv = { origin: string; fetch: typeof fetch; seed: number; ethereum?: Eip1193 };
 export type Detection = { kind: 'fork'; config: ForkConfig } | { kind: 'demo'; reason: DemoReason };
 
 const DEFAULT_SEED = 42;
 const CONFIG_TIMEOUT_MS = 3000;
+
+export function contractsOf({ baskets, oracle, factory }: ForkConfig): ContractEntry[] {
+  const [first] = baskets;
+  return [
+    ...(first ? [{ label: 'Hook', address: first.hook }, { label: 'Seat', address: first.seat }] : []),
+    { label: 'Oracle', address: oracle },
+    { label: 'Factory', address: factory },
+    ...(first ? [{ label: 'Vault', address: first.vault }] : []),
+  ];
+}
 
 export function seedOf(search: string): number {
   const raw = new URLSearchParams(search).get('seed');
@@ -73,6 +85,7 @@ export async function compose(env: ComposeEnv): Promise<AppServices> {
       ports: { ...fork.ports, shortMarket: createPreviewShortMarket(fork.ports) },
       wallet: fork.wallet,
       scenario: null,
+      contracts: contractsOf(config),
       dispose: fork.dispose,
     };
   }
@@ -84,6 +97,7 @@ export async function compose(env: ComposeEnv): Promise<AppServices> {
     ports: { ...adapters, shortMarket: createPreviewShortMarket(adapters) },
     wallet: createDemoWallet(),
     scenario,
+    contracts: [],
     dispose: () => undefined,
   };
 }

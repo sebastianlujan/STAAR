@@ -1,0 +1,11 @@
+import { ProtocolContainer } from '@/interface/containers/ProtocolContainer';
+
+export default function ProtocolPage() {
+  return (
+    <>
+      <h1>Protocol</h1>
+      <p>The live state behind every grade, and the contracts it runs on. Anyone can check it, and anyone can call the keeper functions.</p>
+      <ProtocolContainer />
+    </>
+  );
+}
