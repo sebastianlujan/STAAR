@@ -4,7 +4,7 @@ import styles from './QuoteRows.module.css';
 
 export type QuoteRowsProps = {
   receive: string;
-  fee: { letter: Letter; percent: string; amount: string; recipient: FeeRecipient };
+  fee: { letter: Letter | null; percent: string; amount: string; recipient: FeeRecipient };
   priceImpact: string;
   minReceived: string;
 };
@@ -14,7 +14,7 @@ const RECIPIENT: Record<FeeRecipient, string> = { lps: 'to LPs', seatHolder: 'to
 export function QuoteRows({ receive, fee, priceImpact, minReceived }: QuoteRowsProps) {
   const rows: [string, string][] = [
     ['You receive', receive],
-    [`Grade fee (${fee.letter})`, `${fee.percent} ${RECIPIENT[fee.recipient]}, ${fee.amount}`],
+    [`${fee.recipient === 'lps' ? 'LP fee' : 'Seat holder fee'}${fee.letter ? ` (${fee.letter})` : ''}`, `${fee.percent} ${RECIPIENT[fee.recipient]}, ${fee.amount}`],
     ['Price impact', priceImpact],
     ['Min received', minReceived],
   ];
