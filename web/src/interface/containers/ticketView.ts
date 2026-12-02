@@ -11,6 +11,7 @@ import { txStatusOf } from './txView';
 
 export type Cta = { label: string; reason: string | null; disabled: boolean };
 export type CtaInput = {
+  side: 'buy' | 'sell';
   frozen: boolean;
   capability: Capability;
   simulated: boolean;
@@ -22,19 +23,20 @@ export type Swapping = TxResult | 'signing' | null;
 
 const FROZEN_REASON = 'Swaps are paused for safety. LP exits stay open.';
 
-export function ctaOf({ frozen, capability, simulated, wallet, hasQuote, amountValid }: CtaInput): Cta {
-  const blocked = (reason: string, label = 'Buy'): Cta => ({ label, reason, disabled: true });
-  if (frozen) return blocked(FROZEN_REASON, 'Buy paused');
+export function ctaOf({ side, frozen, capability, simulated, wallet, hasQuote, amountValid }: CtaInput): Cta {
+  const verb = side === 'buy' ? 'Buy' : 'Sell';
+  const blocked = (reason: string, label = verb): Cta => ({ label, reason, disabled: true });
+  if (frozen) return blocked(FROZEN_REASON, `${verb} paused`);
   if (capability === 'unavailable') return blocked('Not available on this network');
-  if (capability === 'preview') return blocked('Coming soon');
-  if (!amountValid) return blocked('Enter an amount');
-  if (!hasQuote) return blocked('Waiting for a quote');
   if (!simulated) {
     if (wallet.kind === 'unavailable') return blocked('No wallet found');
     if (wallet.kind === 'disconnected') return blocked('Connect your wallet in the top bar');
     if (!wallet.onForkChain) return blocked('Switch network in the top bar');
   }
-  return { label: simulated ? 'Simulate buy' : 'Buy', reason: null, disabled: false };
+  if (capability === 'preview') return blocked('Coming soon');
+  if (!amountValid) return blocked('Enter an amount');
+  if (!hasQuote) return blocked('Waiting for a quote');
+  return { label: simulated ? `Simulate ${verb.toLowerCase()}` : verb, reason: null, disabled: false };
 }
 
 export const isFrozen = (freeze: FreezeView): boolean => !swapsOpen(freeze);

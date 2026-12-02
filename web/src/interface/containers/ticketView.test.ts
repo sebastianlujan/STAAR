@@ -4,7 +4,7 @@ import type { SwapQuote } from '../../application/use-cases/quoteSwap';
 import { ctaOf, freezeReasonOf, isFrozen, quoteRowsOf, swapStatusOf, type CtaInput } from './ticketView';
 
 const connected: WalletState = { kind: 'connected', address: '0x0000000000000000000000000000000000000001', onForkChain: true };
-const base: CtaInput = { frozen: false, capability: 'live', simulated: false, wallet: connected, hasQuote: true, amountValid: true };
+const base: CtaInput = { side: 'buy', frozen: false, capability: 'live', simulated: false, wallet: connected, hasQuote: true, amountValid: true };
 const usdg = { address: '0x0000000000000000000000000000000000000d01', symbol: 'USDG', decimals: 6 } as const;
 const tech = { address: '0x0000000000000000000000000000000000000b01', symbol: 'TECH', decimals: 18 } as const;
 
@@ -30,10 +30,13 @@ describe('ctaOf', () => {
 
   it('simulates in demo without a wallet', () => {
     expect(ctaOf({ ...base, simulated: true, wallet: { kind: 'unavailable' } }).label).toBe('Simulate buy');
+    expect(ctaOf({ ...base, side: 'sell', simulated: true }).label).toBe('Simulate sell');
   });
 
   it('stays disabled in preview, when frozen, and without an amount or quote', () => {
     expect(ctaOf({ ...base, capability: 'preview' })).toMatchObject({ disabled: true, reason: 'Coming soon' });
+    expect(ctaOf({ ...base, capability: 'preview', wallet: { kind: 'disconnected' } }).reason).toMatch(/top bar/);
+    expect(ctaOf({ ...base, side: 'sell', frozen: true }).label).toBe('Sell paused');
     expect(ctaOf({ ...base, frozen: true })).toMatchObject({ disabled: true, label: 'Buy paused', reason: expect.stringContaining('LP exits stay open') });
     expect(ctaOf({ ...base, amountValid: false }).reason).toBe('Enter an amount');
     expect(ctaOf({ ...base, hasQuote: false }).reason).toBe('Waiting for a quote');

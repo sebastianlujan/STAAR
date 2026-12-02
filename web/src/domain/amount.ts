@@ -1,8 +1,4 @@
-const BPS = 10_000n;
-
-export const SLIPPAGE_BPS = 50n;
-
-export const minOutOf = (amountOut: bigint, slippageBps: bigint = SLIPPAGE_BPS): bigint => (amountOut * (BPS - slippageBps)) / BPS;
+export const SLIPPAGE_BPS = 50;
 
 export function parseAmount(text: string, decimals: number): bigint | null {
   const match = /^(\d+)(?:\.(\d*))?$/.exec(text.trim());

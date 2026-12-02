@@ -8,7 +8,7 @@
   background: var(--panel);
 }
 
-.ticket[data-side='short'] {
+.ticket[data-tone='copper'] {
   border-top-color: var(--copper);
 }
 

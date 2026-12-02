@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatAmount, minOutOf, parseAmount } from './amount';
+import { formatAmount, parseAmount } from './amount';
 
 describe('amount', () => {
   it('parses decimals to base units and rejects bad input', () => {
@@ -18,8 +18,4 @@ describe('amount', () => {
     expect(formatAmount(5n, 6)).toBe('0');
   });
 
-  it('applies 0.50% slippage to the minimum received', () => {
-    expect(minOutOf(1_000_000n)).toBe(995_000n);
-    expect(minOutOf(1_000_000n, 0n)).toBe(1_000_000n);
-  });
 });

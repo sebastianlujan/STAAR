@@ -6,10 +6,10 @@ import { FreezeBanner } from '../molecules/FreezeBanner';
 import { PendingUpgradeNote, type PendingUpgradeNoteProps } from '../molecules/PendingUpgradeNote';
 import { QuoteRows, type QuoteRowsProps } from '../molecules/QuoteRows';
 import { TxStatus, type TxStatusProps } from '../molecules/TxStatus';
-import styles from './LongTicket.module.css';
+import styles from './TradeTicket.module.css';
 
-export type LongTicketProps = {
-  symbol: string;
+export type TradeTicketProps = {
+  title: string;
   payToken: string;
   amount: string;
   onAmount: (value: string) => void;
@@ -22,11 +22,11 @@ export type LongTicketProps = {
   status: TxStatusProps | null;
 };
 
-export function LongTicket({ symbol, payToken, amount, onAmount, rows, quoteNote, frozen, pending, capability, cta, status }: LongTicketProps) {
+export function TradeTicket({ title, payToken, amount, onAmount, rows, quoteNote, frozen, pending, capability, cta, status }: TradeTicketProps) {
   return (
     <div className={styles.body} data-frozen={frozen !== null}>
       <h2 className={styles.title}>
-        Long {symbol}
+        {title}
         <ComingSoon capability={capability} />
       </h2>
       {frozen ? <FreezeBanner reason={frozen.reason} /> : null}

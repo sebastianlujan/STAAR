@@ -1,9 +1,9 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { LongTicket, type LongTicketProps } from './LongTicket';
+import { TradeTicket, type TradeTicketProps } from './TradeTicket';
 
-const props: LongTicketProps = {
-  symbol: 'TECH',
+const props: TradeTicketProps = {
+  title: 'Buy TECH',
   payToken: 'USDG',
   amount: '100',
   onAmount: () => undefined,
@@ -16,16 +16,16 @@ const props: LongTicketProps = {
   status: null,
 };
 
-describe('LongTicket', () => {
+describe('TradeTicket', () => {
   it('shows the quote rows and an enabled call to action', () => {
-    const html = renderToStaticMarkup(<LongTicket {...props} />);
+    const html = renderToStaticMarkup(<TradeTicket {...props} />);
     expect(html).toContain('Min received');
     expect(html).toContain('0.031% to LPs');
     expect(html).not.toContain('disabled=""');
   });
 
   it('frosts the ticket and disables the action when paused', () => {
-    const html = renderToStaticMarkup(<LongTicket {...props} frozen={{ reason: 'TSLA is paused.' }} rows={null} quoteNote="Quotes resume" cta={{ ...props.cta, disabled: true, label: 'Buy paused', reason: 'Swaps are paused for safety. LP exits stay open.' }} />);
+    const html = renderToStaticMarkup(<TradeTicket {...props} frozen={{ reason: 'TSLA is paused.' }} rows={null} quoteNote="Quotes resume" cta={{ ...props.cta, disabled: true, label: 'Buy paused', reason: 'Swaps are paused for safety. LP exits stay open.' }} />);
     expect(html).toContain('data-frozen="true"');
     expect(html).toContain('LP exits open');
     expect(html).toContain('LP exits stay open');
@@ -33,6 +33,6 @@ describe('LongTicket', () => {
   });
 
   it('marks the preview capability', () => {
-    expect(renderToStaticMarkup(<LongTicket {...props} capability="preview" />)).toContain('Coming soon');
+    expect(renderToStaticMarkup(<TradeTicket {...props} capability="preview" />)).toContain('Coming soon');
   });
 });

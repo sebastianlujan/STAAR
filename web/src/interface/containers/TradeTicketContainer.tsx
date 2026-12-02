@@ -5,27 +5,28 @@ import type { WalletState } from '../../application/ports/wallet';
 import type { RiskView } from '../../application/use-cases/riskView';
 import { feeText } from '../../domain/fee';
 import { formatRemaining } from '../format';
-import { minOutOf, parseAmount } from '../../domain/amount';
+import { SLIPPAGE_BPS, parseAmount } from '../../domain/amount';
+import { minOutOf } from '../../domain/pool';
 import type { Address } from '../../domain/types';
 import { useServices } from '../ServicesProvider';
-import { LongTicket } from '../ui/organisms/LongTicket';
+import { TradeTicket } from '../ui/organisms/TradeTicket';
 import { ctaOf, freezeReasonOf, isFrozen, quoteRowsOf, swapStatusOf, type Swapping } from './ticketView';
 import { useQuote } from './useQuote';
 
-const PAY_DECIMALS = 6;
-const PAY_TOKEN = 'USDG';
+const USDG_DECIMALS = 6;
+const BASKET_DECIMALS = 18;
 const DISCONNECTED: WalletState = { kind: 'unavailable' };
 
-export type LongTicketContainerProps = { address: Address; symbol: string; risk: RiskView };
+export type TradeTicketContainerProps = { side: 'buy' | 'sell'; address: Address; symbol: string; risk: RiskView };
 
-export function LongTicketContainer({ address, symbol, risk }: LongTicketContainerProps) {
+export function TradeTicketContainer({ side, address, symbol, risk }: TradeTicketContainerProps) {
   const services = useServices();
   const ready = services.status === 'ready' ? services.services : null;
-  const [amount, setAmount] = useState('100');
+  const [amount, setAmount] = useState(side === 'buy' ? '100' : '0.1');
   const [swapping, setSwapping] = useState<Swapping>(null);
   const [wallet, setWallet] = useState<WalletState>(DISCONNECTED);
-  const amountIn = parseAmount(amount, PAY_DECIMALS);
-  const state = useQuote(amountIn === null ? null : { basket: address, side: 'buy', amountIn });
+  const amountIn = parseAmount(amount, side === 'buy' ? USDG_DECIMALS : BASKET_DECIMALS);
+  const state = useQuote(amountIn === null ? null : { basket: address, side, amountIn });
 
   useEffect(() => {
     if (ready === null) return undefined;
@@ -35,9 +36,10 @@ export function LongTicketContainer({ address, symbol, risk }: LongTicketContain
 
   if (ready === null) return null;
   const quote = state.status === 'ready' && state.quote.status === 'ok' ? state.quote : null;
-  const minOut = quote ? minOutOf(quote.quote.amountOut) : 0n;
+  const minOut = quote ? minOutOf(quote.quote.amountOut, SLIPPAGE_BPS) : 0n;
   const frozen = isFrozen(risk.freeze);
   const cta = ctaOf({
+    side,
     frozen,
     capability: ready.ports.trade.capability('long'),
     simulated: ready.source.kind === 'demo',
@@ -50,13 +52,13 @@ export function LongTicketContainer({ address, symbol, risk }: LongTicketContain
   const submit = () => {
     if (amountIn === null) return;
     setSwapping('signing');
-    ready.ports.trade.swap({ basket: address, side: 'buy', amountIn }, minOut).then(setSwapping, () => setSwapping({ kind: 'rejected', error: { kind: 'unreachable' } }));
+    ready.ports.trade.swap({ basket: address, side, amountIn }, minOut).then(setSwapping, () => setSwapping({ kind: 'rejected', error: { kind: 'unreachable' } }));
   };
 
   return (
-    <LongTicket
-      symbol={symbol}
-      payToken={PAY_TOKEN}
+    <TradeTicket
+      title={`${side === 'buy' ? 'Buy' : 'Sell'} ${symbol}`}
+      payToken={side === 'buy' ? 'USDG' : symbol}
       amount={amount}
       onAmount={(value) => {
         setSwapping(null);
