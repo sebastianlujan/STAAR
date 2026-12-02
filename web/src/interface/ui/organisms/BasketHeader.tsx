@@ -11,6 +11,7 @@ export type BasketHeaderProps = {
   symbol: string;
   nav: string;
   change: string;
+  changeLabel: string;
   direction: 'up' | 'down' | 'flat';
   state: StatusState;
   grade: GradeView;
@@ -19,7 +20,7 @@ export type BasketHeaderProps = {
   pending: PendingUpgradeNoteProps | null;
 };
 
-export function BasketHeader({ symbol, nav, change, direction, state, grade, ageSeconds, marketOpen, pending }: BasketHeaderProps) {
+export function BasketHeader({ symbol, nav, change, changeLabel, direction, state, grade, ageSeconds, marketOpen, pending }: BasketHeaderProps) {
   return (
     <header className={styles.header}>
       <div className={styles.title}>
@@ -35,7 +36,7 @@ export function BasketHeader({ symbol, nav, change, direction, state, grade, age
         <span className={styles.change} data-direction={direction}>
           {change}
         </span>
-        <span>1D</span>
+        <span>{changeLabel}</span>
         {ageSeconds === null ? null : <AgoText seconds={ageSeconds} />}
       </p>
       {pending ? <PendingUpgradeNote {...pending} /> : null}

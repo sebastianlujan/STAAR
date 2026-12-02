@@ -6,6 +6,7 @@ const props: BasketHeaderProps = {
   symbol: 'TECH',
   nav: '$900.00',
   change: '+1.25%',
+  changeLabel: '1D',
   direction: 'up',
   state: 'live',
   grade: { kind: 'graded', notch: 7, letter: 'C' },
