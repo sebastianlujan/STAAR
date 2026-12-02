@@ -1,0 +1,16 @@
+UnitStarrHookAccrual
+├── when a just in time position wraps a swap or a drip or another add
+│   ├── it should earn no rent accrued before it was added
+│   └── it should leave that rent to the liquidity in range before it
+├── when the seat holder swaps the price into its own range and drips
+│   └── it should not redirect rent accrued before the swap
+├── when two LPs provide equal liquidity over different spans
+│   └── it should pay each rent proportional to its liquidity-time
+├── when no liquidity is in range
+│   ├── it should never block a swap, an add or a removal
+│   └── it should move the rent to the carry, so liquidity added next earns none of it at once
+├── when the quote token rejects the rent transfer
+│   ├── it should never block a swap, an add or a removal
+│   └── it should leave the rent due for the next accrual
+└── when the seat's accrual reverts
+    └── it should still let LPs remove and add liquidity and swap
