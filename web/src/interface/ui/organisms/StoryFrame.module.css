@@ -2,10 +2,8 @@
   display: grid;
   gap: var(--space-4);
   min-height: 14rem;
-  padding: var(--space-5);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-lg);
-  background: var(--surface);
+  padding: var(--space-5) 0;
+  border-block: 1px solid var(--line);
   align-content: start;
 }
 
@@ -23,7 +21,10 @@
 
 .caption {
   color: var(--muted);
-  font-size: 0.8125rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
 }
 
 .note {
