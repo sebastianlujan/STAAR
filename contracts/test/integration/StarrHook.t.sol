@@ -73,15 +73,10 @@ contract IntegrationStarrHook is IntegrationBase {
     assertFalse(_frozen, 'basket frozen: stale feed, paused token or weekend gap');
 
     uint256 _before = IERC20(_config.currency0).balanceOf(address(this));
-    uint256 _usdgBefore = IERC20(_config.currency1).balanceOf(address(this));
     _swap();
     assertEq(_before - IERC20(_config.currency0).balanceOf(address(this)), _AMOUNT_IN, 'swapper SPY out');
-
-    // Unseated, the manager fee is the cap on the USDG output, escrowed as claims for the auction's drip
-    uint256 _managerFee = _pm.balanceOf(address(_hook.SEAT()), _key.currency1.toId());
-    uint256 _usdgOut = IERC20(_config.currency1).balanceOf(address(this)) - _usdgBefore;
-    assertGt(_managerFee, 0);
-    assertEq(_managerFee, (_usdgOut + _managerFee) * 500 / 1e6, 'manager fee');
+    // Unseated, LPs earn the whole fee and the hook mints no claims
+    assertEq(_pm.balanceOf(address(_hook.SEAT()), _key.currency1.toId()), 0, 'claims minted');
 
     // Growth is the fee on the input, per unit of liquidity; the pool's only liquidity is this test's
     (uint256 _growth0,) = StateLibrary.getFeeGrowthGlobals(_pm, _key.toId());

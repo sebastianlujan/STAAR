@@ -57,7 +57,7 @@ contract UnitStarrSeatAuctionPoolManager is PoolManagerHarness, IUnlockCallback 
     // A position 99 times the resting one, added right before the drip, shares one window, not half the rent
     modifyLiquidityRouter.modifyLiquidity(_poolKey, ModifyLiquidityParams(-60, 60, 99e18, 0), '');
     vm.expectEmit(address(_seat));
-    emit IStarrSeatAuction.Dripped(0, _WINDOW_RENT);
+    emit IStarrSeatAuction.Dripped(_WINDOW_RENT);
     _seat.drip();
     assertEq(_escrow(), _RENT - _WINDOW_RENT, 'the rest of the vested rent stays due');
     _assertDonated(0, _WINDOW_RENT);
@@ -104,18 +104,15 @@ contract UnitStarrSeatAuctionPoolManager is PoolManagerHarness, IUnlockCallback 
     _assertDonated(0, _WINDOW_RENT);
   }
 
-  function test_Drip_WhenClaimsAreEscrowed() external {
+  function test_Drip_WhenTheSeatHoldsClaims() external {
     _addLiquidity(-60, 60);
-    _seat.drip();
-    _assertDonated(0, 0);
-
     manager.unlock(abi.encode(address(_seat)));
-    vm.expectEmit(address(_seat));
-    emit IStarrSeatAuction.Dripped(_CLAIM0, _CLAIM1);
+
+    vm.recordLogs();
     _seat.drip();
-    assertEq(manager.balanceOf(address(_seat), currency0.toId()), 0);
-    assertEq(manager.balanceOf(address(_seat), currency1.toId()), 0);
-    _assertDonated(_CLAIM0, _CLAIM1);
+    assertEq(vm.getRecordedLogs().length, 0, 'claims are not rent');
+    assertEq(manager.balanceOf(address(_seat), currency1.toId()), _CLAIM1);
+    _assertDonated(0, 0);
   }
 
   function test_ClaimFees_WhenTheSeatIsAnOperator() external {
@@ -164,7 +161,7 @@ contract UnitStarrSeatAuctionPoolManager is PoolManagerHarness, IUnlockCallback 
     // One window of the new rent and the carry: (2 * _RENT + _RENT - _WINDOW_RENT) / 24
     vm.warp(block.timestamp + 1 hours);
     vm.expectEmit(address(_seat));
-    emit IStarrSeatAuction.Dripped(0, 123_264);
+    emit IStarrSeatAuction.Dripped(123_264);
     _seat.drip();
     for (uint256 _i = 1; _i < 2 * _TERM / 1 hours; ++_i) {
       vm.warp(block.timestamp + 1 hours);
@@ -179,7 +176,7 @@ contract UnitStarrSeatAuctionPoolManager is PoolManagerHarness, IUnlockCallback 
     _seat.unlockCallback(abi.encode(0, 0, 1));
   }
 
-  /// @notice Mints claims to the encoded account, as the hook does with the manager fee, and pays for them
+  /// @notice Mints claims to the encoded account, as the hook does with the seated fee, and pays for them
   function unlockCallback(bytes calldata _data) external returns (bytes memory) {
     address _to = abi.decode(_data, (address));
     _mintClaim(_to, currency0, _CLAIM0);

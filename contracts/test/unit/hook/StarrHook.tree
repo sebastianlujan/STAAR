@@ -26,6 +26,10 @@ UnitStarrHook
 │   └── it should revert with StarrHook_Frozen
 ├── when the basket is not frozen
 │   └── it should return the notch fee with the override flag and a zero delta
+├── when a manager is seated
+│   └── it should return a zero LP fee with the override flag
+├── when no manager is seated after a swap
+│   └── it should return a zero delta without minting
 ├── when the fees are valid
 │   └── it should keep every fee at most the ceiling and monotone
 └── when calling an admin selector

@@ -28,13 +28,11 @@ UnitStarrSeatAuction
 ├── when settling before the end
 │   └── it should revert with StarrSeatAuction_AuctionNotEnded
 ├── when settling after the end
-│   └── it should seat the winner at the cap, record the rent and clear the auction
+│   └── it should seat the winner, record the rent and clear the auction
 ├── when the term has ended
 │   └── it should open a new auction at the current notch floor
 ├── when calling a removed admin selector
 │   └── it should fail
-├── when no term is active
-│   └── it should seat the auction at the cap
 ├── when reading the manager
 │   └── it should return the winner only during its term
 └── when a term is settled after undonated rent

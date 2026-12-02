@@ -189,6 +189,25 @@ contract UnitStarrHook is Test {
     }
   }
 
+  function test_WhenAManagerIsSeated() external {
+    _reader.setRisk(_basket, 5, false);
+    vm.mockCall(address(_hook.SEAT()), abi.encodeCall(IStarrSeatAuction.manager, ()), abi.encode(address(1)));
+    vm.prank(_poolManager);
+    (,, uint24 _fee) =
+      _hook.beforeSwap(address(this), _key(_c0, _c1, LPFeeLibrary.DYNAMIC_FEE_FLAG, _SPACING), _swap(), '');
+    assertEq(_fee, LPFeeLibrary.OVERRIDE_FEE_FLAG);
+  }
+
+  function test_WhenNoManagerIsSeatedAfterASwap() external {
+    // the pool manager has no code, so a mint would revert
+    vm.prank(_poolManager);
+    (bytes4 _selector, int128 _delta) = _hook.afterSwap(
+      address(this), _key(_c0, _c1, LPFeeLibrary.DYNAMIC_FEE_FLAG, _SPACING), _swap(), BalanceDelta.wrap(-1), ''
+    );
+    assertEq(_selector, IHooks.afterSwap.selector);
+    assertEq(_delta, 0);
+  }
+
   function test_WhenTheFeesAreValid(uint24[12] memory _raw) external {
     uint24[12] memory _sorted;
     uint24 _previous;
@@ -220,6 +239,10 @@ contract UnitStarrHook is Test {
       (bool _ok,) = address(_hook).call(_calls[_i]);
       assertFalse(_ok);
     }
+  }
+
+  function _swap() internal pure returns (SwapParams memory) {
+    return SwapParams(true, -1e18, 0);
   }
 
   function _deploy(uint24[12] memory _f) internal returns (StarrHook _h) {

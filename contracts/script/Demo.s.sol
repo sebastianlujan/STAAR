@@ -32,8 +32,8 @@ import {SafeCastLib} from 'solady/utils/SafeCastLib.sol';
 import {RoundHints} from 'test/utils/RoundHints.sol';
 
 /// @notice The STARR flow on a local anvil fork of Robinhood Chain (4663). `demo()` deploys, seeds the real feeds,
-/// grades the basket, swaps at its fee, drips the escrowed manager fee and bids for the seat. Run next with the printed
-/// exports: `seat()` seats the bidder and swaps, `rent()` drips one hour of rent, `freeze()` freezes the grade. Forge
+/// grades the basket, swaps at its fee and bids for the seat. Run next with the printed exports: `seat()` seats the
+/// bidder, swaps and claims the fee, `rent()` drips one hour of rent, `freeze()` freezes the grade. Forge
 /// broadcasts after a run ends, so each run moves anvil's clock at most once, before its first transaction
 contract Demo is Deploy {
   using stdStorage for StdStorage;
@@ -78,13 +78,17 @@ contract Demo is Deploy {
     console.log(string.concat('export DEMO_LIQUIDITY_ROUTER=', vm.toString(address(_liquidity))));
   }
 
-  /// @notice Run after `demo()` with its exports: ends the auction, seats the bidder at the fee cap and swaps, checking
-  /// the manager's claims against the pool's own delta
+  /// @notice Run after `demo()` with its exports: ends the auction, seats the bidder and swaps, checking that LPs earn
+  /// no fee and the manager earns the grade fee as claims against the pool's own delta, then claims it as USDG
   function seat() external {
     DeploymentParams memory _p = _deploymentParams[block.chainid];
     StarrHook _hook = StarrHook(vm.envAddress('DEMO_HOOK'));
     IStarrSeatAuction _seat = _hook.SEAT();
+    IPoolManager _pm = IPoolManager(_p.poolManager);
+    PoolKey memory _key = _keyOf(_p, _hook);
+    Currency _usdg = Currency.wrap(_p.currency1);
     _warp(_seat.AUCTION_DURATION());
+    (uint256 _growthBefore,) = StateLibrary.getFeeGrowthGlobals(_pm, _key.toId());
 
     vm.startBroadcast();
     (, address _sender,) = vm.readCallers();
@@ -92,24 +96,26 @@ contract Demo is Deploy {
     vm.recordLogs();
     PoolSwapTest(payable(vm.envAddress('DEMO_SWAP_ROUTER')))
       .swap(
-        _keyOf(_p, _hook),
+        _key,
         SwapParams(true, -int256(_AMOUNT_IN), TickMath.MIN_SQRT_PRICE + 1),
         PoolSwapTest.TestSettings(false, false),
         ''
       );
-    uint256 _earned = IPoolManager(_p.poolManager).balanceOf(_sender, Currency.wrap(_p.currency1).toId());
+    uint256 _earned = _pm.balanceOf(_sender, _usdg.toId());
     // The manager pulls its claims: the seat burns them as its operator and pays it the USDG
-    IPoolManager(_p.poolManager).setOperator(address(_seat), true);
-    _seat.claimFees(Currency.wrap(_p.currency1), _earned);
+    _pm.setOperator(address(_seat), true);
+    _seat.claimFees(_usdg, _earned);
     vm.stopBroadcast();
 
-    IStarrSeatAuction.Term memory _term = _seat.term();
-    console.log('settle: manager / term end (unix s)', _term.manager, _term.end);
+    console.log('settle: manager / term end (unix s)', _seat.manager(), _seat.term().end);
+    (uint256 _growthAfter,) = StateLibrary.getFeeGrowthGlobals(_pm, _key.toId());
+    vm.assertEq(_growthAfter, _growthBefore, 'LPs earned a fee while seated');
     // The swap sells SPY for USDG, so the fee is on USDG, the unspecified currency
-    uint256 _expected = FixedPointMathLib.abs(_poolAmount1(_p.poolManager)) * _seat.MANAGER_FEE_CAP() / 1e6;
-    console.log('seated swap: manager fee earned as claims / expected (USDG units)', _earned, _expected);
-    vm.assertEq(_earned, _expected, 'manager fee is not abs(unspecified delta) * cap / 1e6');
-    vm.assertEq(IPoolManager(_p.poolManager).balanceOf(_sender, Currency.wrap(_p.currency1).toId()), 0, 'claims left');
+    (uint8 _notch,) = _hook.RISK_READER().riskOf(_hook.BASKET());
+    uint256 _expected = FixedPointMathLib.abs(_poolAmount1(_p.poolManager)) * _hook.feeByNotch(_notch) / 1e6;
+    console.log('seated swap: grade fee earned as claims / expected (USDG units)', _earned, _expected);
+    vm.assertEq(_earned, _expected, 'manager fee is not abs(unspecified delta) * feeByNotch(notch) / 1e6');
+    vm.assertEq(_pm.balanceOf(_sender, _usdg.toId()), 0, 'claims left after claimFees');
     console.log('claimFees: claims burned and paid to the manager as USDG');
   }
 
@@ -119,7 +125,7 @@ contract Demo is Deploy {
     IStarrSeatAuction _seat = StarrHook(vm.envAddress('DEMO_HOOK')).SEAT();
     _warp(_RENT_ADVANCE);
 
-    // The auction's USDG is the winning rent; the escrowed claims are ERC-6909, not USDG
+    // The auction's USDG is the winning rent
     uint256 _held = IERC20(_p.currency1).balanceOf(address(_seat));
     vm.startBroadcast();
     _seat.drip();
@@ -250,20 +256,9 @@ contract Demo is Deploy {
     vm.assertApproxEqAbs(_feePaid, (_AMOUNT_IN * _fee) / 1e6, 2, 'fee charged is not feeByNotch(notch)');
   }
 
-  /// @dev The unseated swap's manager fee was escrowed as the auction's claims; `drip` donates them to the LPs, then
-  /// the sender bids its notch's rent floor
+  /// @dev The unseated swap paid its fee to the LPs; the sender now bids its notch's rent floor for the fee stream
   function _unseated(DeploymentParams memory _p, StarrRiskOracle _oracle, StarrHook _hook) internal {
     IStarrSeatAuction _seat = _hook.SEAT();
-    IPoolManager _pm = IPoolManager(_p.poolManager);
-    PoolId _id = _keyOf(_p, _hook).toId();
-    uint256 _claims = _pm.balanceOf(address(_seat), Currency.wrap(_p.currency1).toId());
-    (, uint256 _growthBefore) = StateLibrary.getFeeGrowthGlobals(_pm, _id);
-    _seat.drip();
-    (, uint256 _growthAfter) = StateLibrary.getFeeGrowthGlobals(_pm, _id);
-    uint256 _donated = ((_growthAfter - _growthBefore) * StateLibrary.getLiquidity(_pm, _id)) >> 128;
-    console.log('unseated swap: manager fee escrowed as claims / donated by drip (USDG units)', _claims, _donated);
-    vm.assertApproxEqAbs(_donated, _claims, 1, 'drip did not donate the escrowed claims');
-
     (uint8 _notch,) = _oracle.riskOf(_hook.BASKET());
     uint256 _floor = _seat.minRent(_notch);
     IERC20(_p.currency1).approve(address(_seat), _floor);
