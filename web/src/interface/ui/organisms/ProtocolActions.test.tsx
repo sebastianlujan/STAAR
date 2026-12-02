@@ -10,8 +10,9 @@ describe('ProtocolActions', () => {
     for (const call of ['vault.mint, vault.redeem', 'factory.createBasket, seat.bid', 'oracle.riskOf(basket)']) expect(html).toContain(call);
   });
 
-  it('links only what the app wires and marks the rest Coming soon', () => {
-    expect(html.match(/Coming soon/g)).toHaveLength(1);
+  it('links every action the app wires', () => {
+    expect(html).not.toContain('Coming soon');
+    expect(html).toMatch(/href="\/app\/protocol"[^>]*>Call the keeper functions</);
     expect(html).toMatch(/href="\/app"[^>]*>Trade in the app</);
     expect(html).toMatch(/href="\/app\/earn"[^>]*>Add or remove liquidity</);
     expect(html).toMatch(/href="\/app\/curate"[^>]*>See the fee-rights seat</);

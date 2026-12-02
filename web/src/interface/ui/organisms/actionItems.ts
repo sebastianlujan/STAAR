@@ -54,7 +54,7 @@ export const PROTOCOL_ACTIONS: readonly ProtocolAction[] = [
     does: 'Sample the oracle, poke the grade and drip rent so the grade never goes stale.',
     money: 'Dripping tips the caller a small part of the rent.',
     call: 'oracle.sample, oracle.poke, seat.drip',
-    app: null,
+    app: { href: '/app/protocol', label: 'Call the keeper functions' },
   },
   {
     id: 'integrate',
