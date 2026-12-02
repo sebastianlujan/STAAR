@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { Badge } from '../atoms/Badge';
 import { Button } from '../atoms/Button';
 import { StatTile } from '../molecules/StatTile';
@@ -19,9 +20,10 @@ export type SeatCardProps = {
   settle: SeatAction | null;
   busy: boolean;
   status: TxStatusProps | null;
+  children?: ReactNode;
 };
 
-export function SeatCard({ symbol, phase, holder, term, feeRights, auction, floor, floorNote, claims, refund, settle, busy, status }: SeatCardProps) {
+export function SeatCard({ symbol, phase, holder, term, feeRights, auction, floor, floorNote, claims, refund, settle, busy, status, children }: SeatCardProps) {
   const actions = [...claims, ...(refund ? [refund] : []), ...(settle ? [settle] : [])];
   return (
     <article className={styles.card} aria-label={`${symbol} fee-rights seat`}>
@@ -50,6 +52,7 @@ export function SeatCard({ symbol, phase, holder, term, feeRights, auction, floo
         </div>
       ) : null}
       {status ? <TxStatus {...status} /> : null}
+      {children}
     </article>
   );
 }

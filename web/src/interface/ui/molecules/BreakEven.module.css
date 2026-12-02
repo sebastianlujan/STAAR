@@ -1,0 +1,41 @@
+.box {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.box h3 {
+  font-size: 1rem;
+}
+
+.note,
+.pnl {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+
+.note b,
+.pnl b {
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-weight: 400;
+}
+
+.slider {
+  display: grid;
+  gap: var(--space-2);
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+
+.slider input {
+  accent-color: var(--ice);
+}
+
+.pnl[data-tone='up'] b {
+  color: var(--green);
+}
+
+.pnl[data-tone='down'] b {
+  color: var(--red);
+}

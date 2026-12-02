@@ -5,6 +5,7 @@ import { useServices } from '../ServicesProvider';
 import { Skeleton } from '../ui/atoms/Skeleton';
 import { SeatCard } from '../ui/organisms/SeatCard';
 import styles from './EarnContainer.module.css';
+import { BidContainer } from './BidContainer';
 import { accountOf, seatCardOf } from './curateView';
 import { useCurate, useSeatAccount } from './useCurate';
 import { useAdvancing } from './useEarn';
@@ -27,7 +28,9 @@ function SeatContainer({ row }: { row: CurateRow }) {
       settle={seat.capability('settle') === 'live' && row.epoch.kind === 'ended' ? { label: 'Settle auction', onClick: () => flow.run((onState) => seat.settle(row.address, onState)) } : null}
       busy={flow.busy}
       status={flow.status}
-    />
+    >
+      <BidContainer row={row} />
+    </SeatCard>
   );
 }
 

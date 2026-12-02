@@ -1,0 +1,38 @@
+'use client';
+
+import { useState } from 'react';
+import type { CurateRow } from '../../application/use-cases/listCurate';
+import { useServices } from '../ServicesProvider';
+import { BreakEven } from '../ui/molecules/BreakEven';
+import { BidForm } from '../ui/organisms/BidForm';
+import { bidViewOf, breakEvenOf } from './bidView';
+import { useTxFlow } from './useTxFlow';
+import styles from './BidContainer.module.css';
+
+export function BidContainer({ row }: { row: CurateRow }) {
+  const services = useServices();
+  const [amount, setAmount] = useState('');
+  const [percent, setPercent] = useState(100);
+  const flow = useTxFlow();
+  if (services.status !== 'ready') return null;
+  const { seat } = services.services.ports;
+  const view = bidViewOf(row, amount, seat.capability('bid'));
+  const bid = view.amount;
+  return (
+    <div className={styles.grid}>
+      <BidForm
+        amount={amount}
+        onAmount={(value) => {
+          flow.reset();
+          setAmount(value);
+        }}
+        minimum={view.minimum}
+        unit={row.currencies[1].symbol}
+        preview={view.preview}
+        cta={{ ...view.cta, busy: flow.busy, onClick: () => bid !== null && flow.run((onState) => seat.bid(row.address, bid, onState)) }}
+        status={flow.status}
+      />
+      <BreakEven {...breakEvenOf(row, view.rent, percent)} onVolume={setPercent} />
+    </div>
+  );
+}
