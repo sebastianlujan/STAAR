@@ -2,6 +2,7 @@ import { aprBreakdown, inRangeValueEstimate, type AprBreakdown } from '../../dom
 import { lpFeeOf } from '../../domain/fee';
 import type { Address, Pips, Seconds } from '../../domain/types';
 import type { Watch } from '../ports/capability';
+import type { PoolSnapshot } from '../ports/pool';
 import type { Ports } from '../ports/ports';
 import { poll } from './poll';
 import { riskViewOf } from './riskView';
@@ -13,6 +14,7 @@ export type EarnRow = {
   symbol: string;
   tvl: bigint;
   quoteDecimals: number;
+  pool: Pick<PoolSnapshot, 'tick' | 'tickSpacing' | 'currencies'>;
   gradeFeePips: Pips;
   lpFeePips: Pips;
   frozen: boolean;
@@ -39,6 +41,7 @@ export async function listEarn({ marketData, risk, seat, pool }: Reads): Promise
           symbol,
           tvl,
           quoteDecimals: poolSnapshot.currencies[1].decimals,
+          pool: { tick: poolSnapshot.tick, tickSpacing: poolSnapshot.tickSpacing, currencies: poolSnapshot.currencies },
           gradeFeePips: view.feePips,
           lpFeePips: lpFeeOf(view.feePips, seated),
           frozen: snapshot.onchain.frozen,
