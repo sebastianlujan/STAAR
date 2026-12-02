@@ -4,3 +4,9 @@ node_modules/
 !.env.example
 .DS_Store
 ops/fork/config.json
+
+web/.next/
+web/scene/out/
+web/next-env.d.ts
+*.blend
+*.tsbuildinfo
