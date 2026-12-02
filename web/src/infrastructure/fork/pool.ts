@@ -1,13 +1,13 @@
 import type { TxResult } from '../../application/ports/capability';
 import type { LiquidityOrder, PoolPort } from '../../application/ports/pool';
 import type { WalletPort } from '../../application/ports/wallet';
-import { liquidityForAmounts } from '../../domain/liquidity';
-import type { Address } from '../../domain/types';
+import { liquidityForAmounts, mintedTokenId, positionRange } from '../../domain/liquidity';
+import type { Address, Hex } from '../../domain/types';
 import { positionsAbi, stateViewAbi } from './abi';
 import { planApprovals } from './approvals';
-import type { ForkClient } from './client';
+import { lower, orNull, type ForkClient } from './client';
 import { encodeBurnPosition, encodeDecreaseLiquidity, encodeMintPosition } from './encode/uniswap';
-import type { PoolKeys } from './poolKey';
+import type { PoolKey, PoolKeys } from './poolKey';
 import { guarded, signerOf, withRentMargin } from './sendPlan';
 import type { createTokenReader } from './token';
 
@@ -15,6 +15,7 @@ export type PoolDeps = { client: ForkClient; stateView: Address; positionManager
 
 const DEADLINE_TTL = 1200n;
 const MAX_TICK = 887_272;
+const samePool = (a: PoolKey, b: PoolKey): boolean => lower(a.currency0) === lower(b.currency0) && lower(a.currency1) === lower(b.currency1) && lower(a.hooks) === lower(b.hooks);
 const invalid = (detail: string): TxResult => ({ kind: 'rejected', error: { kind: 'invalid', detail } });
 
 export function createForkPool({ client, stateView, positionManager, permit2, wallet, keys, tokenOf }: PoolDeps): PoolPort {
@@ -62,5 +63,18 @@ export function createForkPool({ client, stateView, positionManager, permit2, wa
         const call = liquidity >= held ? encodeBurnPosition(exit) : encodeDecreaseLiquidity({ ...exit, liquidity });
         return [withRentMargin(call)];
       }, onState),
+    mintedPosition: async (hash: Hex) => mintedTokenId((await client.getTransactionReceipt({ hash })).logs, positionManager),
+    async readPositions(basket, tokenIds) {
+      const { number: blockNumber } = await client.getBlock({ blockTag: 'latest' });
+      const { key: pool } = await keys(basket, blockNumber);
+      const read = { address: positionManager, abi: positionsAbi, blockNumber } as const;
+      const found = await Promise.all(
+        tokenIds.map(async (tokenId) => {
+          const [info, liquidity] = await Promise.all([orNull(client.readContract({ ...read, functionName: 'getPoolAndPositionInfo', args: [tokenId] })), orNull(client.readContract({ ...read, functionName: 'getPositionLiquidity', args: [tokenId] }))]);
+          return info !== null && liquidity !== null && samePool(info[0], pool) ? { tokenId, liquidity, ...positionRange(info[1]) } : null;
+        }),
+      );
+      return found.filter((position) => position !== null);
+    },
   };
 }

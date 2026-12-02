@@ -126,6 +126,8 @@ export const createFakePool = (capabilities: Capabilities<'addRemove'> = {}, tx:
   readPool: async () => samplePool,
   addLiquidity: async () => tx,
   removeLiquidity: async () => tx,
+  mintedPosition: async () => null,
+  readPositions: async () => [],
 });
 
 export type FakeSeat = SeatPort & { seat: Channel<SeatSnapshot> };

@@ -2,6 +2,7 @@ import { Button } from '../atoms/Button';
 import type { CapabilityValue } from '../atoms/ComingSoon';
 import { AmountField } from '../molecules/AmountField';
 import { CapabilityGate } from '../molecules/CapabilityGate';
+import { PositionItem, type PositionItemProps } from '../molecules/PositionItem';
 import { TxStatus, type TxStatusProps } from '../molecules/TxStatus';
 import styles from './LiquidityForm.module.css';
 
@@ -16,6 +17,7 @@ export type LiquidityFormProps = {
   onAmount: (index: 0 | 1, value: string) => void;
   rangeNote: { text: string; inRange: boolean };
   add: { disabled: boolean; onClick: () => void };
+  positions: readonly PositionItemProps[];
   positionId: string;
   onPositionId: (value: string) => void;
   remove: { disabled: boolean; onClick: () => void };
@@ -23,7 +25,7 @@ export type LiquidityFormProps = {
   status: TxStatusProps | null;
 };
 
-export function LiquidityForm({ capability, symbols, ranges, range, onRange, amounts, onAmount, rangeNote, add, positionId, onPositionId, remove, busy, status }: LiquidityFormProps) {
+export function LiquidityForm({ capability, symbols, ranges, range, onRange, amounts, onAmount, rangeNote, add, positions, positionId, onPositionId, remove, busy, status }: LiquidityFormProps) {
   return (
     <CapabilityGate capability={capability}>
       <div className={styles.form}>
@@ -50,8 +52,17 @@ export function LiquidityForm({ capability, symbols, ranges, range, onRange, amo
         </section>
         <section className={styles.column} aria-label="Remove liquidity">
           <h3>Remove liquidity</h3>
+          {positions.length === 0 ? (
+            <p className={styles.hint}>Positions you add from this browser are listed here.</p>
+          ) : (
+            <ul className={styles.positions} aria-label="Your positions">
+              {positions.map((position) => (
+                <PositionItem key={position.id} {...position} disabled={position.disabled || busy} />
+              ))}
+            </ul>
+          )}
           <label className={styles.select}>
-            <span>Position token id</span>
+            <span>Or enter a position token id</span>
             <input inputMode="numeric" autoComplete="off" placeholder="e.g. 42" value={positionId} onChange={(event) => onPositionId(event.target.value)} />
           </label>
           <p className={styles.hint}>Exits never freeze: removal stays open even when swaps are paused.</p>

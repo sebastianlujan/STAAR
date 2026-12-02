@@ -24,5 +24,7 @@ export function createDemoPool(engine: DemoEngine): PoolPort {
     },
     addLiquidity: async () => ({ kind: 'simulated' }),
     removeLiquidity: async () => ({ kind: 'simulated' }),
+    mintedPosition: async () => null,
+    readPositions: async () => [],
   };
 }
