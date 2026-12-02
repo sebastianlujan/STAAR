@@ -1,11 +1,8 @@
 # Frontend integration contract
 
-The app in `web/` talks to the backend only through what this page lists. It covers `develop` at `6d67b36`, plus the API that two open issues will add:
+The app in `web/` talks to the backend only through what this page lists. It covers `develop` at `8ae737e`: one hook and one seat contract serve every basket, keyed by the basket address (#106, [ADR 0010](adr/0010-modular-singletons.md)), and the factory creates the baskets (#84).
 
-- **Lands with #106**: one hook and one seat contract serve every basket, keyed by the basket address. Names and argument order below are agreed. Selectors and exact signatures get filled in when that code merges, so do not hard-code them before then.
-- **Lands with #84**: the basket factory and registry. The same rule applies.
-
-Everything else on this page has been checked. Selectors and topics come from `cast sig` and `cast sig-event`. Uniswap layouts come from the `v4-periphery` source. Every periphery selector listed here appears in the deployed bytecode on chain 4663, and the router layout was tested on-chain.
+Everything on this page has been checked. Selectors and topics come from `cast sig` and `cast sig-event` on the real signatures, with structs and `Currency` as their ABI types. Uniswap layouts come from the `v4-periphery` source. Every periphery selector listed here appears in the deployed bytecode on chain 4663, and the router layout was tested on-chain.
 
 Conventions:
 - Amounts are raw integers (BigInt): USDG has 6 decimals, basket and leg tokens have 18. Read `decimals()` rather than assuming.
@@ -18,8 +15,9 @@ Conventions:
 | --- | --- |
 | Investor | Mints and redeems the basket; swaps BASKET and USDG |
 | LP | Adds and removes liquidity in the BASKET/USDG pool; earns fees and rent |
-| Curator | Bids for the pool's seat; earns the grade fee while seated and claims it |
+| Curator | Bids for a basket pool's seat; earns the grade fee while seated and claims it |
 | Keeper (anyone) | Pokes the grade, drips rent, settles auctions |
+| Creator (anyone) | Creates a basket in the factory and opens its pool at NAV |
 
 - **Unseated:** LPs earn the grade fee `feeByNotch(notch)` on every swap.
 - **Seated:** the LP fee is 0. The hook takes the same grade fee from each swap and mints it to the curator as ERC-6909 claims in the PoolManager.
@@ -54,8 +52,8 @@ The file is served as-is (see `ops/fork/config.example.json`). It returns 503 `{
 | `tokens.legs[]` | `{ symbol, address }` | Leg tokens the faucet hands out |
 | `periphery` | object | `poolManager`, `positionManager`, `universalRouter`, `permit2`, `v4Quoter`, `stateView` |
 | `oracle` | address | `StarrRiskOracle` |
-| `factory` | address | Basket factory; zero until #84 |
-| `baskets[]` | `{ name, vault, hook, seat, poolId }` | One entry per basket. After #106, every entry has the same `hook` and `seat`. After #84, read the list from the factory instead |
+| `factory` | address | `StarrBasketFactory` |
+| `baskets[]` | `{ name, vault, hook, seat, poolId }` | One entry per basket; every entry has the same `hook` and `seat`. The factory is the source of truth for which baskets exist (section 3) |
 
 Zero addresses in the example file are placeholders.
 
@@ -99,22 +97,41 @@ All reads go through `eth_call`. Read one screen at a single block number, the w
 | ERC-20 `allowance(address owner, address spender)` | `0xdd62ed3e` | `uint256` |
 | StateView `getSlot0(bytes32 poolId)` | `0xc815641c` | `(uint160 sqrtPriceX96, int24 tick, uint24 protocolFee, uint24 lpFee)` |
 | StateView `getLiquidity(bytes32 poolId)` | `0xfa6793d5` | `uint128` in-range liquidity |
+| factory `basketCount()` | `0x4dab0576` | `uint256` |
+| factory `basketAt(uint256 index)` | `0x98342efd` | `address`, in creation order; `Panic(0x32)` when `index >= basketCount()` |
+| factory `isBasket(address token)` | `0xeb44d482` | `bool`: whether the factory created it |
+| factory `predecessorOf(address basket)` | `0xea06ff96` | `address` the basket succeeds ([ADR 0011](adr/0011-rebalancing-by-versions.md)), zero for none. The creator's claim, not a proof |
+| factory `ORACLE()` / `QUOTE()` | `0x38013f02` / `0x9c579839` | oracle `address` / USDG `address` |
+
+List baskets with `basketCount()` and `basketAt(i)`; `config.baskets` only adds display names.
 
 The grade card's detail reads (sigma, beta, moments, feeds, pause flags) and its freeze-reason logic are in `web/grade-card/chain.mjs` and `model.mjs`. Reuse them; their selectors match `cast sig`.
 
 Do not display `slot0.lpFee` as the pool fee. The hook overrides the fee on every swap and never stores it. Show `feeByNotch(notch)` when unseated. When seated, show "0 to LPs, grade fee to the curator".
 
-### Pool key (lands with #106)
+### Pool key
 
-`PoolKey = (address currency0 = basket vault, address currency1 = USDG, uint24 fee = 0x800000, int24 tickSpacing, address hooks = hook)`.
+`hook.poolKeyOf(basket)` returns `PoolKey = (address currency0 = basket vault, address currency1 = USDG, uint24 fee = 0x800000, int24 tickSpacing = hook.TICK_SPACING(), address hooks = hook)`.
 
 - `0x800000` is the dynamic-fee flag.
-- `tickSpacing` comes from the hook singleton; the getter name lands with #106.
+- `poolKeyOf` is a pure derivation, so it returns a key before the pool exists. The pool exists once `getSlot0(poolId).sqrtPriceX96 != 0`.
 - `poolId = keccak256(abi.encode(currency0, currency1, fee, tickSpacing, hooks))`. Check that it matches `poolId` in the config.
 
-### Hook (lands with #106)
+### Hook
 
-The single hook exposes the oracle, the factory, the quote token, the tick spacing and the fee schedule, including `feeByNotch(uint8 notch) returns (uint24 pips)`, where 1e6 = 100%. Today each basket has its own hook with `RISK_READER()`, `BASKET()`, `CURRENCY0()`, `CURRENCY1()`, `TICK_SPACING()`, `SEAT()` and `feeByNotch(uint8)`, and that is what the grade card reads now.
+| Call | Selector | Returns |
+| --- | --- | --- |
+| hook `QUOTE()` | `0x9c579839` | `address` USDG, every pool's currency1 |
+| hook `REGISTRY()` | `0x06433b1b` | `address` of the basket factory |
+| hook `RISK_READER()` | `0x12d05492` | `address` of the oracle |
+| hook `SEATS()` | `0x94736694` | `address` of the seat auction, which the hook deployed |
+| hook `TICK_SPACING()` | `0x46ca626b` | `int24`, every pool's tick spacing |
+| hook `feeByNotch(uint8 notch)` | `0x6584b7cd` | `uint24` pips, 1e6 = 100%; notches above 11 read as 11 |
+| hook `poolKeyOf(address basket)` | `0x8652edf9` | `(address,address,uint24,int24,address)` PoolKey |
+
+The old per-basket getters `BASKET()`, `CURRENCY0()`, `CURRENCY1()` and `SEAT()` are gone: a pool's basket is its `currency0`. `web/grade-card` still reads them.
+
+Deployed fees come from `sim/out/params.json` ([sim/README.md](../sim/README.md), #139): `[100, 100, 100, 100, 127, 173, 233, 310, 398, 608, 1004, 1500]` pips by notch, 0.01% to 0.15%. Read `feeByNotch` rather than hard-coding them.
 
 ### Swap quote
 
@@ -144,15 +161,21 @@ The PositionManager does not enumerate positions per owner. Keep the token ids f
 | PoolManager `balanceOf(address owner, uint256 id)` | `0x00fdd58e` | `uint256` claims; `id = uint256(uint160(currency))`. Read both pool currencies |
 | PoolManager `isOperator(address owner, address operator)` | `0xb6363cf2` | `bool`: whether the seat may burn the owner's claims |
 
-### Seat and epoch state (lands with #106)
+### Seat and epoch state
 
-| Call | Returns |
-| --- | --- |
-| `manager(address basket)` | `address` of the seated curator; zero outside a term |
-| `auction(address basket)` | `(address bidder, uint40 end, uint256 amount)`; all zero when no auction is open |
-| `term(address basket)` | `(address manager, uint40 end)` of the current or last term |
-| `refunds(address bidder)` | `uint256` withdrawable, global across baskets |
-| `minRent(uint8 notch)`, `AUCTION_DURATION()`, `TERM_DURATION()` | Bid floor in USDG units, and durations in seconds. These are seat-wide on develop; #106 decides whether they stay global |
+| Call | Selector | Returns |
+| --- | --- | --- |
+| seat `manager(address basket)` | `0xd4d2e7f2` | `address` of the seat holder; zero outside a term |
+| seat `auction(address basket)` | `0x38dea895` | `(address bidder, uint40 end, uint256 amount)`; all zero when no auction is open |
+| seat `term(address basket)` | `0x0bb40bbd` | `(address manager, uint40 end)` of the current or last term |
+| seat `refunds(address bidder)` | `0xbc3da535` | `uint256` withdrawable, global across baskets |
+| seat `minRent(uint8 notch)` | `0x07d8c2ae` | `uint256` bid floor in USDG units, global; notches above 11 read as 11 |
+| seat `AUCTION_DURATION()` / `TERM_DURATION()` | `0xa271e525` / `0xa3dbd329` | `uint40` seconds, global |
+| seat `HOOK()` | `0xa54eb242` | `address` of the hook |
+
+The seat has no getter for a basket's rent, carry or last drip. Take the rent from the `Settled` receipt.
+
+Deployed floors come from `sim/out/params.json` (#139): 10 USDG per 1-day term for notches 0 to 3, rising to 150 USDG at notch 11 (`10e6` to `150e6` units).
 
 ## 4. Writes
 
@@ -191,7 +214,7 @@ params[1] = abi.encode(address currencyIn, uint256 amountIn)   // SETTLE_ALL: th
 params[2] = abi.encode(address currencyOut, uint256 minOut)    // TAKE_ALL: the least to receive
 ```
 
-`zeroForOne = (currencyIn == currency0)`. BASKET to USDG is `true` once the basket is `currency0` (#84). The deployed router accepts only this six-field layout. The older layout without `minHopPriceX36` reverts with empty data.
+`zeroForOne = (currencyIn == currency0)`. BASKET to USDG is `true`: the basket is always `currency0`. The deployed router accepts only this six-field layout. The older layout without `minHopPriceX36` reverts with empty data.
 
 ### Add and remove liquidity (#98)
 
@@ -222,17 +245,25 @@ params[1]  = abi.encode(address currency0, address currency1)
 | Full exit | `0x0311` (BURN_POSITION, TAKE_PAIR) | `abi.encode(uint256 tokenId, uint128 amount0Min, uint128 amount1Min, bytes hookData)`, then the same TAKE_PAIR |
 | Collect fees and rent | `0x0111` with `liquidity = 0` | As for a partial exit |
 
-### Seat and curator fees (#99, lands with #106)
+### Seat and curator fees (#99)
 
 | Action | Transactions |
 | --- | --- |
-| Bid | USDG `approve(seat, amount)`, then `bid(address basket, uint256 amount)`. The seat pulls USDG with `transferFrom`, not Permit2 |
-| Settle | `settle(address basket)`, anyone, once the auction has ended |
-| Refund | `withdrawRefund()`, global; returns without effect when nothing is owed |
-| Drip | `drip(address basket)`, anyone |
-| Claim fees | Once: PoolManager `setOperator(address seat, bool true)` (`0x558a7297`), which emits `OperatorSet(address indexed owner, address indexed operator, bool approved)` (`0xceb576d9f15e4e200fdb5096d64d5dfd667e16def20c1eefd14256d8e3faa267`). Then `claimFees(address currency, uint256 amount)`, global, at most `balanceOf(owner, id)`. Claims are only ever burned from the caller |
+| Bid | USDG `approve(seat, amount)` (`0x095ea7b3`), then `bid(address basket, uint256 amount)` (`0x59d667a5`). The seat pulls USDG with `transferFrom`, not Permit2. The basket's pool must be initialized |
+| Settle | `settle(address basket)` (`0x6a256b29`), anyone, once the auction has ended |
+| Refund | `withdrawRefund()` (`0x110f8874`), global; returns without effect when nothing is owed |
+| Drip | `drip(address basket)` (`0x67a5cd06`), anyone |
+| Claim fees | Once: PoolManager `setOperator(address seat, bool true)` (`0x558a7297`), which emits `OperatorSet(address indexed owner, address indexed operator, bool approved)` (`0xceb576d9f15e4e200fdb5096d64d5dfd667e16def20c1eefd14256d8e3faa267`). Then `claimFees(address currency, uint256 amount)` (`0x5c46ff99`), global across baskets, at most `balanceOf(owner, id)`. Claims are only ever burned from the caller |
 
-These events exist on develop: `BidPlaced(bidder, amount, end)`, `Settled(manager, rent, termEnd)`, `RefundWithdrawn(bidder, amount)`, `Dripped(rent)` and `FeesClaimed(owner, currency, amount)`. Their keyed forms and topics land with #106.
+The seat emits:
+
+| Event | Topic |
+| --- | --- |
+| `BidPlaced(address indexed basket, address indexed bidder, uint256 amount, uint40 end)` | `0xf3ca99edd7bd8823189b792672c901e8527c9393e2a05f9df7222a339da365ab` |
+| `Settled(address indexed basket, address indexed manager, uint256 rent, uint40 termEnd)` | `0x3211bcc3ea9cd826f7363b780befb90f799b9796459dae2825f4bb620c94c8d9` |
+| `RefundWithdrawn(address indexed bidder, uint256 amount)` | `0x3d97f39b86d061200a7834082f5926e58ec10fd85a9d6930f497729d5e6cc35c` |
+| `Dripped(address indexed basket, uint256 rent)` | `0x0daf449977d5acafa35195e10b3eb92f97839892a6653afaba222379b58d8a9b` |
+| `FeesClaimed(address indexed owner, address currency, uint256 amount)` | `0xfe3464cd748424446c37877c28ce5b700222c5bc9f90d908afcc4e5cb22707ff` |
 
 ### Poke the grade (#99)
 
@@ -240,14 +271,20 @@ oracle `poke(address basket)` (`0xb1a997ac`). Anyone may call it.
 - Emits `Poked(address indexed basket, uint8 notch, bool frozen, uint256 sigma)`, topic `0x2486adf417333218841ad1478fbbcc061e92e48bfd08c355a00096b544acd7a7`.
 - Read `riskOf` again afterwards.
 
-### Basket factory (#84, #85, lands with #84)
+### Create a basket and open its pool (#84, #85)
 
-The factory creates basket tokens only. It is ownerless and immutable.
-- Planned views: `isBasket(address)`, `basketCount()`, `basketAt(i)` and `predecessorOf(vault)`. The predecessor is zero or an earlier basket, the version link for a rebalance.
-- Planned event: `BasketCreated`.
-- Each basket's vault sorts below USDG, so the basket is always `currency0`.
-- Anyone creates a basket's pool through PoolManager `initialize(PoolKey key, uint160 sqrtPriceX96) returns (int24 tick)` (`0x6276cbbe`). After #106, the hook rejects any start price more than 1% away from the basket's NAV.
-- Until #84 lands, list baskets from `config.baskets`.
+The factory creates basket tokens only. It is ownerless and immutable. Anyone may call every step.
+
+1. Pick legs registered in the oracle (oracle `feedOf(address leg)` (`0x4b45e8a6`) is non-zero) and their units per 1e18 shares.
+2. Mine a salt off-chain so the basket sorts below USDG: `address(uint160(uint256(keccak256(0xff ++ factory ++ salt ++ initCodeHash))))` must be below `QUOTE()`, with `initCodeHash` from factory `basketInitCodeHash(string name, string symbol, address[] legs, uint256[] units)` (`0xd24409dd`). The address does not depend on the caller.
+3. factory `createBasket(string name, string symbol, address[] legs, uint256[] units, bytes32 salt, address predecessor) returns (address basket)` (`0xc057497b`).
+   - Name and symbol are at most 32 bytes. `predecessor` is zero or an earlier basket, the version link for a rebalance.
+   - The same salt and arguments again reverts: that basket already exists.
+   - Emits `BasketCreated(address indexed basket, address indexed predecessor, string name, string symbol, address[] legs, uint256[] units)`, topic `0xd1fa136e93f225a94d0e1728302e8e292f271e617984ade720c947daf8fb0004`.
+4. PoolManager `initialize(PoolKey key, uint160 sqrtPriceX96) returns (int24 tick)` (`0x6276cbbe`) with `key = hook.poolKeyOf(basket)`, once per basket.
+   - NAV in USD per share, as a WAD: the sum over `legs()` of `units_i * answer_i / 10^decimals_i`, with each leg feed's `latestRoundData()` (`0xfeaf968c`) answer and `decimals()`. USDG counts as 1 USD. `navOf` in `web/src/domain/nav.ts` computes the same value, up to rounding.
+   - `sqrtPriceX96 = sqrt(nav * 10^usdgDecimals / 10^36) * 2^96`. The hook rejects a price (not sqrt price) more than 1% from NAV with `StarrHook_InvalidPrice()`, and any other key with `StarrHook_InvalidPoolKey()`, both inside `WrappedError`.
+5. Until step 4, bids revert with `StarrSeatAuction_PoolNotInitialized()`.
 
 ## 5. Rules the UI must respect
 
@@ -255,8 +292,8 @@ The factory creates basket tokens only. It is ownerless and immutable.
   - A basket that was never poked reads `(11, true)`.
   - A grade not poked within 25h (73h from Saturday to Monday) reads frozen, so a keeper poke can clear it.
 - **Exits always work:** remove liquidity, redeem, claim owed legs, mint, `withdrawRefund`, `claimFees`, `settle` and `drip` all work while frozen. The hook only hooks pool initialization and swaps, and the vault never reads the oracle.
-- **Epoch windows:** these are develop's rules, applied per basket after #106.
-  - *Idle* (`auction.end == 0` and `now >= term.end`): the first bid of at least `minRent(notch)` opens an auction that ends at `now + AUCTION_DURATION`.
+- **Epoch windows:** each basket has its own; refunds are global.
+  - *Idle* (`auction.end == 0` and `now >= term.end`), pool initialized: the first bid of at least `minRent(notch)` opens an auction that ends at `now + AUCTION_DURATION`.
   - *Open* (`now < auction.end`): a new bid must be at least `max(minRent(notch), amount + ceil(amount * 5%))`. A bid with under 5 minutes left moves the end to `now + 5 minutes`. The outbid amount moves to `refunds`.
   - *Ended* (`auction.end != 0` and `now >= auction.end`): bids revert. Offer `settle`.
   - *Term*: settle seats the winner until `settle time + TERM_DURATION`. Bids revert until `term.end`.
@@ -295,18 +332,20 @@ Unwrap before looking anything up:
 | `MinimumAmountInsufficient(uint128,uint128)` | `0x12816f22` | The price moved: removing returns less than your minimum. |
 | `PoolNotInitialized()` | `0x486aa307` | This pool does not exist yet. |
 | `Panic(uint256)` code `0x11`, from `claimFees` | `0x4e487b71` | Approve the seat as operator, or claim at most your balance. |
-
-The seat and hook error names below are as on develop. Their selectors land with #106.
-
-| Error | Tell the user |
-| --- | --- |
-| `StarrHook_Frozen()`, inside `WrappedError` | Swaps are paused while the grade is frozen. |
-| `StarrSeatAuction_Frozen()` | Bidding is paused while the grade is frozen. |
-| `StarrSeatAuction_TermActive()` | A term is running. Bidding reopens when it ends. |
-| `StarrSeatAuction_AuctionEnded()` | Bidding has closed. Settle the auction. |
-| `StarrSeatAuction_NoAuction()` | There is no auction to settle. |
-| `StarrSeatAuction_AuctionNotEnded()` | The auction is still running. |
-| `StarrSeatAuction_BidTooLow()` | Bid at least the floor shown. |
+| `StarrHook_Frozen()`, inside `WrappedError` | `0xaaa1ec40` | Swaps are paused while the grade is frozen. |
+| `StarrHook_InvalidPrice()`, inside `WrappedError` | `0x32f31d3f` | The start price is more than 1% from the basket's NAV. Refresh it and try again. |
+| `StarrHook_InvalidPoolKey()`, inside `WrappedError` | `0x7ca21554` | App bug: open the pool with `poolKeyOf` of a factory basket. |
+| `StarrSeatAuction_Frozen()` | `0x7ea5776f` | Bidding is paused while the grade is frozen. |
+| `StarrSeatAuction_TermActive()` | `0xecf6c66c` | A term is running. Bidding reopens when it ends. |
+| `StarrSeatAuction_AuctionEnded()` | `0xd6c15e27` | Bidding has closed. Settle the auction. |
+| `StarrSeatAuction_NoAuction()` | `0x1ae622ce` | There is no auction to settle. |
+| `StarrSeatAuction_AuctionNotEnded()` | `0xa3b4f4b1` | The auction is still running. |
+| `StarrSeatAuction_BidTooLow()` | `0x19048890` | Bid at least the floor shown. |
+| `StarrSeatAuction_PoolNotInitialized()` | `0xeea5e098` | This basket's pool is not open yet. Open it first. |
+| `StarrBasketFactory_UnknownLeg(address)` | `0x3f54720f` | A leg has no registered price feed. |
+| `StarrBasketFactory_UnknownPredecessor()` | `0xea36f2a0` | The predecessor is not a basket from this factory. |
+| `StarrBasketFactory_BasketAboveQuote(address)` | `0xcee1a397` | App bug: mine a salt whose basket sorts below USDG. |
+| `StarrBasketVault_InvalidLegs()` | `0x41aa3381` | Legs must be non-empty, distinct and non-zero, with non-zero units. |
 
 ## 6. Pointers
 
@@ -320,4 +359,5 @@ The seat and hook error names below are as on develop. Their selectors land with
 | Seat, curator fees, drip, poke | #99 |
 | Basket factory and first launch | #84, #85 |
 | Hook and seat singletons | #106 |
+| Fee and rent floor calibration | #139 |
 | Smoke run that exercises every call here | #89 |
