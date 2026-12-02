@@ -1,0 +1,31 @@
+.ring {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+}
+
+.ring svg {
+  position: absolute;
+  inset: 0;
+  transform: rotate(-90deg);
+}
+
+.segment {
+  fill: none;
+  stroke-width: 6;
+  stroke-linecap: round;
+  stroke: var(--faint);
+  opacity: 0.3;
+  transition: opacity var(--dur-story) var(--ease-out-expo);
+}
+
+.segment[data-active='true'] { opacity: 1; }
+.segment[data-band='A'] { stroke: var(--grade-a); }
+.segment[data-band='B'] { stroke: var(--grade-b); }
+.segment[data-band='C'] { stroke: var(--grade-c); }
+.segment[data-band='D'] { stroke: var(--grade-d); }
+
+.letter {
+  font: 400 2rem/1 var(--font-serif), Georgia, serif;
+  color: var(--ink);
+}

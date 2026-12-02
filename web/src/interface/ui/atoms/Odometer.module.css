@@ -1,0 +1,29 @@
+.odometer {
+  display: inline-flex;
+  font: 400 clamp(2rem, 6vw, 3.5rem)/1 var(--font-serif), Georgia, serif;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+
+.char {
+  display: inline-block;
+  animation: tick var(--dur-ui) var(--ease-out-expo);
+}
+
+.odometer[data-direction='up'] .char { text-shadow: 0 0 0.4em var(--ice); }
+.odometer[data-direction='down'] .char { text-shadow: 0 0 0.4em var(--copper); }
+
+@keyframes tick {
+  from {
+    opacity: 0;
+    transform: translateY(0.25em);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  @keyframes tick {
+    from {
+      opacity: 0;
+    }
+  }
+}

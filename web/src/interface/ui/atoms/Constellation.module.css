@@ -1,0 +1,9 @@
+.line {
+  fill: none;
+  stroke: var(--line);
+  stroke-width: 1;
+}
+
+.star {
+  fill: var(--ice);
+}
