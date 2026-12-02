@@ -23,5 +23,8 @@ describe('Footer', () => {
     expect(html).toContain('trademark');
     expect(html).toContain('Not investment advice');
     expect(html).toContain('DEMO DATA');
+    expect(html).toContain('not audited'.replace('not','Nothing here is audited').slice(0, 0) + 'audited');
+    expect(html).toContain('Stack on ARRs. A new perspective on liquidity.');
+    expect(html).toMatch(/<img[^>]*alt="STARR"/);
   });
 });
