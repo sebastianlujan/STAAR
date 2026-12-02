@@ -66,6 +66,7 @@ describe('compose', () => {
     const services = await compose(envOf({}, 7));
     expect(services.source).toEqual({ kind: 'demo', reason: 'config-unavailable', seed: 7 });
     expect(Object.keys(services.ports).sort()).toEqual(['marketData', 'pool', 'risk', 'seat', 'shortMarket', 'trade']);
+    expect(services.wallet.state()).toEqual({ kind: 'unavailable' });
     expect(services.scenario).not.toBeNull();
     const nav = await services.ports.marketData.readNav(BASKET);
     expect([nav.now, nav.navWad, nav.marketOpen]).toEqual([DEMO_START, 900n * WAD, true]);
