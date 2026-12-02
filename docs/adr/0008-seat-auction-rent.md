@@ -36,7 +36,7 @@ STARR's twist is that one verifiable risk grade prices both the LP fee ([ADR 000
 
 ## Trade-off Analysis
 
-Drip reduces JIT capture but does not eliminate it: a deposit placed just before a `drip()` still shares one window's rent, and each drip costs gas. Reading the floor at each bid makes bids depend on oracle liveness, which matches the fail-closed rule: a frozen basket stops bids as it stops swaps.
+Drip reduces JIT capture but does not eliminate it: a deposit placed just before a `drip()` still shares one window's rent, and each drip costs gas. The security review (#93, M-1) found it worse in practice: a JIT position around each hourly drip, or the seat holder moving the price into a range only it holds with its fee-free swaps, can take nearly all of each window. The fix, accruing rent inside the hook before every liquidity change and swap, is tracked in #209. Reading the floor at each bid makes bids depend on oracle liveness, which matches the fail-closed rule: a frozen basket stops bids as it stops swaps.
 
 ## Consequences
 
