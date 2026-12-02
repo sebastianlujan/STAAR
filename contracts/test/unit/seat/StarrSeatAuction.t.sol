@@ -181,7 +181,7 @@ contract UnitStarrSeatAuction is Test {
     emit IStarrSeatAuction.Settled(_bob, 105, _termEnd);
     vm.prank(makeAddr('anyone'));
     _seat.settle();
-    assertEq(abi.encode(_seat.term()), abi.encode(IStarrSeatAuction.Term(_bob, _seat.MANAGER_FEE_CAP(), _termEnd)));
+    assertEq(abi.encode(_seat.term()), abi.encode(IStarrSeatAuction.Term(_bob, _termEnd)));
     assertEq(uint256(vm.load(address(_seat), bytes32(uint256(16)))), 105, '_rent at slot 16');
     assertEq(abi.encode(_seat.auction()), abi.encode(IStarrSeatAuction.Auction(address(0), 0, 0)));
     assertEq(_usdg.balanceOf(address(_seat)), 205);
@@ -198,7 +198,8 @@ contract UnitStarrSeatAuction is Test {
   }
 
   function test_WhenCallingARemovedAdminSelector() external {
-    bytes[5] memory _calls = [
+    bytes[6] memory _calls = [
+      abi.encodeWithSignature('setRate(uint24)', 0),
       abi.encodeWithSignature('owner()'),
       abi.encodeWithSignature('transferOwnership(address)', _alice),
       abi.encodeWithSignature('setConfig(uint64,uint64,uint64,uint16)', 1, 1, 1, 1),
@@ -211,36 +212,25 @@ contract UnitStarrSeatAuction is Test {
     }
   }
 
-  function test_WhenTheCallerIsNotTheManagerOfAnActiveTerm() external {
-    _expectRateRevert(_alice, 0, IStarrSeatAuction.StarrSeatAuction_NotManager.selector);
-    _seatAlice();
-    _expectRateRevert(_bob, 0, IStarrSeatAuction.StarrSeatAuction_NotManager.selector);
-    vm.warp(block.timestamp + _TERM);
-    _expectRateRevert(_alice, 0, IStarrSeatAuction.StarrSeatAuction_NotManager.selector);
-  }
-
-  function test_WhenTheManagerSetsARateAboveTheCap() external {
-    _seatAlice();
-    _expectRateRevert(_alice, 501, IStarrSeatAuction.StarrSeatAuction_RateTooHigh.selector);
-  }
-
-  function test_WhenTheManagerSetsARateWithinTheCap(uint24 _rate) external {
-    _rate = uint24(bound(_rate, 0, 500));
-    _seatAlice();
-    vm.expectEmit(address(_seat));
-    emit IStarrSeatAuction.RateSet(_alice, _rate);
-    vm.prank(_alice);
-    _seat.setRate(_rate);
-    assertEq(_seat.term().rate, _rate);
-    _assertSeat(_alice, _rate);
-  }
-
   function test_WhenNoTermIsActive() external {
     _assertSeat(address(_seat), 500);
     _seatAlice();
     _assertSeat(_alice, 500);
     vm.warp(block.timestamp + _TERM);
     _assertSeat(address(_seat), 500);
+  }
+
+  function test_WhenReadingTheManager() external {
+    assertEq(_seat.manager(), address(0));
+    _bid(_alice, 100);
+    assertEq(_seat.manager(), address(0), 'not seated while bidding');
+    vm.warp(block.timestamp + _AUCTION);
+    _seat.settle();
+    assertEq(_seat.manager(), _alice);
+    vm.warp(block.timestamp + _TERM - 1);
+    assertEq(_seat.manager(), _alice);
+    vm.warp(block.timestamp + 1);
+    assertEq(_seat.manager(), address(0));
   }
 
   function test_WhenATermIsSettledAfterUndonatedRent() external {
@@ -278,12 +268,6 @@ contract UnitStarrSeatAuction is Test {
     vm.prank(_who);
     vm.expectRevert(_error);
     _seat.bid(_amount);
-  }
-
-  function _expectRateRevert(address _who, uint24 _rate, bytes4 _error) internal {
-    vm.prank(_who);
-    vm.expectRevert(_error);
-    _seat.setRate(_rate);
   }
 
   function _assertSeat(address _beneficiary, uint24 _rate) internal view {

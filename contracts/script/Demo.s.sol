@@ -46,8 +46,6 @@ contract Demo is Deploy {
   uint256 internal constant _FREEZE_ADVANCE = 5 days;
   /// @notice Half the 1-day term; one drip still donates only one 1-hour window of the vested rent
   uint256 internal constant _RENT_ADVANCE = 12 hours;
-  /// @notice The manager fee the seated manager sets, in pips, below the 500 cap
-  uint24 internal constant _MANAGER_RATE = 300;
 
   StdStorage internal _stdstore;
 
@@ -80,7 +78,7 @@ contract Demo is Deploy {
     console.log(string.concat('export DEMO_LIQUIDITY_ROUTER=', vm.toString(address(_liquidity))));
   }
 
-  /// @notice Run after `demo()` with its exports: ends the auction, seats the bidder, lowers its fee and swaps, checking
+  /// @notice Run after `demo()` with its exports: ends the auction, seats the bidder at the fee cap and swaps, checking
   /// the manager's claims against the pool's own delta
   function seat() external {
     DeploymentParams memory _p = _deploymentParams[block.chainid];
@@ -91,7 +89,6 @@ contract Demo is Deploy {
     vm.startBroadcast();
     (, address _sender,) = vm.readCallers();
     _seat.settle();
-    _seat.setRate(_MANAGER_RATE);
     vm.recordLogs();
     PoolSwapTest(payable(vm.envAddress('DEMO_SWAP_ROUTER')))
       .swap(
@@ -100,16 +97,20 @@ contract Demo is Deploy {
         PoolSwapTest.TestSettings(false, false),
         ''
       );
+    uint256 _earned = IPoolManager(_p.poolManager).balanceOf(_sender, Currency.wrap(_p.currency1).toId());
+    // The manager pulls its claims: the seat burns them as its operator and pays it the USDG
+    IPoolManager(_p.poolManager).setOperator(address(_seat), true);
+    _seat.claimFees(Currency.wrap(_p.currency1), _earned);
     vm.stopBroadcast();
 
     IStarrSeatAuction.Term memory _term = _seat.term();
     console.log('settle: manager / term end (unix s)', _term.manager, _term.end);
-    console.log('setRate: manager fee (pips, cap 500)', _term.rate);
     // The swap sells SPY for USDG, so the fee is on USDG, the unspecified currency
-    uint256 _expected = FixedPointMathLib.abs(_poolAmount1(_p.poolManager)) * _MANAGER_RATE / 1e6;
-    uint256 _earned = IPoolManager(_p.poolManager).balanceOf(_sender, Currency.wrap(_p.currency1).toId());
+    uint256 _expected = FixedPointMathLib.abs(_poolAmount1(_p.poolManager)) * _seat.MANAGER_FEE_CAP() / 1e6;
     console.log('seated swap: manager fee earned as claims / expected (USDG units)', _earned, _expected);
-    vm.assertEq(_earned, _expected, 'manager fee is not abs(unspecified delta) * rate / 1e6');
+    vm.assertEq(_earned, _expected, 'manager fee is not abs(unspecified delta) * cap / 1e6');
+    vm.assertEq(IPoolManager(_p.poolManager).balanceOf(_sender, Currency.wrap(_p.currency1).toId()), 0, 'claims left');
+    console.log('claimFees: claims burned and paid to the manager as USDG');
   }
 
   /// @notice Run after `seat()` with the same exports: moves half a term ahead and drips one hour of rent to LPs

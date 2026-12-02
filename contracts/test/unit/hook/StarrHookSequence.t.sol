@@ -38,9 +38,11 @@ contract StarrHookSequenceHandler is PoolManagerHarness {
   IStarrSeatAuction public seat;
   PoolKey internal _poolKey;
 
-  /// @notice Ghost sums per currency: manager fees charged on swaps, and fee claims donated by drips
+  /// @notice Ghost sums per currency: manager fees charged on swaps, fee claims donated by drips, and claims turned
+  ///         into tokens
   uint256[2] public feesCharged;
   uint256[2] public claimsDonated;
+  uint256[2] public feesClaimed;
   /// @notice Ghost sums of winning bids settled and of rent sent to the PoolManager by drips
   uint256 public rentPaid;
   uint256 public rentDonated;
@@ -105,26 +107,34 @@ contract StarrHookSequenceHandler is PoolManagerHarness {
     uint256 _feeId = (_unspecified1 ? currency1 : currency0).toId();
     (address _beneficiary, uint24 _rate) = seat.seat();
     uint256 _claimsBefore = manager.balanceOf(_beneficiary, _feeId);
+    uint256 _totalBefore = _totalClaims(_feeId);
     vm.recordLogs();
     BalanceDelta _paid = swapRouter.swap(_poolKey, _params, PoolSwapTest.TestSettings(false, false), '');
-    BalanceDelta _raw = _poolDelta();
+    (BalanceDelta _raw,) = _poolSwap();
     int256 _rawUnspecified = _unspecified1 ? _raw.amount1() : _raw.amount0();
     // The hook delta is the gap between the pool's delta and what the swapper paid
     uint256 _fee = uint256(_rawUnspecified - (_unspecified1 ? _paid.amount1() : _paid.amount0()));
     assertEq(_fee, FixedPointMathLib.abs(_rawUnspecified) * _rate / 1e6, 'fee not at the seated rate');
     assertLe(_fee, FixedPointMathLib.abs(_rawUnspecified) * _CAP / 1e6, 'fee above the cap');
     assertEq(manager.balanceOf(_beneficiary, _feeId) - _claimsBefore, _fee, 'fee not minted to the beneficiary');
+    assertEq(_totalClaims(_feeId) - _totalBefore, _fee, 'claims minted to another account');
     feesCharged[_unspecified1 ? 1 : 0] += _fee;
   }
 
-  /// @notice Sets the seated manager's rate, which reverts above the cap
-  function setRate(uint24 _rate) external {
-    IStarrSeatAuction.Term memory _term = seat.term();
-    if (block.timestamp >= _term.end) return;
-    _rate = uint24(bound(_rate, 0, 2 * _CAP));
-    if (_rate > _CAP) vm.expectRevert(IStarrSeatAuction.StarrSeatAuction_RateTooHigh.selector);
-    vm.prank(_term.manager);
-    seat.setRate(_rate);
+  /// @notice A bidder makes the seat its operator and turns part of its claims into tokens
+  function claimFees(uint256 _who, bool _one, uint256 _amount) external {
+    address _owner = bidders[_who % 3];
+    Currency _currency = _one ? currency1 : currency0;
+    uint256 _held = manager.balanceOf(_owner, _currency.toId());
+    uint256 _tokens = _currency.balanceOf(_owner);
+    _amount = bound(_amount, 0, _held);
+    vm.startPrank(_owner);
+    manager.setOperator(address(seat), true);
+    seat.claimFees(_currency, _amount);
+    vm.stopPrank();
+    assertEq(manager.balanceOf(_owner, _currency.toId()), _held - _amount, 'claims not burned from the caller');
+    assertEq(_currency.balanceOf(_owner) - _tokens, _amount, 'tokens not paid to the caller');
+    feesClaimed[_one ? 1 : 0] += _amount;
   }
 
   /// @notice Bids at or above the floor from a funded bidder, which reverts while frozen
@@ -191,21 +201,30 @@ contract StarrHookSequenceHandler is PoolManagerHarness {
     _liquidity = uint256(int256(_liquidity) + _delta);
   }
 
-  /// @dev The swap's delta before the hook delta, from the PoolManager's Swap event
-  function _poolDelta() internal view returns (BalanceDelta) {
+  /// @dev Every claim the seat or a bidder, the only possible manager, holds for one currency id
+  function _totalClaims(uint256 _id) internal view returns (uint256 _total) {
+    _total = manager.balanceOf(address(seat), _id);
+    for (uint256 _b; _b < 3; ++_b) {
+      _total += manager.balanceOf(bidders[_b], _id);
+    }
+  }
+
+  /// @dev The swap's delta before the hook delta and its LP fee, from the PoolManager's Swap event
+  function _poolSwap() internal view returns (BalanceDelta, uint24) {
     Vm.Log[] memory _logs = vm.getRecordedLogs();
     for (uint256 _i; _i < _logs.length; ++_i) {
       if (_logs[_i].emitter == address(manager) && _logs[_i].topics[0] == IPoolManager.Swap.selector) {
-        (int128 _amount0, int128 _amount1) = abi.decode(_logs[_i].data, (int128, int128));
-        return toBalanceDelta(_amount0, _amount1);
+        (int128 _amount0, int128 _amount1,,,, uint24 _fee) =
+          abi.decode(_logs[_i].data, (int128, int128, uint160, uint128, int24, uint24));
+        return (toBalanceDelta(_amount0, _amount1), _fee);
       }
     }
     revert('no Swap event');
   }
 }
 
-/// @notice Invariants of the hook and its seat auction over random sequences of swaps, rate changes, bids, settles,
-///         refunds, drips, freezes, warps and LP exits. Per-step properties live in the handler: the fee is at the
+/// @notice Invariants of the hook and its seat auction over random sequences of swaps, bids, settles, refunds, fee
+///         claims, drips, freezes, warps and LP exits. Per-step properties live in the handler: the fee is at the
 ///         seated rate and within the 5 bps cap, swaps revert while frozen and succeed while live, and LP exits
 ///         never revert
 contract UnitStarrHookSequence is Test {
@@ -247,9 +266,10 @@ contract UnitStarrHookSequence is Test {
         _paidToManagers += _manager.balanceOf(_handler.bidders(_b), _id);
       }
       assertEq(
-        _manager.balanceOf(address(_seat), _id) + _paidToManagers + _handler.claimsDonated(_i),
+        _manager.balanceOf(address(_seat), _id) + _paidToManagers + _handler.claimsDonated(_i)
+          + _handler.feesClaimed(_i),
         _handler.feesCharged(_i),
-        'claims escrowed, paid and donated differ from the fees charged'
+        'claims escrowed, paid, donated and claimed differ from the fees charged'
       );
     }
 

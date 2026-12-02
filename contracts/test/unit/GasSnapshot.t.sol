@@ -101,9 +101,11 @@ contract UnitGasSnapshot is PoolManagerHarness {
     skip(_AUCTION);
     _seat.settle();
     vm.snapshotGasLastCall('settle');
-    _seat.setRate(300);
     swapRouter.swap(_poolKey, _params, PoolSwapTest.TestSettings(false, false), '');
     vm.snapshotGasLastCall('swap seated');
+    manager.setOperator(address(_seat), true);
+    _seat.claimFees(currency1, manager.balanceOf(address(this), currency1.toId()));
+    vm.snapshotGasLastCall('claimFees');
     // one hour of rent plus the claims the unseated swap escrowed
     skip(1 hours);
     _seat.drip();
