@@ -1,0 +1,33 @@
+.field {
+  display: grid;
+  gap: var(--space-2);
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+
+.input {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: 0 var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+  color: var(--ink);
+}
+
+.input:focus-within {
+  border-color: var(--ice);
+}
+
+.input input {
+  flex: 1;
+  min-width: 0;
+  min-height: 48px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 1.25rem;
+  outline: none;
+}

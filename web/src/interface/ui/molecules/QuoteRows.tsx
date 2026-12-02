@@ -1,6 +1,6 @@
 import type { FeeRecipient } from '../../../domain/fee';
 import type { Letter } from '../../../domain/types';
-import styles from './QuoteRows.module.css';
+import { RowList } from './RowList';
 
 export type QuoteRowsProps = {
   receive: string;
@@ -18,14 +18,5 @@ export function QuoteRows({ receive, fee, priceImpact, minReceived }: QuoteRowsP
     ['Price impact', priceImpact],
     ['Min received', minReceived],
   ];
-  return (
-    <dl className={styles.rows}>
-      {rows.map(([term, value]) => (
-        <div key={term} className={styles.row}>
-          <dt>{term}</dt>
-          <dd>{value}</dd>
-        </div>
-      ))}
-    </dl>
-  );
+  return <RowList rows={rows} />;
 }
