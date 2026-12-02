@@ -10,7 +10,6 @@ import {IHooks} from '@uniswap/v4-core/src/interfaces/IHooks.sol';
 import {IPoolManager} from '@uniswap/v4-core/src/interfaces/IPoolManager.sol';
 import {CustomRevert} from '@uniswap/v4-core/src/libraries/CustomRevert.sol';
 import {Hooks} from '@uniswap/v4-core/src/libraries/Hooks.sol';
-import {LPFeeLibrary} from '@uniswap/v4-core/src/libraries/LPFeeLibrary.sol';
 import {StateLibrary} from '@uniswap/v4-core/src/libraries/StateLibrary.sol';
 import {TickMath} from '@uniswap/v4-core/src/libraries/TickMath.sol';
 import {PoolModifyLiquidityTest} from '@uniswap/v4-core/src/test/PoolModifyLiquidityTest.sol';
@@ -19,9 +18,9 @@ import {Currency} from '@uniswap/v4-core/src/types/Currency.sol';
 import {PoolId} from '@uniswap/v4-core/src/types/PoolId.sol';
 import {PoolKey} from '@uniswap/v4-core/src/types/PoolKey.sol';
 import {ModifyLiquidityParams, SwapParams} from '@uniswap/v4-core/src/types/PoolOperation.sol';
-import {FixedBasket} from 'contracts/FixedBasket.sol';
 import {StarrHook} from 'contracts/StarrHook.sol';
 import {StarrRiskOracle} from 'contracts/StarrRiskOracle.sol';
+import {IRiskSampler} from 'interfaces/IRiskSampler.sol';
 import {IStarrHook} from 'interfaces/IStarrHook.sol';
 import {IStarrRiskOracle} from 'interfaces/IStarrRiskOracle.sol';
 import {IStarrSeatAuction} from 'interfaces/IStarrSeatAuction.sol';
@@ -31,15 +30,21 @@ import {FixedPointMathLib} from 'solady/utils/FixedPointMathLib.sol';
 import {SafeCastLib} from 'solady/utils/SafeCastLib.sol';
 import {RoundHints} from 'test/utils/RoundHints.sol';
 
-/// @notice The STARR flow on a local anvil fork of Robinhood Chain (4663). `demo()` deploys, seeds the real feeds,
-/// grades the basket, swaps at its fee and bids for the seat. Run next with the printed exports: `seat()` seats the
-/// bidder, swaps and claims the fee, `rent()` drips one hour of rent, `freeze()` freezes the grade. Forge
-/// broadcasts after a run ends, so each run moves anvil's clock at most once, before its first transaction
+/// @notice The STARR flow on a local anvil fork of Robinhood Chain (4663, or 466399 for the reviewers' fork).
+/// `demo()` deploys and launches the Tech basket at its NAV, seeds the real feeds, grades the basket, mints shares from
+/// the legs, swaps BASKET/USDG at its fee, bids for the seat (skip with `DEMO_BID=false`) and funds the faucet. Run
+/// next with the printed exports: `seat()` seats the bidder, swaps and claims the fee, `rent()` drips one hour of
+/// rent, `freeze()` freezes the grade. Forge broadcasts after a run ends, so each run moves anvil's clock at most
+/// once, before its first transaction
 contract Demo is Deploy {
   using stdStorage for StdStorage;
 
-  /// @notice The swap size, SPY wei
+  /// @notice The swap size, basket wei
   uint256 internal constant _AMOUNT_IN = 0.01e18;
+  /// @notice The basket shares the demo mints from its legs
+  uint256 internal constant _SHARES = 1e18;
+  /// @notice Anvil account #9, the fork faucet's sender
+  address internal constant _FAUCET = 0xa0Ee7A142d267C1f36714E4a8F75612F20a79720;
   /// @notice The demo position's liquidity
   int256 internal constant _LIQUIDITY = 1e14;
   /// @notice Puts a second ready weekday past due from any sample day, Friday included
@@ -49,7 +54,8 @@ contract Demo is Deploy {
 
   StdStorage internal _stdstore;
 
-  /// @notice Deploys the stack, seeds every ready day, pokes, then adds liquidity and swaps at the grade's fee
+  /// @notice Deploys the stack, seeds every ready day, pokes, mints shares, adds liquidity, swaps at the grade's fee,
+  /// bids and funds the faucet
   function demo() external {
     DeploymentParams memory _p = _deploymentParams[block.chainid];
     if (_p.poolManager == address(0)) revert Deploy_UnsupportedChain(block.chainid);
@@ -59,21 +65,24 @@ contract Demo is Deploy {
 
     vm.startBroadcast();
     (, address _sender,) = vm.readCallers();
-    (StarrRiskOracle _oracle, FixedBasket _basket, StarrHook _hook) =
-      _deploy(_p, _oracleParams, _fees, _seatConfig(_minRent));
-    console.log('seed window (calendar days) / days sampled', _oracleParams.seedDays, _seed(_oracle, _p));
-    _oracle.poke(address(_basket));
-    uint24 _fee = _logGrade(_oracle, address(_basket), _hook);
-    (PoolSwapTest _swapper, PoolModifyLiquidityTest _liquidity) = _trade(_p, _hook, _sender, _fee);
-    _unseated(_p, _oracle, _hook, address(_basket));
+    Deployment memory _d = _deploy(_p, _oracleParams, _fees, _seatConfig(_minRent));
+    console.log('seed window (calendar days) / days sampled', _oracleParams.seedDays, _seed(_d.oracle, _p));
+    _d.oracle.poke(address(_d.basket));
+    uint24 _fee = _logGrade(_d.oracle, address(_d.basket), _d.hook);
+    (PoolSwapTest _swapper, PoolModifyLiquidityTest _liquidity) = _trade(_p, _d, _sender, _fee);
+    if (vm.envOr('DEMO_BID', true)) _unseated(_p, _d.oracle, _d.hook, address(_d.basket));
+    _fundFaucet(_p);
     vm.stopBroadcast();
 
     console.log('--- addresses: paste these exports, then run pnpm demo:seat ---');
-    console.log(string.concat('export DEMO_ORACLE=', vm.toString(address(_oracle))));
-    console.log(string.concat('export DEMO_BASKET=', vm.toString(address(_basket))));
-    console.log(string.concat('export DEMO_HOOK=', vm.toString(address(_hook))));
-    console.log(string.concat('export DEMO_SEAT=', vm.toString(address(_hook.SEATS()))));
-    console.log(string.concat('export DEMO_POOL_ID=', vm.toString(PoolId.unwrap(_keyOf(_p, _hook).toId()))));
+    console.log(string.concat('export DEMO_FACTORY=', vm.toString(address(_d.factory))));
+    console.log(string.concat('export DEMO_BASKET=', vm.toString(address(_d.basket))));
+    console.log(string.concat('export DEMO_HOOK=', vm.toString(address(_d.hook))));
+    console.log(string.concat('export DEMO_SEAT=', vm.toString(address(_d.hook.SEATS()))));
+    console.log(string.concat('export DEMO_ORACLE=', vm.toString(address(_d.oracle))));
+    console.log(
+      string.concat('export DEMO_POOL_ID=', vm.toString(PoolId.unwrap(_d.hook.poolKeyOf(address(_d.basket)).toId())))
+    );
     console.log(string.concat('export DEMO_SWAP_ROUTER=', vm.toString(address(_swapper))));
     console.log(string.concat('export DEMO_LIQUIDITY_ROUTER=', vm.toString(address(_liquidity))));
   }
@@ -85,8 +94,8 @@ contract Demo is Deploy {
     StarrHook _hook = StarrHook(vm.envAddress('DEMO_HOOK'));
     IStarrSeatAuction _seat = _hook.SEATS();
     IPoolManager _pm = IPoolManager(_p.poolManager);
-    PoolKey memory _key = _keyOf(_p, _hook);
-    Currency _usdg = Currency.wrap(_p.currency1);
+    PoolKey memory _key = _hook.poolKeyOf(vm.envAddress('DEMO_BASKET'));
+    Currency _usdg = Currency.wrap(_p.quote);
     _warp(_seat.AUCTION_DURATION());
     (uint256 _growthBefore,) = StateLibrary.getFeeGrowthGlobals(_pm, _key.toId());
 
@@ -114,7 +123,7 @@ contract Demo is Deploy {
     );
     (uint256 _growthAfter,) = StateLibrary.getFeeGrowthGlobals(_pm, _key.toId());
     vm.assertEq(_growthAfter, _growthBefore, 'LPs earned a fee while seated');
-    // The swap sells SPY for USDG, so the fee is on USDG, the unspecified currency
+    // The swap sells the basket for USDG, so the fee is on USDG, the unspecified currency
     (uint8 _notch,) = _hook.RISK_READER().riskOf(vm.envAddress('DEMO_BASKET'));
     uint256 _expected = FixedPointMathLib.abs(_poolAmount1(_p.poolManager)) * _hook.feeByNotch(_notch) / 1e6;
     console.log('seated swap: grade fee earned as claims / expected (USDG units)', _earned, _expected);
@@ -131,11 +140,11 @@ contract Demo is Deploy {
     _warp(_RENT_ADVANCE);
 
     // The auction's USDG is the winning rent
-    uint256 _held = IERC20(_p.currency1).balanceOf(address(_seat));
+    uint256 _held = IERC20(_p.quote).balanceOf(address(_seat));
     vm.startBroadcast();
     _seat.drip(vm.envAddress('DEMO_BASKET'));
     vm.stopBroadcast();
-    uint256 _donated = _held - IERC20(_p.currency1).balanceOf(address(_seat));
+    uint256 _donated = _held - IERC20(_p.quote).balanceOf(address(_seat));
     console.log('drip 12h into the term, one 1h window: rent held / donated to LPs (USDG units)', _held, _donated);
     vm.assertApproxEqRel(_donated, _held / 24, 0.01e18, 'drip did not donate about one hour of rent');
   }
@@ -146,7 +155,7 @@ contract Demo is Deploy {
     DeploymentParams memory _p = _deploymentParams[block.chainid];
     StarrHook _hook = StarrHook(vm.envAddress('DEMO_HOOK'));
     StarrRiskOracle _oracle = StarrRiskOracle(address(_hook.RISK_READER()));
-    PoolKey memory _key = _keyOf(_p, _hook);
+    PoolKey memory _key = _hook.poolKeyOf(vm.envAddress('DEMO_BASKET'));
     _warp(_FREEZE_ADVANCE);
 
     vm.startBroadcast();
@@ -191,16 +200,16 @@ contract Demo is Deploy {
 
     vm.startBroadcast();
     (, address _sender,) = vm.readCallers();
-    uint256 _spy = IERC20(_p.currency0).balanceOf(_sender);
-    uint256 _usdg = IERC20(_p.currency1).balanceOf(_sender);
-    (int24 _lower, int24 _upper) = _range(_p);
+    uint256 _shares = IERC20(vm.envAddress('DEMO_BASKET')).balanceOf(_sender);
+    uint256 _usdg = IERC20(_p.quote).balanceOf(_sender);
+    (int24 _lower, int24 _upper) = _range(_p, _oracle, vm.envAddress('DEMO_BASKET'));
     PoolModifyLiquidityTest(payable(vm.envAddress('DEMO_LIQUIDITY_ROUTER')))
       .modifyLiquidity(_key, ModifyLiquidityParams(_lower, _upper, -_LIQUIDITY, 0), '');
     vm.stopBroadcast();
     console.log(
-      'liquidity removed while frozen: SPY wei / USDG units back',
-      IERC20(_p.currency0).balanceOf(_sender) - _spy,
-      IERC20(_p.currency1).balanceOf(_sender) - _usdg
+      'liquidity removed while frozen: basket wei / USDG units back',
+      IERC20(vm.envAddress('DEMO_BASKET')).balanceOf(_sender) - _shares,
+      IERC20(_p.quote).balanceOf(_sender) - _usdg
     );
     vm.assertEq(StateLibrary.getLiquidity(IPoolManager(_p.poolManager), _key.toId()), 0, 'liquidity left');
   }
@@ -228,24 +237,29 @@ contract Demo is Deploy {
     }
   }
 
-  /// @dev Funds the sender, deploys the v4-core test routers, adds liquidity, swaps and checks the fee charged
+  /// @dev Funds the sender, mints shares from the legs, deploys the v4-core test routers, adds liquidity, swaps and
+  ///      checks the fee charged
   function _trade(
     DeploymentParams memory _p,
-    StarrHook _hook,
+    Deployment memory _d,
     address _sender,
     uint24 _fee
   ) internal returns (PoolSwapTest _swapper, PoolModifyLiquidityTest _liquidity) {
-    _fund(_p.currency0, _sender, 10e18);
-    _fund(_p.currency1, _sender, 10_000e6);
+    for (uint256 _i; _i < _p.tokens.length; ++_i) {
+      _fund(_p.tokens[_i], _sender, FixedPointMathLib.mulDivUp(_SHARES, _p.basketUnits[_i], 1e18));
+      IERC20(_p.tokens[_i]).approve(address(_d.basket), type(uint256).max);
+    }
+    _d.basket.mint(_SHARES, _sender);
+    _fund(_p.quote, _sender, 10_000e6);
     IPoolManager _pm = IPoolManager(_p.poolManager);
     _swapper = new PoolSwapTest(_pm);
     _liquidity = new PoolModifyLiquidityTest(_pm);
-    IERC20(_p.currency0).approve(address(_swapper), type(uint256).max);
-    IERC20(_p.currency0).approve(address(_liquidity), type(uint256).max);
-    IERC20(_p.currency1).approve(address(_liquidity), type(uint256).max);
+    _d.basket.approve(address(_swapper), type(uint256).max);
+    _d.basket.approve(address(_liquidity), type(uint256).max);
+    IERC20(_p.quote).approve(address(_liquidity), type(uint256).max);
 
-    PoolKey memory _key = _keyOf(_p, _hook);
-    (int24 _lower, int24 _upper) = _range(_p);
+    PoolKey memory _key = _d.hook.poolKeyOf(address(_d.basket));
+    (int24 _lower, int24 _upper) = _range(_p, _d.oracle, address(_d.basket));
     _liquidity.modifyLiquidity(_key, ModifyLiquidityParams(_lower, _upper, _LIQUIDITY, 0), '');
     _swapper.swap(
       _key,
@@ -257,8 +271,19 @@ contract Demo is Deploy {
     // Growth is the fee on the input, per unit of liquidity; the pool's only liquidity is the demo's
     (uint256 _growth0,) = StateLibrary.getFeeGrowthGlobals(_pm, _key.toId());
     uint256 _feePaid = (_growth0 * StateLibrary.getLiquidity(_pm, _key.toId())) >> 128;
-    console.log('swap 0.01 SPY: fee charged / expected at feeByNotch (SPY wei)', _feePaid, (_AMOUNT_IN * _fee) / 1e6);
+    console.log(
+      'swap 0.01 TECH: fee charged / expected at feeByNotch (basket wei)', _feePaid, (_AMOUNT_IN * _fee) / 1e6
+    );
     vm.assertApproxEqAbs(_feePaid, (_AMOUNT_IN * _fee) / 1e6, 2, 'fee charged is not feeByNotch(notch)');
+  }
+
+  /// @dev Gives the fork faucet's sender USDG and each leg to hand out
+  function _fundFaucet(DeploymentParams memory _p) internal {
+    _fund(_p.quote, _FAUCET, 1_000_000e6);
+    for (uint256 _i; _i < _p.tokens.length; ++_i) {
+      _fund(_p.tokens[_i], _FAUCET, 1000e18);
+    }
+    console.log('faucet funded: USDG units / wei of each leg', 1_000_000e6, 1000e18);
   }
 
   /// @dev The unseated swap paid its fee to the LPs; the sender now bids its notch's rent floor for the fee stream
@@ -266,7 +291,7 @@ contract Demo is Deploy {
     IStarrSeatAuction _seat = _hook.SEATS();
     (uint8 _notch,) = _oracle.riskOf(_basket);
     uint256 _floor = _seat.minRent(_notch);
-    IERC20(_p.currency1).approve(address(_seat), _floor);
+    IERC20(_p.quote).approve(address(_seat), _floor);
     _seat.bid(_basket, _floor);
     console.log('bid: rent floor minRent(notch) (USDG units) / notch', _floor, _notch);
   }
@@ -329,20 +354,15 @@ contract Demo is Deploy {
     );
   }
 
-  /// @dev The fork's market feed never moves, so both runs derive the range from the pool's initial price
-  function _range(DeploymentParams memory _p) internal view returns (int24 _lower, int24 _upper) {
-    int24 _tick = TickMath.getTickAtSqrtPrice(_initialSqrtPrice(_p));
+  /// @dev The fork's feeds never move, so every run derives the same range from the basket's NAV, the pool's
+  ///      initial price
+  function _range(
+    DeploymentParams memory _p,
+    IRiskSampler _oracle,
+    address _basket
+  ) internal view returns (int24 _lower, int24 _upper) {
+    int24 _tick = TickMath.getTickAtSqrtPrice(_navSqrtPrice(_oracle, _basket, _p.quote));
     int24 _center = _tick - (_tick % _p.tickSpacing);
     return (_center - 10 * _p.tickSpacing, _center + 10 * _p.tickSpacing);
-  }
-
-  function _keyOf(DeploymentParams memory _p, StarrHook _hook) internal pure returns (PoolKey memory _key) {
-    return PoolKey(
-      Currency.wrap(_p.currency0),
-      Currency.wrap(_p.currency1),
-      LPFeeLibrary.DYNAMIC_FEE_FLAG,
-      _p.tickSpacing,
-      IHooks(address(_hook))
-    );
   }
 }

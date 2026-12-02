@@ -7,18 +7,18 @@ import {IPoolManager} from '@uniswap/v4-core/src/interfaces/IPoolManager.sol';
 import {Hooks} from '@uniswap/v4-core/src/libraries/Hooks.sol';
 import {Currency} from '@uniswap/v4-core/src/types/Currency.sol';
 import {HookMiner} from '@uniswap/v4-hooks-public/src/utils/HookMiner.sol';
-import {FixedBasket} from 'contracts/FixedBasket.sol';
 import {StarrBasketFactory} from 'contracts/StarrBasketFactory.sol';
+import {StarrBasketVault} from 'contracts/StarrBasketVault.sol';
 import {StarrHook} from 'contracts/StarrHook.sol';
 import {StarrRiskOracle} from 'contracts/StarrRiskOracle.sol';
 import {IERC20} from 'forge-std/interfaces/IERC20.sol';
+import {IRiskSampler} from 'interfaces/IRiskSampler.sol';
 import {IStarrRiskOracle} from 'interfaces/IStarrRiskOracle.sol';
 import {IStarrSeatAuction} from 'interfaces/IStarrSeatAuction.sol';
-import {IAggregatorV3} from 'interfaces/external/IAggregatorV3.sol';
 import {NavLib} from 'libraries/NavLib.sol';
 import {SafeCastLib} from 'solady/utils/SafeCastLib.sol';
 
-/// @notice Deploys the oracle, the demo basket, the basket factory and the fee hook
+/// @notice Deploys the oracle, the basket factory and the fee hook, then launches the Tech basket's pool at its NAV
 contract Deploy is Script {
   /// @notice The `feeByNotch` array must have one entry per notch
   error Deploy_InvalidFeeCount();
@@ -34,6 +34,24 @@ contract Deploy is Script {
     Hooks.BEFORE_INITIALIZE_FLAG | Hooks.BEFORE_SWAP_FLAG | Hooks.AFTER_SWAP_FLAG | Hooks.AFTER_SWAP_RETURNS_DELTA_FLAG;
   uint40 internal constant _AUCTION_DURATION = 15 minutes;
   uint40 internal constant _TERM_DURATION = 1 days;
+  string internal constant _BASKET_NAME = 'STARR Tech Basket';
+  string internal constant _BASKET_SYMBOL = 'TECH';
+  /// @notice Robinhood Chain mainnet
+  uint256 internal constant _MAINNET = 4663;
+  /// @notice The reviewers' anvil fork of mainnet, a separate id so its transactions cannot replay on mainnet
+  uint256 internal constant _FORK = 466_399;
+
+  /// @notice The deployed stack
+  /// @param oracle The risk oracle, owned by the caller and locked
+  /// @param factory The basket factory, the hook's registry
+  /// @param hook The hook of every basket pool, which deploys the seat auction
+  /// @param basket The Tech basket, its pool initialized at NAV
+  struct Deployment {
+    StarrRiskOracle oracle;
+    StarrBasketFactory factory;
+    StarrHook hook;
+    StarrBasketVault basket;
+  }
 
   /// @notice Per-chain deployment inputs
   /// @param marketFeed The market factor feed
@@ -42,9 +60,8 @@ contract Deploy is Script {
   /// @param ddExempt Whether each leg is exempt from distance to default
   /// @param basketUnits The units of each leg in the basket, WAD
   /// @param poolManager The v4 PoolManager
-  /// @param currency0 The pool's currency0
-  /// @param currency1 The pool's currency1
-  /// @param tickSpacing The pool's tick spacing
+  /// @param quote Every basket pool's currency1
+  /// @param tickSpacing Every basket pool's tick spacing
   struct DeploymentParams {
     address marketFeed;
     address[] tokens;
@@ -52,16 +69,15 @@ contract Deploy is Script {
     bool[] ddExempt;
     uint256[] basketUnits;
     address poolManager;
-    address currency0;
-    address currency1;
+    address quote;
     int24 tickSpacing;
   }
 
   mapping(uint256 _chainId => DeploymentParams _params) internal _deploymentParams;
 
-  /// @notice Fills the Robinhood Chain (4663) parameters
+  /// @notice Fills the Robinhood Chain (4663) parameters, and the same for its fork (466399)
   function setUp() public virtual {
-    DeploymentParams storage _p = _deploymentParams[4663];
+    DeploymentParams storage _p = _deploymentParams[_MAINNET];
     // RHSPY/USD is the only S&P 500 source, so it is the market factor
     _p.marketFeed = 0x319724394D3A0e3669269846abE664Cd621f9f6A;
     // Tech basket (QQQ, NVDA, TSLA) graded against SPY; its legs use the 24/5 feeds
@@ -79,10 +95,10 @@ contract Deploy is Script {
     // One share of each leg
     _p.basketUnits = [uint256(1e18), 1e18, 1e18];
     _p.poolManager = 0x8366a39CC670B4001A1121B8F6A443A643e40951;
-    // SPY/USDG, SPY sorts first
-    _p.currency0 = 0x117cc2133c37B721F49dE2A7a74833232B3B4C0C;
-    _p.currency1 = 0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168;
+    // USDG; every basket is mined to sort below it
+    _p.quote = 0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168;
     _p.tickSpacing = 60;
+    _deploymentParams[_FORK] = _p;
   }
 
   /// @notice Deploys the full stack from the broadcaster
@@ -112,37 +128,45 @@ contract Deploy is Script {
     IStarrRiskOracle.Params memory _oracleParams,
     uint24[12] memory _fees,
     IStarrSeatAuction.Config memory _seat
-  ) internal returns (StarrRiskOracle _oracle, FixedBasket _basket, StarrHook _hook) {
-    // Scoped so the hook deployment below stays within the stack limit
+  ) internal returns (Deployment memory _d) {
     {
       (, address _owner,) = vm.readCallers();
-      _oracle = new StarrRiskOracle(_owner, _p.marketFeed, _oracleParams);
+      _d.oracle = new StarrRiskOracle(_owner, _p.marketFeed, _oracleParams);
     }
     for (uint256 _i; _i < _p.tokens.length; ++_i) {
-      _oracle.setAsset(_p.tokens[_i], _p.feeds[_i], _p.ddExempt[_i]);
+      _d.oracle.setAsset(_p.tokens[_i], _p.feeds[_i], _p.ddExempt[_i]);
     }
     // The registry is frozen before the pool goes live
-    _oracle.lock();
-    _basket = new FixedBasket(_p.tokens, _p.basketUnits);
-    // The hook only admits factory baskets, so no pool opens here
-    StarrBasketFactory _factory = new StarrBasketFactory(_oracle, _p.currency1);
+    _d.oracle.lock();
+    _d.factory = new StarrBasketFactory(_d.oracle, _p.quote);
 
-    bytes memory _args = abi.encode(_p.poolManager, _oracle, _factory, _p.currency1, _p.tickSpacing, _fees, _seat);
+    bytes memory _args = abi.encode(_p.poolManager, _d.oracle, _d.factory, _p.quote, _p.tickSpacing, _fees, _seat);
     (address _hookAddress, bytes32 _salt) =
       HookMiner.find(_create2Deployer(), _HOOK_FLAGS, type(StarrHook).creationCode, _args);
-    _hook = new StarrHook{salt: _salt}(
-      IPoolManager(_p.poolManager), _oracle, _factory, Currency.wrap(_p.currency1), _p.tickSpacing, _fees, _seat
+    _d.hook = new StarrHook{salt: _salt}(
+      IPoolManager(_p.poolManager), _d.oracle, _d.factory, Currency.wrap(_p.quote), _p.tickSpacing, _fees, _seat
     );
-    assert(address(_hook) == _hookAddress);
+    assert(address(_d.hook) == _hookAddress);
+
+    _d.basket = StarrBasketVault(
+      _d.factory
+        .createBasket(_BASKET_NAME, _BASKET_SYMBOL, _p.tokens, _p.basketUnits, _basketSalt(_d.factory, _p), address(0))
+    );
+    IPoolManager(_p.poolManager)
+      .initialize(_d.hook.poolKeyOf(address(_d.basket)), _navSqrtPrice(_d.oracle, address(_d.basket), _p.quote));
   }
 
-  /// @dev Starting price is the market feed's latest answer, treating currency1 as one USD
-  function _initialSqrtPrice(DeploymentParams memory _p) internal view returns (uint160) {
-    IAggregatorV3 _feed = IAggregatorV3(_p.marketFeed);
-    (, int256 _answer,,,) = _feed.latestRoundData();
-    return NavLib.sqrtPriceX96(
-      uint256(_answer), _feed.decimals(), IERC20(_p.currency0).decimals(), IERC20(_p.currency1).decimals()
-    );
+  /// @dev Mined off-chain against the factory's init code hash, so the basket sorts below the quote as currency0
+  function _basketSalt(StarrBasketFactory _factory, DeploymentParams memory _p) internal pure returns (bytes32 _salt) {
+    bytes32 _hash = _factory.basketInitCodeHash(_BASKET_NAME, _BASKET_SYMBOL, _p.tokens, _p.basketUnits);
+    while (vm.computeCreate2Address(_salt, _hash, address(_factory)) >= _p.quote) {
+      _salt = bytes32(uint256(_salt) + 1);
+    }
+  }
+
+  /// @dev The pool price at the basket's NAV, the price the hook admits within 1% at initialization
+  function _navSqrtPrice(IRiskSampler _oracle, address _basket, address _quote) internal view returns (uint160) {
+    return NavLib.sqrtPriceX96(NavLib.nav(_basket, _oracle), 18, 18, IERC20(_quote).decimals());
   }
 
   /// @dev Reads the sim's calibrated parameters if the file exists, else the placeholder defaults
