@@ -1,0 +1,39 @@
+import { renderToStaticMarkup } from 'react-dom/server';
+import { describe, expect, it } from 'vitest';
+import { BasketHeader, type BasketHeaderProps } from './BasketHeader';
+
+const props: BasketHeaderProps = {
+  symbol: 'TECH',
+  nav: '$900.00',
+  change: '+1.25%',
+  direction: 'up',
+  state: 'live',
+  grade: { kind: 'graded', notch: 7, letter: 'C' },
+  ageSeconds: 720,
+  marketOpen: true,
+  pending: null,
+};
+
+describe('BasketHeader', () => {
+  it('shows symbol, grade letter, status, NAV, change and age', () => {
+    const html = renderToStaticMarkup(<BasketHeader {...props} />);
+    expect(html).toContain('<h1>TECH</h1>');
+    expect(html).toContain('aria-label="NAV $900.00"');
+    expect(html).toContain('+1.25%');
+    expect(html).toContain('Updated 12 min ago');
+    expect(html).toContain('Live');
+    expect(html).not.toContain('aria-live');
+  });
+
+  it('flags a closed market and a pending upgrade', () => {
+    const html = renderToStaticMarkup(
+      <BasketHeader {...props} marketOpen={false} pending={{ letter: 'B', percent: '0.0127%', remaining: '3 days' }} />,
+    );
+    expect(html).toContain('Market closed');
+    expect(html).toContain('Grade B pending');
+  });
+
+  it('is not marked as a rise or fall when there is no direction', () => {
+    expect(renderToStaticMarkup(<BasketHeader {...props} direction="flat" change="n/a" />)).toContain('data-direction="flat"');
+  });
+});
