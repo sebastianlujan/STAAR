@@ -129,7 +129,7 @@ Do not display `slot0.lpFee` as the pool fee. The hook overrides the fee on ever
 | hook `feeByNotch(uint8 notch)` | `0x6584b7cd` | `uint24` pips, 1e6 = 100%; notches above 11 read as 11 |
 | hook `poolKeyOf(address basket)` | `0x8652edf9` | `(address,address,uint24,int24,address)` PoolKey |
 
-The old per-basket getters `BASKET()`, `CURRENCY0()`, `CURRENCY1()` and `SEAT()` are gone: a pool's basket is its `currency0`. `web/grade-card` still reads them.
+The old per-basket getters `BASKET()`, `CURRENCY0()`, `CURRENCY1()` and `SEAT()` are gone: a pool's basket is its `currency0`.
 
 Deployed fees come from `sim/out/params.json` ([sim/README.md](../sim/README.md), #139): `[100, 100, 100, 100, 127, 173, 233, 310, 398, 608, 1004, 1500]` pips by notch, 0.01% to 0.15%. Read `feeByNotch` rather than hard-coding them.
 
