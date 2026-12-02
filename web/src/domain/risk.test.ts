@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 // @ts-expect-error the prototype module ships no types
 import * as model from '../../grade-card/model.mjs';
-import { placeholderFeeSchedule } from './fee';
+import { calibratedFeeSchedule } from './fee';
 import type { StoredRisk } from './grade';
 import { contributionsOf, riskCardOf, sharesOf, volOf, weightsOf, type RiskLeg, type RiskRaw } from './risk';
 import { WAD } from './wad';
@@ -52,14 +52,14 @@ describe('risk card', () => {
     marketVariance: VAR_M,
     stored: stored({}),
     onchainFrozen: false,
-    fees: placeholderFeeSchedule,
+    fees: calibratedFeeSchedule,
     ...patch,
   });
 
-  it('starts at C with a 0.40% fee and live swaps', () => {
+  it('starts at C with a 0.031% fee and live swaps', () => {
     const card = riskCardOf(raw());
     expect(card.grade).toEqual({ kind: 'graded', notch: 7, letter: 'C' });
-    expect([card.fee, card.freeze]).toEqual([4000, { state: 'live' }]);
+    expect([card.fee, card.freeze]).toEqual([310, { state: 'live' }]);
     expect(card.legs.map((l) => l.weight)).toEqual(weightsOf(legs));
   });
 
@@ -69,7 +69,7 @@ describe('risk card', () => {
   });
 
   it('agrees with the prototype card state', () => {
-    const base = { ...raw(), risk: { notch: 10, frozen: true }, fees: [...Array(12).keys()].map((n) => 500 * (n + 1)) };
+    const base = { ...raw(), risk: { notch: 10, frozen: true }, fees: calibratedFeeSchedule };
     const ours = (patch: Partial<RiskRaw>, frozen: boolean) =>
       riskCardOf(raw({ ...patch, stored: stored({ notch: 10, frozen }), onchainFrozen: frozen })).freeze.state;
     expect(model.cardOf(base).state).toBe(ours({}, true));

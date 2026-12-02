@@ -1,20 +1,20 @@
 import { describe, expect, it } from 'vitest';
 // @ts-expect-error the prototype module ships no types
 import * as model from '../../grade-card/model.mjs';
-import { feeCurrencyOf, feeOf, feeOn, feePercent, feeRecipientOf, lpFeeOf, placeholderFeeSchedule } from './fee';
+import { feeCurrencyOf, feeOf, feeOn, feePercent, feeRecipientOf, lpFeeOf, calibratedFeeSchedule } from './fee';
 
 const SEAT = '0x00000000000000000000000000000000000000a1';
 const NONE = '0x0000000000000000000000000000000000000000';
 
 describe('fee', () => {
-  it('prices a C basket at 0.40%, so 2,500 USDG pays 10 USDG', () => {
-    const pips = feeOf(placeholderFeeSchedule, 7);
-    expect(feePercent(pips)).toBe(0.4);
-    expect(feeOn(2_500_000_000n, pips)).toBe(10_000_000n);
+  it('prices a C basket at 0.031%, so 2,500 USDG pays 0.775 USDG', () => {
+    const pips = feeOf(calibratedFeeSchedule, 7);
+    expect(feePercent(pips)).toBe(0.031);
+    expect(feeOn(2_500_000_000n, pips)).toBe(775_000n);
   });
 
-  it('runs the placeholder ladder from 0.05% to 0.60% and rejects an unknown notch', () => {
-    expect([feeOf(placeholderFeeSchedule, 0), feeOf(placeholderFeeSchedule, 11)]).toEqual([500, 6000]);
+  it('runs the calibrated ladder from 0.01% to 0.15% and rejects an unknown notch', () => {
+    expect([feeOf(calibratedFeeSchedule, 0), feeOf(calibratedFeeSchedule, 11)]).toEqual([100, 1500]);
     expect(() => feeOf([], 3)).toThrow(RangeError);
   });
 

@@ -5,7 +5,8 @@ const PIPS_PER_UNIT = 1_000_000n;
 
 export type FeeRecipient = 'lps' | 'seatHolder';
 
-export const placeholderFeeSchedule: FeeSchedule = Array.from({ length: 12 }, (_, notch) => 500 + 500 * notch);
+// sim/out/params.json feeByNotch from the LVR study of 2026-11-30
+export const calibratedFeeSchedule: FeeSchedule = [100, 100, 100, 100, 127, 173, 233, 310, 398, 608, 1004, 1500];
 
 export function feeOf(schedule: FeeSchedule, notch: Notch): Pips {
   const pips = schedule[notch];
