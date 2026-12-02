@@ -1,0 +1,18 @@
+UnitMirrorAggregator
+├── when the writer is the zero address
+│   └── it should revert with MirrorAggregator_ZeroWriter
+├── when the caller is not the writer
+│   └── it should revert with MirrorAggregator_OnlyWriter
+├── when the arrays differ in length
+│   └── it should revert with MirrorAggregator_LengthMismatch
+├── when a round id is not above the latest
+│   └── it should revert with MirrorAggregator_RoundNotIncreasing
+├── when an update time is zero or goes back inside a phase
+│   └── it should revert with MirrorAggregator_InvalidUpdatedAt
+├── when a round was never written
+│   └── it should revert with MirrorAggregator_UnknownRound
+└── when the writer appends rounds across a phase
+    ├── it should keep the source ids, answers and times
+    ├── it should accept a new phase that starts before the old phase's last update
+    ├── it should record the first and latest round
+    └── it should emit RoundsSet
