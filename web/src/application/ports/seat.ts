@@ -22,5 +22,6 @@ export interface SeatPort extends Capable<SeatFeature> {
   bid(basket: Address, amount: bigint): Promise<TxResult>;
   settle(basket: Address): Promise<TxResult>;
   payOutRent(basket: Address): Promise<TxResult>;
-  claimFees(basket: Address, currency: Address, amount: bigint): Promise<TxResult>;
+  claimFees(currency: Address, amount: bigint): Promise<TxResult>;
+  withdrawRefund(): Promise<TxResult>;
 }
