@@ -1,6 +1,6 @@
 import type { Address } from '../../../domain/types';
 import { WAD } from '../../../domain/wad';
-import { factoryAbi, feedAbi, hookAbi, oracleAbi, poolManagerAbi, seatAbi, stateViewAbi, tokenAbi, vaultAbi } from '../abi';
+import { factoryAbi, feedAbi, hookAbi, oracleAbi, poolManagerAbi, quoterAbi, seatAbi, stateViewAbi, tokenAbi, vaultAbi } from '../abi';
 import { REVERT, createFakeChain, type Call, type World } from './fakeChain';
 
 export const addr = (n: number): Address => `0x${n.toString(16).padStart(40, '0')}`;
@@ -14,7 +14,7 @@ export const LATEST_ROUND = 10n;
 export const PHASE = 1n << 64n;
 export const roundTime = (round: bigint): bigint => NOW - 900n - (LATEST_ROUND - round) * 3600n;
 const PRICE = { [SPY_FEED]: 500n, [NVDA_FEED]: 150n };
-const ABIS = [hookAbi, oracleAbi, vaultAbi, tokenAbi, feedAbi, factoryAbi, seatAbi, poolManagerAbi, stateViewAbi];
+const ABIS = [hookAbi, oracleAbi, vaultAbi, tokenAbi, feedAbi, factoryAbi, seatAbi, poolManagerAbi, stateViewAbi, quoterAbi];
 
 export type WorldOptions = { unregistered?: Address; notch?: number };
 
@@ -28,6 +28,8 @@ export function worldAnswer({ unregistered, notch = 7 }: WorldOptions = {}) {
         return [SQRT_PRICE_X96, 1000, 0, 0];
       case 'getLiquidity':
         return 5_000n;
+      case 'quoteExactInputSingle':
+        return [(args[0] as { exactAmount: bigint }).exactAmount - 2n, 90_000n];
       case 'manager':
         return MANAGER;
       case 'auction':

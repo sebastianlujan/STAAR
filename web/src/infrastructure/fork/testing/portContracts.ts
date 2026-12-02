@@ -4,6 +4,7 @@ import type { MarketDataPort } from '../../../application/ports/marketData';
 import type { PoolPort } from '../../../application/ports/pool';
 import type { RiskFeature, RiskPort } from '../../../application/ports/risk';
 import type { SeatFeature, SeatPort } from '../../../application/ports/seat';
+import type { TradePort } from '../../../application/ports/trade';
 import type { Address } from '../../../domain/types';
 
 const CAPABILITIES: readonly Capability[] = ['unavailable', 'preview', 'live'];
@@ -84,6 +85,20 @@ export function seatContract(name: string, make: () => SeatPort, basket: Address
       expect((await port.readAccount(basket, owner)).claims).toHaveLength(2);
       expect(WRITES).toContain((await port.bid(basket, 1n)).kind);
       expect(WRITES).toContain((await port.withdrawRefund()).kind);
+    });
+  });
+}
+
+export function tradeContract(name: string, make: () => TradePort, basket: Address) {
+  describe(`${name} trade port`, () => {
+    it('quotes both sides and sends nothing', async () => {
+      const port = make();
+      expect(CAPABILITIES).toContain(port.capability('long'));
+      const buy = await port.quote({ basket, side: 'buy', amountIn: 1_000_000n });
+      const sell = await port.quote({ basket, side: 'sell', amountIn: 1_000_000n });
+      expect([buy.tokenIn.address === sell.tokenOut.address, buy.tokenOut.address === sell.tokenIn.address]).toEqual([true, true]);
+      expect(WRITES).toContain((await port.swap({ basket, side: 'buy', amountIn: 1n }, 0n)).kind);
+      expect((await port.mint(basket, 1n)).kind).not.toBe('sent');
     });
   });
 }

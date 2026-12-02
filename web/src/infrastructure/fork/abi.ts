@@ -51,6 +51,10 @@ export const stateViewAbi = parseAbi([
   'function getLiquidity(bytes32 poolId) view returns (uint128)',
 ]);
 
+export const quoterAbi = parseAbi([
+  'function quoteExactInputSingle(((address currency0, address currency1, uint24 fee, int24 tickSpacing, address hooks) poolKey, bool zeroForOne, uint128 exactAmount, bytes hookData) params) returns (uint256 amountOut, uint256 gasEstimate)',
+]);
+
 export const tokenAbi = parseAbi([
   'function symbol() view returns (string)',
   'function decimals() view returns (uint8)',
