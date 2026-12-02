@@ -30,5 +30,6 @@ describe('next config', () => {
     expect(csp).not.toContain('blob:');
     expect(csp).toContain("frame-ancestors 'none'");
     expect(csp).not.toContain("'unsafe-eval'");
+    expect(csp).not.toContain('wasm-unsafe-eval');
   });
 });
