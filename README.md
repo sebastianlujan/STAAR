@@ -6,7 +6,7 @@ Basket apps sell the story. STARR prices the risk: one onchain risk grade sets t
 
 ## How it works
 
-- **StarrRiskOracle** samples Chainlink stock feeds once per weekday on a fixed grid, keeps EWMA variance and beta against the market, and grades the basket from A+ to D- (12 notches, PRIIPs-style volatility bands).
+- **StarrRiskOracle** samples Chainlink stock feeds once per weekday on a fixed grid, keeps EWMA variance and beta against the market, and grades the basket on a 12-notch scale from A+ to D- (PRIIPs-style volatility bands). Eight notches are reachable today (1, 2, 4, 5, 7, 8, 10, 11): the −1 step that would reach 0, 3, 6 and 9 waits for the distance-to-default term.
 - **StarrHook** (Uniswap v4), one hook for every basket pool, charges each swap the fee of the basket's current notch, paid to LPs or, during a seat term, to the seat holder, and halts swaps while the grade is frozen. LP exits are never hooked.
 - **StarrSeatAuction**, one contract keyed by basket, sells each basket pool's fee rights for a 1-day term: the seat holder earns the whole grade fee and LPs earn the rent instead. The rent floor rises with the notch, rent drips to in-range LPs, and with no seat holder LPs earn the fee directly.
 
@@ -117,7 +117,7 @@ Open `http://localhost:8080/?rpc=http://127.0.0.1:8545`. Query parameters: `rpc`
 
 ## Real-data replay
 
-`IntegrationReplay` feeds 106 trading days of real Chainlink history (Jul 6 to Nov 30, 2026) through the deployed oracle on a fork and pokes the basket after each day. Grades run from notch 0 (A+) to 11 (D-).
+`IntegrationReplay` feeds 106 trading days of real Chainlink history (Jul 6 to Nov 30, 2026) through the deployed oracle on a fork and pokes the basket after each day. Grades are reported on the 0 (A+) to 11 (D-) scale.
 
 | Period | Basket volatility | Applied grade | LP fee |
 |---|---|---|---|

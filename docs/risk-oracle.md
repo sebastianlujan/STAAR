@@ -54,6 +54,8 @@ The bands come from the PRIIPs MRM VEV edges (Reg. 2017/653 Annex II): MRM ≤ 3
 - +1 if any leg has fewer than 30 samples
 - Planned, not implemented: −1 if the basket's DD zone is safe, +1 if it is distress (section 4), with the total clamped to [−1, +1]
 
+So today the notch is a base plus 0 or +1: 1, 2, 4, 5, 7, 8, 10 or 11. Notches 0, 3, 6 and 9 need the −1 step. The fee and rent tables already carry all 12 entries.
+
 **Hysteresis.**
 - A worse or equal notch applies immediately and clears any pending upgrade.
 - A better notch becomes pending: `pendingNotch` tracks the worst candidate seen since `pendingSince`. It applies once `now − pendingSince ≥ params.hysteresis`.
