@@ -1,12 +1,13 @@
 import { decodeFunctionResult, encodeFunctionData } from 'viem';
 import type { Capability, TxResult } from '../../application/ports/capability';
 import type { PoolQuote, TradePort } from '../../application/ports/trade';
-import type { TxState, WalletPort } from '../../application/ports/wallet';
+import type { WalletPort } from '../../application/ports/wallet';
 import { spotOutOf } from '../../domain/pool';
 import type { Address } from '../../domain/types';
 import { quoterAbi, stateViewAbi } from './abi';
 import type { ForkClient } from './client';
 import { PortFailure, unavailable } from './errors';
+import { sendPlan } from './sendPlan';
 import { planSwap } from './swap';
 import type { PoolKeys } from './poolKey';
 import type { createTokenReader } from './token';
@@ -54,12 +55,7 @@ export function createForkTrade({ client, quoter, stateView, router, permit2, wa
         const { number: blockNumber, timestamp: now } = await client.getBlock({ blockTag: 'latest' });
         const { key } = await keys(basket, blockNumber);
         const steps = await planSwap({ client, router, permit2, user: state.address, key, zeroForOne: side === 'sell', amountIn, minOut, blockNumber, now });
-        let last: TxState = { kind: 'idle' };
-        for (const step of steps) {
-          last = await wallet.send(step);
-          if (last.kind !== 'confirmed') break;
-        }
-        return last.kind === 'confirmed' ? { kind: 'sent', hash: last.hash } : { kind: 'rejected', error: { kind: 'reverted', reason: last.kind === 'reverted' ? last.reason : 'The transaction did not finish.' } };
+        return await sendPlan(wallet, steps);
       } catch {
         return { kind: 'rejected', error: { kind: 'unreachable' } };
       }

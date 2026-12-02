@@ -9,6 +9,7 @@ import { createForkPool } from './pool';
 import { createPoolKeys } from './poolKey';
 import { createForkSeat } from './seat';
 import type { ForkStorage } from './storage';
+import { createRecordingWallet } from './testing/recordingWallet';
 import { poolContract, seatContract } from './testing/portContracts';
 import { BASKET, HOOK, MANAGER, SQRT_PRICE_X96, TERM_END, USDG, createWorldChain } from './testing/world';
 import { createTokenReader } from './token';
@@ -27,7 +28,7 @@ function build(poolId: Hex = POOL_ID) {
   const tokenOf = createTokenReader(client);
   return {
     requests: chain.requests,
-    pool: createForkPool({ client, stateView: STATE_VIEW, keys, tokenOf }),
+    pool: createForkPool({ client, stateView: STATE_VIEW, positionManager: STATE_VIEW, permit2: STATE_VIEW, wallet: createRecordingWallet().wallet, keys, tokenOf }),
     seat: createForkSeat({ client, seat: HOOK, poolManager: STATE_VIEW, keys, storage, ticker }),
   };
 }

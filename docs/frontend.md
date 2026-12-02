@@ -148,6 +148,7 @@ The quoter is not a view function, so call it only through `eth_call`. Pass `hoo
 | --- | --- | --- |
 | PositionManager `ownerOf(uint256 tokenId)` | `0x6352211e` | `address` |
 | PositionManager `getPositionLiquidity(uint256 tokenId)` | `0x1efeed33` | `uint128` |
+| PositionManager `getPoolAndPositionInfo(uint256 tokenId)` | `0x7ba03aad` | `(PoolKey poolKey, uint256 info)`; read the pool key to remove a position without knowing its basket |
 | PositionManager `getPoolAndPositionInfo(uint256 tokenId)` | `0x7ba03aad` | `(PoolKey, uint256 info)`: `tickLower` is the int24 at bits 8..31 and `tickUpper` the int24 at bits 32..55 (sign-extend both) |
 | PositionManager `nextTokenId()` | `0x75794a3c` | `uint256` |
 

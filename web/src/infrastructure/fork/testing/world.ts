@@ -1,6 +1,6 @@
 import type { Address } from '../../../domain/types';
 import { WAD } from '../../../domain/wad';
-import { factoryAbi, feedAbi, hookAbi, oracleAbi, permit2Abi, poolManagerAbi, quoterAbi, seatAbi, stateViewAbi, tokenAbi, vaultAbi } from '../abi';
+import { factoryAbi, feedAbi, hookAbi, oracleAbi, permit2Abi, poolManagerAbi, positionsAbi, quoterAbi, seatAbi, stateViewAbi, tokenAbi, vaultAbi } from '../abi';
 import { REVERT, createFakeChain, type Call, type World } from './fakeChain';
 
 export const addr = (n: number): Address => `0x${n.toString(16).padStart(40, '0')}`;
@@ -14,7 +14,7 @@ export const LATEST_ROUND = 10n;
 export const PHASE = 1n << 64n;
 export const roundTime = (round: bigint): bigint => NOW - 900n - (LATEST_ROUND - round) * 3600n;
 const PRICE = { [SPY_FEED]: 500n, [NVDA_FEED]: 150n };
-const ABIS = [hookAbi, oracleAbi, vaultAbi, tokenAbi, feedAbi, factoryAbi, seatAbi, poolManagerAbi, stateViewAbi, quoterAbi, permit2Abi];
+const ABIS = [hookAbi, oracleAbi, vaultAbi, tokenAbi, feedAbi, factoryAbi, seatAbi, poolManagerAbi, stateViewAbi, quoterAbi, permit2Abi, positionsAbi];
 
 export type WorldOptions = { unregistered?: Address; notch?: number; approved?: boolean };
 
@@ -28,6 +28,10 @@ export function worldAnswer({ unregistered, notch = 7, approved = false }: World
         return [SQRT_PRICE_X96, 1000, 0, 0];
       case 'allowance':
         return args.length === 3 ? [approved ? 10n ** 12n : 0n, approved ? 2_000_000_000 : 0, 0] : approved ? 10n ** 12n : 0n;
+      case 'getPoolAndPositionInfo':
+        return [{ currency0: BASKET, currency1: USDG, fee: 0x800000, tickSpacing: 60, hooks: HOOK }, 0n];
+      case 'getPositionLiquidity':
+        return 1_000n;
       case 'getLiquidity':
         return 5_000n;
       case 'quoteExactInputSingle':
