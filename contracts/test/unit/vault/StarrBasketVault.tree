@@ -1,0 +1,25 @@
+UnitStarrBasketVault
+├── when the legs are invalid
+│   └── it should revert with StarrBasketVault_InvalidLegs when empty, mismatched, zero or repeated
+├── when the vault is deployed
+│   ├── it should return the name, symbol, decimals and legs
+│   └── it should accept a 32-byte name and revert with TooBigForSmallString above it
+├── when minting or redeeming zero shares
+│   └── it should revert with StarrBasketVault_ZeroShares
+├── when minting shares
+│   ├── it should pull each leg rounded up and mint to the receiver
+│   └── it should revert when a leg cannot be pulled
+├── when redeeming shares
+│   └── it should send each leg rounded down and skip zero amounts
+├── when a leg transfer reverts or returns false on redeem
+│   └── it should owe that leg and send the others
+├── when claiming
+│   ├── it should return zero with nothing owed
+│   └── it should pay an owed leg once and clear it
+├── when a leg token reenters
+│   ├── it should revert the reentrant call with Reentrancy
+│   └── it should see the redeemed shares already burned
+├── when minting then redeeming any amount
+│   └── it should never return more of a leg than went in
+└── when minting and redeeming in any order
+    └── it should keep each leg backed by supply and owed
