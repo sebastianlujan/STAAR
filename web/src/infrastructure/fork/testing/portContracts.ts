@@ -1,12 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import type { Capability, Watch } from '../../../application/ports/capability';
 import type { MarketDataPort } from '../../../application/ports/marketData';
+import type { PoolPort } from '../../../application/ports/pool';
 import type { RiskFeature, RiskPort } from '../../../application/ports/risk';
+import type { SeatFeature, SeatPort } from '../../../application/ports/seat';
 import type { Address } from '../../../domain/types';
 
 const CAPABILITIES: readonly Capability[] = ['unavailable', 'preview', 'live'];
 
 const RISK_FEATURES: readonly RiskFeature[] = ['refresh', 'recordPrices', 'gradeHistory', 'distanceToDefault', 'calibratedFees', 'mainnet'];
+
+const SEAT_FEATURES: readonly SeatFeature[] = ['bid', 'settle', 'claim', 'payOutRent', 'keeperRewards'];
+const WRITES = ['unavailable', 'simulated'];
 
 const first = <T>(watch: Watch<T>): Promise<T> =>
   new Promise((resolve, reject) => {
@@ -54,6 +59,31 @@ export function riskContract(name: string, make: () => RiskPort, basket: Address
     it('never sends a transaction', async () => {
       expect((await make().refresh(basket)).kind).not.toBe('sent');
       expect(Array.isArray(await make().gradeHistory(basket, '1M'))).toBe(true);
+    });
+  });
+}
+
+export function poolContract(name: string, make: () => PoolPort, basket: Address) {
+  describe(`${name} pool port`, () => {
+    it('reads the pool of a basket and sends nothing', async () => {
+      const port = make();
+      expect(CAPABILITIES).toContain(port.capability('addRemove'));
+      expect((await port.readPool(basket)).basket).toBe(basket);
+      expect(WRITES).toContain((await port.removeLiquidity(1n, 1n)).kind);
+    });
+  });
+}
+
+export function seatContract(name: string, make: () => SeatPort, basket: Address, owner: Address) {
+  describe(`${name} seat port`, () => {
+    it('reads the seat and an account, and sends nothing', async () => {
+      const port = make();
+      expect(SEAT_FEATURES.every((f) => CAPABILITIES.includes(port.capability(f)))).toBe(true);
+      expect((await port.readSeat(basket)).basket).toBe(basket);
+      expect((await first(port.watchSeat(basket))).basket).toBe(basket);
+      expect((await port.readAccount(basket, owner)).claims).toHaveLength(2);
+      expect(WRITES).toContain((await port.bid(basket, 1n)).kind);
+      expect(WRITES).toContain((await port.withdrawRefund()).kind);
     });
   });
 }

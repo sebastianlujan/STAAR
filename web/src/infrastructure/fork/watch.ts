@@ -1,5 +1,6 @@
 import type { Watch } from '../../application/ports/capability';
 import type { BlockTicker } from './blockTicker';
+import { portErrorOf } from './errors';
 
 export const watchOnBlock =
   <T extends { block: bigint | null }>(ticker: BlockTicker, read: () => Promise<T>): Watch<T> =>
@@ -12,8 +13,8 @@ export const watchOnBlock =
         if (!live || (value.block !== null && value.block <= seen)) return;
         seen = value.block ?? seen;
         onValue(value);
-      } catch {
-        if (live) onError({ kind: 'unreachable' });
+      } catch (error) {
+        if (live) onError(portErrorOf(error));
       }
     };
     void pull();

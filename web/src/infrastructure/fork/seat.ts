@@ -1,0 +1,64 @@
+import type { SeatPort, SeatSnapshot } from '../../application/ports/seat';
+import type { Address, Notch } from '../../domain/types';
+import { poolManagerAbi, seatAbi } from './abi';
+import { lower, type ForkClient } from './client';
+import { unavailable } from './errors';
+import type { PoolKeys } from './poolKey';
+import type { ForkStorage } from './storage';
+import type { BlockTicker } from './blockTicker';
+import { watchOnBlock } from './watch';
+
+export type SeatDeps = { client: ForkClient; seat: Address; poolManager: Address; keys: PoolKeys; storage: ForkStorage; ticker: BlockTicker };
+
+const NOTCHES = Array.from({ length: 12 }, (_, i) => i as Notch);
+const ZERO = /^0x0{40}$/;
+
+export function createForkSeat({ client, seat, poolManager, keys, storage, ticker }: SeatDeps): SeatPort {
+  async function readSeat(basket: Address): Promise<SeatSnapshot> {
+    const { number: blockNumber, timestamp } = await client.getBlock({ blockTag: 'latest' });
+    const read = { address: seat, abi: seatAbi, blockNumber } as const;
+    const [manager, auction, term, minRent, auctionSeconds, termSeconds, rent] = await Promise.all([
+      client.readContract({ ...read, functionName: 'manager', args: [basket] }),
+      client.readContract({ ...read, functionName: 'auction', args: [basket] }),
+      client.readContract({ ...read, functionName: 'term', args: [basket] }),
+      Promise.all(NOTCHES.map((notch) => client.readContract({ ...read, functionName: 'minRent', args: [notch] }))),
+      client.readContract({ ...read, functionName: 'AUCTION_DURATION' }),
+      client.readContract({ ...read, functionName: 'TERM_DURATION' }),
+      storage.readRent(basket, blockNumber),
+    ]);
+    return {
+      basket,
+      block: blockNumber,
+      now: Number(timestamp),
+      manager: ZERO.test(manager) ? null : lower(manager),
+      auction: auction.end === 0 ? null : { bidder: lower(auction.bidder), end: auction.end, amount: auction.amount },
+      term: term.end === 0 ? null : { manager: lower(term.manager), end: term.end },
+      rent,
+      minRent,
+      durations: { auction: auctionSeconds, term: termSeconds },
+    };
+  }
+
+  return {
+    capability: (feature) => (feature === 'keeperRewards' ? 'unavailable' : 'preview'),
+    readSeat,
+    watchSeat: (basket) => watchOnBlock(ticker, () => readSeat(basket)),
+    async readAccount(basket, owner) {
+      const { number: blockNumber } = await client.getBlock({ blockTag: 'latest' });
+      const { key } = await keys(basket, blockNumber);
+      const claim = (currency: Address) => client.readContract({ address: poolManager, abi: poolManagerAbi, functionName: 'balanceOf', args: [owner, BigInt(currency)], blockNumber });
+      const [refund, first, second, operatorSet] = await Promise.all([
+        client.readContract({ address: seat, abi: seatAbi, functionName: 'refunds', args: [owner], blockNumber }),
+        claim(key.currency0),
+        claim(key.currency1),
+        client.readContract({ address: poolManager, abi: poolManagerAbi, functionName: 'isOperator', args: [owner, seat], blockNumber }),
+      ]);
+      return { refund, claims: [first, second], operatorSet };
+    },
+    bid: unavailable,
+    settle: unavailable,
+    payOutRent: unavailable,
+    claimFees: unavailable,
+    withdrawRefund: unavailable,
+  };
+}

@@ -1,13 +1,14 @@
 import { RANGE_SECONDS, type History, type MarketDataPort, type NavSnapshot } from '../../application/ports/marketData';
 import { navOf, navSeries, type LegHistory } from '../../domain/nav';
 import { isMarketOpen } from '../../domain/time';
-import type { Address, BasketRef, LegRef, TokenRef } from '../../domain/types';
+import type { Address, BasketRef, LegRef } from '../../domain/types';
 import type { ForkConfig } from '../config';
-import { factoryAbi, tokenAbi, vaultAbi } from './abi';
+import { factoryAbi, vaultAbi } from './abi';
 import type { BlockTicker } from './blockTicker';
-import { lower, orNull, type ForkClient } from './client';
+import type { ForkClient } from './client';
 import { walkRounds } from './rounds';
 import type { ForkSnapshot } from './snapshot';
+import { createTokenReader } from './token';
 import { watchOnBlock } from './watch';
 
 export type MarketDeps = { client: ForkClient; config: Pick<ForkConfig, 'factory'>; snapshot: ForkSnapshot; ticker: BlockTicker };
@@ -15,13 +16,7 @@ export type MarketDeps = { client: ForkClient; config: Pick<ForkConfig, 'factory
 const ZERO = /^0x0{40}$/;
 
 export function createForkMarketData({ client, config, snapshot, ticker }: MarketDeps): MarketDataPort {
-  async function tokenOf(address: Address): Promise<TokenRef> {
-    const [symbol, decimals] = await Promise.all([
-      orNull(client.readContract({ address, abi: tokenAbi, functionName: 'symbol' })),
-      client.readContract({ address, abi: tokenAbi, functionName: 'decimals' }),
-    ]);
-    return { address: lower(address), symbol: symbol ?? address.slice(0, 6), decimals };
-  }
+  const tokenOf = createTokenReader(client);
 
   async function basketOf(address: Address): Promise<BasketRef> {
     const [token, [tokens, units]] = await Promise.all([tokenOf(address), client.readContract({ address, abi: vaultAbi, functionName: 'legs' })]);
