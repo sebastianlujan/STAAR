@@ -19,3 +19,5 @@ export const feeOn = (amount: bigint, pips: Pips): bigint => (amount * BigInt(pi
 export const feeRecipientOf = (manager: Address | null): FeeRecipient => (manager === null || manager === ZERO_ADDRESS ? 'lps' : 'seatHolder');
 export const lpFeeOf = (pips: Pips, seated: boolean): Pips => (seated ? 0 : pips);
 export const feeCurrencyOf = (seated: boolean): 'input' | 'output' => (seated ? 'output' : 'input');
+
+export const feeText = (pips: Pips): string => `${feePercent(pips).toFixed(3)}%`;

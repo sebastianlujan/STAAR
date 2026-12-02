@@ -1,13 +1,18 @@
 .hero {
-  position: relative;
-  display: flex;
+  display: grid;
+  gap: var(--space-7);
   align-items: center;
-  min-height: min(44rem, 100dvh);
   padding: var(--space-8) var(--space-5);
 }
 
+@media (min-width: 60rem) {
+  .hero {
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+    min-height: min(44rem, 100dvh);
+  }
+}
+
 .copy {
-  position: relative;
   display: grid;
   gap: var(--space-5);
   max-width: 36rem;

@@ -1,0 +1,61 @@
+.card {
+  display: grid;
+  gap: var(--space-5);
+  padding: var(--space-5);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.name {
+  display: grid;
+  flex: 1;
+  gap: var(--space-2);
+}
+
+.symbol {
+  font: 600 1.125rem/1 var(--font-sans), system-ui, sans-serif;
+}
+
+.orbs {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.grade {
+  display: flex;
+  align-items: center;
+  gap: var(--space-5);
+}
+
+.fee {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.caption,
+.change {
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+
+.nav {
+  display: grid;
+  gap: var(--space-2);
+  min-height: 5rem;
+}
+
+.change[data-direction='up'] { color: var(--green); }
+.change[data-direction='down'] { color: var(--red); }
+
+.line svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}

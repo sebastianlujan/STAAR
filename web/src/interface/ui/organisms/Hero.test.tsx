@@ -3,18 +3,17 @@ import { describe, expect, it } from 'vitest';
 import { Hero } from './Hero';
 
 describe('Hero', () => {
-  const html = renderToStaticMarkup(<Hero />);
+  const html = renderToStaticMarkup(<Hero card={null} />);
 
   it('renders the headline as text with the app link', () => {
-    expect(html).toMatch(/<h1[^>]*>A basket that grades its own risk\.<\/h1>/);
+    expect(html).toMatch(/<h1[^>]*>Risk, in perspective\. Fees, by design\.<\/h1>/);
+    expect(html).toContain('Basket apps sell the story. STARR prices the risk.');
+    expect(html).toContain('A worse grade applies at once; a better one takes 5 days.');
     expect(html).toContain('href="/app"');
   });
 
-  it('uses the poster as a decorative srcset image and never the GLB', () => {
-    expect(html).toContain('poster-1280.webp 1280w');
-    expect(html).toContain('poster.webp 2560w');
-    expect(html).toContain('alt=""');
-    expect(html).not.toContain('.glb');
+  it('loads no image or 3D asset', () => {
+    expect(html).not.toMatch(/<img|\.glb|\.webp|\/scene/);
   });
 
   it('makes none of the forbidden claims', () => {
