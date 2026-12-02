@@ -6,6 +6,7 @@ import { Skeleton } from '../ui/atoms/Skeleton';
 import { ContractsList } from '../ui/organisms/ContractsList';
 import { FeeLadder } from '../ui/organisms/FeeLadder';
 import { OracleHealth } from '../ui/organisms/OracleHealth';
+import { KeeperPanelContainer } from './KeeperPanelContainer';
 import { ScenarioSimulatorContainer } from './ScenarioSimulatorContainer';
 import styles from './ProtocolContainer.module.css';
 import { healthPropsOf, rungsOf } from './protocolView';
@@ -23,6 +24,7 @@ export function ProtocolContainer() {
             <div key={row.address} className={styles.basket}>
               <OracleHealth {...healthPropsOf(row)} />
               <FeeLadder symbol={row.symbol} rungs={rungsOf(row)} />
+              <KeeperPanelContainer row={row} />
             </div>
           )) : null}
       <ScenarioSimulatorContainer />

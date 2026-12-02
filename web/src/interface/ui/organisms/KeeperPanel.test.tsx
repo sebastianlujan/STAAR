@@ -1,0 +1,26 @@
+import { renderToStaticMarkup } from 'react-dom/server';
+import { describe, expect, it } from 'vitest';
+import { KeeperPanel } from './KeeperPanel';
+
+const noop = () => undefined;
+
+describe('KeeperPanel', () => {
+  it('offers the three keeper functions to anyone and marks rewards coming soon', () => {
+    const html = renderToStaticMarkup(
+      <KeeperPanel
+        rewards="unavailable"
+        busy={false}
+        tx={{ icon: 'check', text: 'Confirmed', tone: 'good' }}
+        actions={[
+          { name: 'sample', title: 'Record prices', status: 's', button: null, hint: 'Run by a keeper for now' },
+          { name: 'poke', title: 'Refresh grade', status: 's', button: { label: 'Refresh grade', onClick: noop, disabled: false } },
+          { name: 'drip', title: 'Pay out rent', status: 's', button: { label: 'Pay out rent', onClick: noop, disabled: true } },
+        ]}
+      />,
+    );
+    expect(html).toContain('Anyone can call these');
+    expect(['sample', 'poke', 'drip'].every((name) => html.includes(`<code>${name}</code>`))).toBe(true);
+    expect(html.match(/Coming soon/g)).toHaveLength(2);
+    expect(html).toContain('Confirmed');
+  });
+});
