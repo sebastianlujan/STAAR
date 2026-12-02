@@ -6,6 +6,7 @@ import { calibratedFeeSchedule, feeOf, feeText } from '../../domain/fee';
 import { reasonText } from '../../domain/freeze';
 import { letterOf } from '../../domain/grade';
 import { storyOf, type StoryFrame as DomainFrame, type StoryStep } from '../../domain/story';
+import { useStoryPin } from '../motion/useStoryPin';
 import { STORY_COPY } from '../ui/organisms/storyCopy';
 import type { StoryFrameProps } from '../ui/organisms/StoryFrame';
 import { StoryStage, type StoryStageStep } from '../ui/organisms/StoryStage';
@@ -50,16 +51,14 @@ const STEPS = stageStepsOf(storyOf());
 export function StoryContainer() {
   const [step, setStep] = useState(0);
   const [frame, setFrame] = useState(0);
+  const goTo = (next: number) => {
+    setStep(next);
+    setFrame(0);
+  };
+  const ref = useStoryPin(STEPS.length, goTo);
   return (
-    <StoryStage
-      steps={STEPS}
-      step={step}
-      frame={frame}
-      onStep={(next) => {
-        setStep(next);
-        setFrame(0);
-      }}
-      onFrame={setFrame}
-    />
+    <div ref={ref}>
+      <StoryStage steps={STEPS} step={step} frame={frame} onStep={goTo} onFrame={setFrame} />
+    </div>
   );
 }
