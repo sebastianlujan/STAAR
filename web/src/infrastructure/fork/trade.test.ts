@@ -1,12 +1,13 @@
 import { encodeAbiParameters, keccak256 } from 'viem';
 import { describe, expect, it } from 'vitest';
-import type { TxRequest, TxState, WalletPort, WalletState } from '../../application/ports/wallet';
+import type { WalletState } from '../../application/ports/wallet';
 import { createFakeTrade, BASKET as FAKE_BASKET } from '../../application/testing/fakes';
 import { createForkClient } from './client';
 import { PortFailure } from './errors';
 import { createPoolKeys } from './poolKey';
 import { tradeContract } from './testing/portContracts';
 import { ACCOUNT } from './testing/fakeWallet';
+import { CONNECTED, TX_HASH as HASH, createRecordingWallet } from './testing/recordingWallet';
 import { BASKET, HOOK, USDG, createWorldChain } from './testing/world';
 import { createTokenReader } from './token';
 import { createForkTrade } from './trade';
@@ -16,24 +17,11 @@ const POOL_ID = keccak256(encodeAbiParameters([{ type: 'address' }, { type: 'add
 
 const ROUTER = '0x0000000000000000000000000000000000000601';
 const PERMIT2 = '0x0000000000000000000000000000000000000602';
-const CONNECTED: WalletState = { kind: 'connected', address: ACCOUNT, onForkChain: true };
-const HASH = `0x${'ab'.repeat(32)}` as const;
 
 type Options = { wallet?: WalletState; approved?: boolean; failAt?: number };
 
 function build({ wallet = { kind: 'disconnected' }, approved = false, failAt = -1 }: Options = {}) {
-  const sent: TxRequest[] = [];
-  const port: WalletPort = {
-    state: () => wallet,
-    watch: () => () => undefined,
-    connect: async () => wallet,
-    switchToFork: async () => wallet,
-    claimFaucet: async () => ({ kind: 'failed', message: '' }),
-    async send(tx): Promise<TxState> {
-      sent.push(tx);
-      return sent.length - 1 === failAt ? { kind: 'reverted', reason: 'Nope.' } : { kind: 'confirmed', hash: HASH };
-    },
-  };
+  const { wallet: port, sent } = createRecordingWallet(wallet, failAt);
   const client = createForkClient(createWorldChain({ approved }).transport);
   const keys = createPoolKeys(client, HOOK, [{ name: 'TECH', vault: BASKET, hook: HOOK, seat: HOOK, poolId: POOL_ID }]);
   const trade = createForkTrade({ client, quoter: STATE_VIEW, stateView: STATE_VIEW, router: ROUTER, permit2: PERMIT2, wallet: port, keys, tokenOf: createTokenReader(client) });

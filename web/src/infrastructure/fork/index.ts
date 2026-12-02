@@ -38,7 +38,7 @@ export function createForkAdapters(config: ForkConfig, { origin, fetch, ethereum
   const storage = createForkStorage({ client, oracle: config.oracle, seat: first.seat });
   const keys = createPoolKeys(client, first.hook, config.baskets);
   const tokenOf = createTokenReader(client);
-  const { stateView, v4Quoter, poolManager, universalRouter, permit2 } = config.periphery;
+  const { stateView, v4Quoter, poolManager, positionManager, universalRouter, permit2 } = config.periphery;
   const wallet = createForkWallet({
     provider: ethereum,
     chain: { chainId: config.chainId, chainName: config.chainName, rpcUrl: new URL(config.rpc, origin).href },
@@ -50,7 +50,7 @@ export function createForkAdapters(config: ForkConfig, { origin, fetch, ethereum
     ports: {
       marketData: createForkMarketData({ client, config, snapshot, ticker, rounds: createRoundCache() }),
       risk: createForkRisk({ snapshot, storage, ticker }),
-      pool: createForkPool({ client, stateView, keys, tokenOf }),
+      pool: createForkPool({ client, stateView, positionManager, permit2, wallet, keys, tokenOf }),
       seat: createForkSeat({ client, seat: first.seat, poolManager, keys, storage, ticker }),
       trade: createForkTrade({ client, quoter: v4Quoter, stateView, router: universalRouter, permit2, wallet, keys, tokenOf }),
     },
