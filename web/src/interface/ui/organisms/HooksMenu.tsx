@@ -1,10 +1,6 @@
 import styles from './HooksMenu.module.css';
 
-export const HOOK_ITEMS = [
-  { id: 'beforeInitialize', label: 'beforeInitialize' },
-  { id: 'beforeSwap', label: 'beforeSwap' },
-  { id: 'afterSwap', label: 'afterSwap + return delta' },
-] as const;
+import { HOOK_ITEMS } from './hookItems';
 
 export function HooksMenu() {
   return (
@@ -21,7 +17,6 @@ export function HooksMenu() {
               </a>
             </li>
           ))}
-          <li className={styles.note}>Not hooked: liquidity</li>
         </ul>
       </div>
     </div>
