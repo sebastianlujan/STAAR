@@ -1,5 +1,5 @@
 // Read-only JSON-RPC client with hand-rolled ABI coding for exactly the views the card needs.
-import { chainMismatch } from './model.mjs';
+import { CHAIN_ID, chainMismatch } from './model.mjs';
 
 const SEL = {
   riskReader: '0x12d05492', // RISK_READER()
@@ -43,6 +43,17 @@ function legsOf(hex) {
     return Array.from({ length: Number(word(hex, at)) }, (_, k) => at + 1 + k);
   };
   return { tokens: items(0).map((k) => addr(hex, k)), units: items(1).map((k) => word(hex, k)) };
+}
+
+/** The chain id of a same-origin /config.json (the fork), else Robinhood Chain. */
+export async function expectedChain(origin) {
+  try {
+    const res = await fetch(new URL('/config.json', origin), { signal: AbortSignal.timeout(3000) });
+    const { chainId } = res.ok ? await res.json() : {};
+    return Number.isSafeInteger(chainId) && chainId > 0 ? chainId : CHAIN_ID;
+  } catch {
+    return CHAIN_ID;
+  }
 }
 
 const TIMEOUT_S = 10;
@@ -98,9 +109,9 @@ async function legOf(call, oracle, token, units) {
 }
 
 /** Reads everything the card shows for one basket of the hook's factory (the first when none is named), at one block. */
-export async function readCard(url, hook, wanted) {
+export async function readCard(url, hook, wanted, expected = CHAIN_ID) {
   // Contract reads on another chain would show a wrong card, so nothing is read there
-  const mismatch = chainMismatch(await rpc(url, 'eth_chainId', []));
+  const mismatch = chainMismatch(await rpc(url, 'eth_chainId', []), expected);
   if (mismatch) throw new Error(mismatch);
   const block = await rpc(url, 'eth_getBlockByNumber', ['latest', false]);
   const call = (to, data) => rpc(url, 'eth_call', [{ to, data }, block.number]);

@@ -1,5 +1,5 @@
 // Renders the card. Chain strings (token symbols) only ever reach the DOM as text nodes.
-import { readCard } from './chain.mjs';
+import { expectedChain, readCard } from './chain.mjs';
 import { LETTERS, agoText, bandOf, cardOf, feePercent, feePreview, isAllowedRpcUrl, reasonText, volOf } from './model.mjs';
 
 const params = new URLSearchParams(location.search);
@@ -22,6 +22,7 @@ const abbr = (textContent, title) => h('abbr', { textContent, title });
 const update = () => abbr('update the grade on-chain', 'poke(basket): a public call on the risk oracle');
 let card;
 let loadedAt;
+let expected;
 
 function validate() {
   if (!/^0x[0-9a-fA-F]{40}$/.test(hook)) throw new Error(`"${hook}" is not an address.`);
@@ -160,7 +161,8 @@ async function load() {
   button.textContent = 'Refreshing…';
   try {
     validate();
-    card = cardOf(await readCard(rpcUrl, hook, basket));
+    expected ??= await expectedChain(location.origin);
+    card = cardOf(await readCard(rpcUrl, hook, basket, expected));
     render(card);
     loadedAt = Date.now();
     $('error').hidden = $('refresh-err').hidden = true;

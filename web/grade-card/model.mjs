@@ -120,13 +120,14 @@ export function isAllowedRpcUrl(text) {
   }
 }
 
-/** Null when an `eth_chainId` answer is Robinhood Chain, else why the card will not read it. */
-export function chainMismatch(hex) {
+/** Null when an `eth_chainId` answer is the expected chain (Robinhood Chain by default), else why the card will not read it. */
+export function chainMismatch(hex, expected = CHAIN_ID) {
   const id = /^0x[0-9a-f]+$/i.test(hex) ? Number(hex) : NaN;
-  if (id === CHAIN_ID) return null;
+  if (id === expected) return null;
+  const name = expected === CHAIN_ID ? `Robinhood Chain ${CHAIN_ID}` : `chain ${expected}`;
   return Number.isSafeInteger(id)
-    ? `This RPC is chain ${id}, the card expects Robinhood Chain ${CHAIN_ID}.`
-    : `This RPC did not say which chain it serves; the card expects Robinhood Chain ${CHAIN_ID}.`;
+    ? `This RPC is chain ${id}, the card expects ${name}.`
+    : `This RPC did not say which chain it serves; the card expects ${name}.`;
 }
 
 /** Derives the card from raw chain reads. */
