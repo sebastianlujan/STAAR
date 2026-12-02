@@ -23,10 +23,11 @@ describe('next config', () => {
     expect(rewrites).toContainEqual({ source: '/rpc', destination: 'https://fork.example/rpc' });
   });
 
-  it('ships the static CSP with a same-origin and blob connect-src and no eval', async () => {
+  it('ships the static CSP with a same-origin connect-src, no blob and no eval', async () => {
     const [rule] = (await (await load()).headers?.()) ?? [];
     const csp = rule?.headers[0]?.value ?? '';
-    expect(csp).toContain("connect-src 'self' blob:");
+    expect(csp).toContain("connect-src 'self';");
+    expect(csp).not.toContain('blob:');
     expect(csp).toContain("frame-ancestors 'none'");
     expect(csp).not.toContain("'unsafe-eval'");
   });
