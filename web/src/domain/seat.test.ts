@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { feeOf, placeholderFeeSchedule } from './fee';
+import { feeOf, calibratedFeeSchedule } from './fee';
 import type { Address } from './types';
 import {
   AUCTION_SECONDS,
@@ -11,22 +11,23 @@ import {
   curatorPnl,
   epochOf,
   minNextBid,
-  placeholderRentFloors,
+  calibratedRentFloors,
   rentDue,
 } from './seat';
 
 const ZERO: Address = '0x0000000000000000000000000000000000000000';
 const ALICE: Address = '0x00000000000000000000000000000000000000a1';
-const usdg = (n: number): bigint => BigInt(n) * USDG_UNIT;
+const usdg = (n: number): bigint => BigInt(Math.round(n * 10)) * (USDG_UNIT / 10n);
 const noTerm = { manager: ZERO, end: 0 };
 const noAuction = { bidder: ZERO, end: 0, amount: 0n };
 const open = epochOf({ bidder: ALICE, end: 1_000, amount: usdg(100) }, noTerm, 500);
 
 describe('rent floors', () => {
-  it('are 10 x (notch + 1) USDG', () => {
-    expect(placeholderRentFloors).toHaveLength(12);
-    expect(placeholderRentFloors[0]).toBe(usdg(10));
-    expect(placeholderRentFloors[11]).toBe(usdg(120));
+  it('follow the calibrated table from 10 to 150 USDG a day', () => {
+    expect(calibratedRentFloors).toHaveLength(12);
+    expect(calibratedRentFloors[0]).toBe(usdg(10));
+    expect(calibratedRentFloors[4]).toBe(usdg(12.7));
+    expect(calibratedRentFloors[11]).toBe(usdg(150));
   });
 });
 
@@ -102,16 +103,16 @@ describe('rentDue', () => {
 });
 
 describe('curator economics', () => {
-  it('breaks even at about 20,000 USDG a day at every grade', () => {
+  it('breaks even at about 100,000 USDG a day at every grade', () => {
     for (let notch = 0; notch < 12; notch += 1) {
-      const rent = placeholderRentFloors[notch] ?? 0n;
-      expect(breakEvenVolume(rent, feeOf(placeholderFeeSchedule, notch as 0))).toBe(usdg(20_000));
+      const rent = calibratedRentFloors[notch] ?? 0n;
+      expect(breakEvenVolume(rent, feeOf(calibratedFeeSchedule, notch as 0))).toBe(usdg(100_000));
     }
   });
 
   it('is signed around break-even', () => {
-    expect(curatorPnl(usdg(10), usdg(20_000), 500)).toBe(0n);
-    expect(curatorPnl(usdg(10), usdg(40_000), 500)).toBe(usdg(10));
-    expect(curatorPnl(usdg(10), 0n, 500)).toBe(-usdg(10));
+    expect(curatorPnl(usdg(10), usdg(100_000), 100)).toBe(0n);
+    expect(curatorPnl(usdg(10), usdg(200_000), 100)).toBe(usdg(10));
+    expect(curatorPnl(usdg(10), 0n, 100)).toBe(-usdg(10));
   });
 });

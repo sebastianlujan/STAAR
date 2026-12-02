@@ -11,10 +11,11 @@ const MIN_INCREMENT_BPS = 500n;
 const BPS = 10_000n;
 const ZERO_ADDRESS: Address = '0x0000000000000000000000000000000000000000';
 
-export const placeholderRentFloors: readonly bigint[] = Array.from(
-  { length: 12 },
-  (_, notch) => 10n * USDG_UNIT * BigInt(notch + 1),
-);
+// sim/out/params.json minRent from the LVR study of 2026-11-30, USDG per day in 6-decimal units
+export const calibratedRentFloors: readonly bigint[] = [
+  10_000_000n, 10_000_000n, 10_000_000n, 10_000_000n, 12_700_000n, 17_300_000n,
+  23_300_000n, 31_000_000n, 39_800_000n, 60_800_000n, 100_400_000n, 150_000_000n,
+];
 
 export type AuctionRaw = { bidder: Address; end: Seconds; amount: bigint };
 export type TermRaw = { manager: Address; end: Seconds };
