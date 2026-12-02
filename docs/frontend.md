@@ -21,7 +21,7 @@ Conventions:
 
 - **Unseated:** LPs earn the grade fee `feeByNotch(notch)` on every swap.
 - **Seated:** the LP fee is 0. The hook takes the same grade fee from each swap and mints it to the curator as ERC-6909 claims in the PoolManager.
-- **During a term:** LPs receive the winning rent as `drip` donates it to in-range liquidity.
+- **During a term:** LPs receive the winning rent as it accrues: before every swap, add and removal the hook donates the rent accrued so far to the liquidity in range, and `drip` does the same for idle pools.
 
 ## 2. Network and config
 
@@ -266,6 +266,8 @@ The seat emits:
 | `Dripped(address indexed basket, uint256 rent)` | `0x0daf449977d5acafa35195e10b3eb92f97839892a6653afaba222379b58d8a9b` |
 | `FeesClaimed(address indexed owner, address currency, uint256 amount)` | `0xfe3464cd748424446c37877c28ce5b700222c5bc9f90d908afcc4e5cb22707ff` |
 
+`Dripped` also appears in swap, add and remove receipts, emitted by the seat when the hook's accrual pays out rent, with no `Tipped`. The seat's `accrue(address basket)` (`0x6680ac0b`) is hook-only and reverts `StarrSeatAuction_NotHook()` (`0x15b8ba90`) for anyone else.
+
 ### Poke the grade (#99)
 
 oracle `poke(address basket)` (`0xb1a997ac`). Anyone may call it.
@@ -292,14 +294,15 @@ The factory creates basket tokens only. It is ownerless and immutable. Anyone ma
 - **Frozen grade:** while `riskOf` reads frozen, swaps and bids revert. Disable both and show the reason from `frozenReasons` in `model.mjs`.
   - A basket that was never poked reads `(11, true)`.
   - A grade not poked within 25h (73h from Saturday to Monday) reads frozen, so a keeper poke can clear it.
-- **Exits always work:** remove liquidity, redeem, claim owed legs, mint, `withdrawRefund`, `claimFees`, `settle` and `drip` all work while frozen. The hook only hooks pool initialization and swaps, and the vault never reads the oracle.
+- **Exits always work:** remove liquidity, redeem, claim owed legs, mint, `withdrawRefund`, `claimFees`, `settle` and `drip` all work while frozen. The hook's liquidity callbacks only pay out accrued rent, read no grade and never revert, and the vault never reads the oracle.
 - **Epoch windows:** each basket has its own; refunds are global.
   - *Idle* (`auction.end == 0` and `now >= term.end`), pool initialized: the first bid of at least `minRent(notch)` opens an auction that ends at `now + AUCTION_DURATION`.
   - *Open* (`now < auction.end`): a new bid must be at least `max(minRent(notch), amount + ceil(amount * 5%))`. A bid with under 5 minutes left moves the end to `now + 5 minutes`. The outbid amount moves to `refunds`.
   - *Ended* (`auction.end != 0` and `now >= auction.end`): bids revert. Offer `settle`.
   - *Term*: settle seats the winner until `settle time + TERM_DURATION`. Bids revert until `term.end`.
   - Read the durations on-chain. Develop's deploy script uses 15 minutes and 1 day.
-- **Drip:** rent vests linearly over the term. Each `drip` donates at most one hour's share. When nothing is due or no liquidity is in range, it returns without effect and emits no `Dripped`, so check the receipt.
+- **Rent:** rent vests linearly over the term and is paid out at most once per block, before the first swap, add or removal, or by `drip`. A payout donates everything owed since the last one; `drip` tips its caller at most one hour's tip out of it. When nothing is due it emits no `Dripped`, so check the receipt; with no liquidity in range the vested rent moves to the carry, which later payouts drain by its share of the time.
+- **Gas for swaps and liquidity changes:** the first one in a block may pay out rent inside the hook, up to about 115k more gas (measured on the fork for the first payout of a term). An estimate taken in the same second as the last payout misses it, so estimate against the latest block and add a margin of at least 120k gas.
 - **Rounding:** mint pulls `ceil(shares * units / 1e18)` of each leg, and redeem pays out `floor(...)`. Use the same math for previews.
 - **Seated claims** accrue in each swap's unspecified currency, which is the output currency for exact-input swaps. A curator can therefore hold claims in both currencies.
 - **Quoter partial fill:** when liquidity is short, the quoter returns the output of a partial fill instead of reverting. Compare the quote's price with the spot price from `getSlot0`, and warn or refuse when the price impact exceeds the slippage setting. Always pass `amountOutMinimum`.
