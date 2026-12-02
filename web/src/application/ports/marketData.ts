@@ -19,9 +19,11 @@ export type History = {
   step: boolean;
 };
 
+export type HistoryOptions = { signal?: AbortSignal; onProgress?: (partial: History) => void };
+
 export interface MarketDataPort extends Capable<'liveNav' | 'history' | 'shelf'> {
   listBaskets(): Promise<readonly BasketRef[]>;
   readNav(basket: Address): Promise<NavSnapshot>;
   watchNav(basket: Address): Watch<NavSnapshot>;
-  history(basket: Address, range: HistoryRange): Promise<History>;
+  history(basket: Address, range: HistoryRange, options?: HistoryOptions): Promise<History>;
 }

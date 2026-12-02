@@ -1,4 +1,4 @@
-import { RANGE_SECONDS, type History, type MarketDataPort, type NavSnapshot } from '../../application/ports/marketData';
+import { RANGE_SECONDS, type History, type HistoryOptions, type HistoryRange, type MarketDataPort, type NavSnapshot } from '../../application/ports/marketData';
 import { navOf, navSeries, type LegHistory } from '../../domain/nav';
 import { isMarketOpen } from '../../domain/time';
 import type { Address, BasketRef, LegRef } from '../../domain/types';
@@ -6,16 +6,18 @@ import type { ForkConfig } from '../config';
 import { factoryAbi, vaultAbi } from './abi';
 import type { BlockTicker } from './blockTicker';
 import type { ForkClient } from './client';
-import { walkRounds } from './rounds';
+import { walkRounds, type RoundCache, type RoundWalk } from './rounds';
 import type { ForkSnapshot } from './snapshot';
 import { createTokenReader } from './token';
 import { watchOnBlock } from './watch';
 
-export type MarketDeps = { client: ForkClient; config: Pick<ForkConfig, 'factory'>; snapshot: ForkSnapshot; ticker: BlockTicker };
+export type MarketDeps = { client: ForkClient; config: Pick<ForkConfig, 'factory'>; snapshot: ForkSnapshot; ticker: BlockTicker; rounds: RoundCache };
 
 const ZERO = /^0x0{40}$/;
+// a cold round costs the node ~0.08 s, so long ranges sample a power-of-two grid; grids nest, so ranges share rounds
+const STRIDE: Record<HistoryRange, number> = { '1D': 1, '1W': 4, '1M': 16, '3M': 32, '1Y': 64, ALL: 128 };
 
-export function createForkMarketData({ client, config, snapshot, ticker }: MarketDeps): MarketDataPort {
+export function createForkMarketData({ client, config, snapshot, ticker, rounds }: MarketDeps): MarketDataPort {
   const tokenOf = createTokenReader(client);
 
   async function basketOf(address: Address): Promise<BasketRef> {
@@ -37,14 +39,33 @@ export function createForkMarketData({ client, config, snapshot, ticker }: Marke
     };
   }
 
-  async function history(basket: Address, range: keyof typeof RANGE_SECONDS): Promise<History> {
+  async function history(basket: Address, range: HistoryRange, { signal, onProgress }: HistoryOptions = {}): Promise<History> {
     const read = await snapshot.read(basket);
     const from = read.now - RANGE_SECONDS[range];
+    const partial: (RoundWalk | null)[] = read.legs.map(() => null);
+    const legsOf = (walks: readonly (RoundWalk | null)[]): LegHistory[] => read.legs.map((leg, i) => ({ units: leg.units, rounds: walks[i]?.rounds ?? [] }));
+
+    function report(): void {
+      const opened = partial.flatMap((w) => (w === null || w.rounds[0] === undefined ? [] : [w.rounds[0].t]));
+      if (opened.length < read.legs.filter((l) => l.feed !== null).length) return;
+      const startsAt = Math.max(from, ...opened);
+      onProgress?.({ points: navSeries(legsOf(partial), startsAt, read.now), startsAt, truncated: true, step: true });
+    }
+
     const walks = await Promise.all(
-      read.legs.map((leg) => (leg.feed === null ? null : walkRounds({ client, feed: leg.feed, from, blockNumber: read.block }))),
+      read.legs.map((leg, i) =>
+        leg.feed === null
+          ? null
+          : walkRounds({
+              client, feed: leg.feed, from, blockNumber: read.block, cache: rounds, signal, stride: STRIDE[range],
+              onProgress: (walk) => {
+                partial[i] = walk;
+                report();
+              },
+            }),
+      ),
     );
-    const legs: LegHistory[] = read.legs.map((leg, i) => ({ units: leg.units, rounds: walks[i]?.rounds ?? [] }));
-    return { points: navSeries(legs, from, read.now), startsAt: from, truncated: walks.some((w) => w === null || w.truncated), step: true };
+    return { points: navSeries(legsOf(walks), from, read.now), startsAt: from, truncated: walks.some((w) => w === null || w.truncated), step: true };
   }
 
   return {
@@ -56,6 +77,6 @@ export function createForkMarketData({ client, config, snapshot, ticker }: Marke
     },
     readNav,
     watchNav: (basket) => watchOnBlock(ticker, () => readNav(basket)),
-    history: (basket, range) => history(basket, range),
+    history,
   };
 }

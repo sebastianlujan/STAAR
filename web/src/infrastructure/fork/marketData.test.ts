@@ -1,16 +1,20 @@
+import { encodeFunctionData } from 'viem';
 import { describe, expect, it } from 'vitest';
 import { BASKET as FAKE_BASKET, createFakeMarketData } from '../../application/testing/fakes';
 import { agoText } from '../../domain/time';
 import { WAD } from '../../domain/wad';
+import { feedAbi } from './abi';
 import type { BlockTicker } from './blockTicker';
 import { createForkClient } from './client';
 import { createForkMarketData } from './marketData';
+import { createRoundCache } from './rounds';
 import { createForkSnapshot } from './snapshot';
 import { marketDataContract } from './testing/portContracts';
 import { BASKET, FACTORY, HOOK, ORACLE, createWorldChain } from './testing/world';
 
 const ticker: BlockTicker = { onBlock: () => () => undefined, watchHealth: () => () => undefined };
 const config = { factory: FACTORY };
+const ROUND_SELECTOR = encodeFunctionData({ abi: feedAbi, functionName: 'getRoundData', args: [0n] }).slice(2, 10);
 
 function build() {
   const chain = createWorldChain();
@@ -19,7 +23,7 @@ function build() {
   return {
     client,
     requests: chain.requests,
-    marketData: createForkMarketData({ client, config, snapshot, ticker }),
+    marketData: createForkMarketData({ client, config, snapshot, ticker, rounds: createRoundCache() }),
   };
 }
 
@@ -46,10 +50,30 @@ describe('fork market data', () => {
     expect(history.points).toHaveLength(11);
   });
 
+  it('reuses walked rounds for a repeated range and reports a partial chart while walking', async () => {
+    const { marketData, requests } = build();
+    const partials: number[] = [];
+    const first = await marketData.history(BASKET, '1D', { onProgress: (p) => partials.push(p.points.length) });
+    expect(partials.length).toBeGreaterThan(0);
+    expect(partials.every((n) => n > 0)).toBe(true);
+    const roundReads = () => requests.filter((r) => JSON.stringify(r.params).includes(ROUND_SELECTOR)).length;
+    const walked = roundReads();
+    expect(walked).toBeGreaterThan(0);
+    const again = await marketData.history(BASKET, '1D');
+    expect(again.points).toEqual(first.points);
+    expect(roundReads()).toBe(walked);
+  });
+
+  it('cancels a history walk', async () => {
+    const controller = new AbortController();
+    controller.abort();
+    await expect(build().marketData.history(BASKET, '1D', { signal: controller.signal })).rejects.toThrow();
+  });
+
   it('offers the shelf only with a factory', () => {
     const { client, marketData } = build();
     const snapshot = createForkSnapshot({ client, hook: HOOK, oracle: ORACLE });
     expect(marketData.capability('shelf')).toBe('preview');
-    expect(createForkMarketData({ client, snapshot, ticker, config: { factory: '0x0000000000000000000000000000000000000000' } }).capability('shelf')).toBe('unavailable');
+    expect(createForkMarketData({ client, snapshot, ticker, rounds: createRoundCache(), config: { factory: '0x0000000000000000000000000000000000000000' } }).capability('shelf')).toBe('unavailable');
   });
 });
