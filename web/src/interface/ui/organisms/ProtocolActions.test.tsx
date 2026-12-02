@@ -11,8 +11,10 @@ describe('ProtocolActions', () => {
   });
 
   it('links only what the app wires and marks the rest Coming soon', () => {
-    expect(html.match(/Coming soon/g)).toHaveLength(3);
+    expect(html.match(/Coming soon/g)).toHaveLength(1);
     expect(html).toMatch(/href="\/app"[^>]*>Trade in the app</);
+    expect(html).toMatch(/href="\/app\/earn"[^>]*>Add or remove liquidity</);
+    expect(html).toMatch(/href="\/app\/curate"[^>]*>See the fee-rights seat</);
     expect(html).toContain('id="plate-5"');
   });
 
