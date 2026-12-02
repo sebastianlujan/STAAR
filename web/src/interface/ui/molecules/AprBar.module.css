@@ -1,0 +1,57 @@
+.wrap {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.bar {
+  display: flex;
+  gap: 2px;
+  height: 10px;
+  border-radius: 4px;
+  background: var(--surface-2);
+  overflow: hidden;
+}
+
+.segment {
+  flex-basis: 0;
+  min-width: 4px;
+  border-radius: 4px;
+}
+
+.segment[data-kind='swap'],
+.swatch {
+  background: var(--ice);
+}
+
+[data-kind='rent'] > .swatch,
+.segment[data-kind='rent'] {
+  background: var(--copper);
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+
+.legend li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.legend b {
+  color: var(--ink);
+  font: 400 0.8125rem/1 var(--font-mono);
+}
+
+.swatch {
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+}
