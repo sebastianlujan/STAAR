@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isInRange, liquidityForAmounts, sqrtRatioAtTick } from './liquidity';
+import { isInRange, liquidityForAmounts, rangeAround, sqrtRatioAtTick } from './liquidity';
 
 const Q96 = 1n << 96n;
 
@@ -31,5 +31,19 @@ describe('liquidityForAmounts', () => {
 describe('isInRange', () => {
   it('includes the lower tick and excludes the upper', () => {
     expect([isInRange(-600, -600, 600), isInRange(600, -600, 600), isInRange(0, -600, 600)]).toEqual([true, false, true]);
+  });
+});
+
+describe('rangeAround', () => {
+  it('brackets the current tick on tick spacing multiples', () => {
+    expect(rangeAround(-1, 60, 2)).toEqual({ tickLower: -180, tickUpper: 120 });
+    const { tickLower, tickUpper } = rangeAround(95, 60, 10);
+    expect(isInRange(95, tickLower, tickUpper)).toBe(true);
+  });
+
+  it('stays inside the tick bounds for the full range', () => {
+    const { tickLower, tickUpper } = rangeAround(0, 60, null);
+    expect([tickLower % 60 === 0, tickUpper % 60 === 0, tickUpper > 887_000, -tickLower > 887_000]).toEqual([true, true, true, true]);
+    expect(tickUpper).toBeLessThanOrEqual(887_272);
   });
 });

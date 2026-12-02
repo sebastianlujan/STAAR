@@ -42,3 +42,13 @@ export function liquidityForAmounts(sqrtPriceX96: bigint, tickLower: number, tic
   const [low, high] = [forAmount0(sqrtPriceX96, b, amount0), forAmount1(a, sqrtPriceX96, amount1)];
   return low < high ? low : high;
 }
+
+export const MAX_UINT128 = (1n << 128n) - 1n;
+const MAX_TICK = 887_272;
+
+// null width is the full range, otherwise width counts tick spacings each side of the current tick
+export function rangeAround(tick: number, spacing: number, width: number | null): { tickLower: number; tickUpper: number } {
+  if (width === null) return { tickLower: Math.ceil(-MAX_TICK / spacing) * spacing, tickUpper: Math.floor(MAX_TICK / spacing) * spacing };
+  const centre = Math.floor(tick / spacing) * spacing;
+  return { tickLower: centre - width * spacing, tickUpper: centre + (width + 1) * spacing };
+}
