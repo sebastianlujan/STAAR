@@ -13,3 +13,5 @@ This directory records the significant architecture decisions behind STARR, one 
 | [0007](0007-hook-fee-policy.md) | Hook fee policy | Accepted |
 | [0008](0008-seat-auction-rent.md) | Seat auction with adjusted risk rent | Accepted |
 | [0009](0009-web-frontend.md) | Web frontend, landing and app | Accepted |
+| [0010](0010-modular-singletons.md) | Modular singletons, a token-only factory, no upgradeability | Accepted |
+| [0011](0011-rebalancing-by-versions.md) | Rebalancing by versioned baskets | Accepted |

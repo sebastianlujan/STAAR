@@ -7,8 +7,8 @@ Basket apps sell the story. STARR prices the risk: one onchain risk grade sets t
 ## How it works
 
 - **StarrRiskOracle** samples Chainlink stock feeds once per weekday on a fixed grid, keeps EWMA variance and beta against the market, and grades the basket from A+ to D- (12 notches, PRIIPs-style volatility bands).
-- **StarrHook** (Uniswap v4) charges each swap the fee of the current notch, paid to LPs or, during a seat term, to the seat holder, and halts swaps while the grade is frozen. LP exits are never hooked.
-- **StarrSeatAuction** sells the pool's fee rights for a 1-day term: the seat holder earns the whole grade fee and LPs earn the rent instead. The rent floor rises with the notch, rent drips to in-range LPs, and with no seat holder LPs earn the fee directly.
+- **StarrHook** (Uniswap v4), one hook for every basket pool, charges each swap the fee of the basket's current notch, paid to LPs or, during a seat term, to the seat holder, and halts swaps while the grade is frozen. LP exits are never hooked.
+- **StarrSeatAuction**, one contract keyed by basket, sells each basket pool's fee rights for a 1-day term: the seat holder earns the whole grade fee and LPs earn the rent instead. The rent floor rises with the notch, rent drips to in-range LPs, and with no seat holder LPs earn the fee directly.
 
 ## Judging map
 
@@ -37,15 +37,15 @@ Basket apps sell the story. STARR prices the risk: one onchain risk grade sets t
 | End to end on a Robinhood Chain fork: deploy, seed real feeds, swap at the grade's fee, seat auction, 106-day replay | Fork-tested | [integration tests](contracts/test/integration), [Demo.s.sol](contracts/script/Demo.s.sol) |
 | Grade card page: grade, allocation against risk, fees, freeze reasons | Built, checked against a demo fork | [web/grade-card](web/grade-card) |
 | Seat auction: bids at the grade's rent floor, settle, pulled refunds | Built, tested | [StarrSeatAuction.t.sol](contracts/test/unit/seat/StarrSeatAuction.t.sol), [#59](https://github.com/sebastianlujan/STAAR/pull/59), [#60](https://github.com/sebastianlujan/STAAR/pull/60) |
-| `manager()`, `claimFees` and rent drip | Built, tested against a real v4 PoolManager | [StarrSeatAuctionPoolManager.t.sol](contracts/test/unit/seat/StarrSeatAuctionPoolManager.t.sol), [#62](https://github.com/sebastianlujan/STAAR/pull/62) |
+| `manager(basket)`, `claimFees` and rent drip | Built, tested against a real v4 PoolManager | [StarrSeatAuctionPoolManager.t.sol](contracts/test/unit/seat/StarrSeatAuctionPoolManager.t.sol), [#62](https://github.com/sebastianlujan/STAAR/pull/62) |
 | Seated fee: the whole grade fee through `afterSwapReturnDelta`, paid as ERC-6909 claims | Built, tested against a real v4 PoolManager, fuzzed | [StarrHookPoolManager.t.sol](contracts/test/unit/hook/StarrHookPoolManager.t.sol), [#63](https://github.com/sebastianlujan/STAAR/pull/63) |
 
 ## Seat auction rules
 
 - **Fee rights.** During a term the LP fee is zero and the manager earns the grade fee, `feeByNotch(notch)` of the swap's unspecified currency, as ERC-6909 claims; nobody sets a rate. The manager withdraws them with `claimFees(currency, amount)` after `PoolManager.setOperator(seat, true)`. With no seat holder, LPs earn the grade fee as the LP fee.
 - **Auction.** The first bid opens a 15-minute auction. A bid must reach `minRent(notch)`, with the notch read at that bid, and beat the high bid by 5%. A bid in the last 5 minutes moves the end to 5 minutes after it. Bids revert while the grade is frozen or a term is active; outbid amounts are pulled with `withdrawRefund()`.
-- **Term.** After the end anyone can `settle()`, and the winner holds the seat for 1 day. The rent vests linearly over the term; `drip()`, callable by anyone, donates the vested part to in-range LPs, and undonated rent carries over.
-- **Floors.** `minRent` placeholders run from 10 to 120 USDG (`10e6 × (notch + 1)` units), read from `params.json` (`auction.minRent`) when it exists. Rent is paid in USDG, assumed to be a plain ERC20: no transfer fee, no rebasing, no blocklist on the auction.
+- **Term.** After the end anyone can `settle(basket)`, and the winner holds the seat for 1 day. The rent vests linearly over the term; `drip(basket)`, callable by anyone, donates the vested part to in-range LPs, and undonated rent carries over.
+- **Floors.** `minRent` runs from 10 USDG per term at notches 0 to 3 to 150 USDG at notch 11 (`10e6` to `150e6` units), calibrated by the [LVR study](sim/README.md) and read from `sim/out/params.json` (`auction.minRent`). Rent is paid in USDG, assumed to be a plain ERC20: no transfer fee, no rebasing, no blocklist on the auction.
 
 ## Run it
 
@@ -56,7 +56,7 @@ pnpm build:v4   # compiles the v4 PoolManager the hook tests run against
 pnpm test:unit
 ```
 
-The live pool is SPY/USDG. Its fee follows the grade of a QQQ, NVDA and TSLA basket measured against SPY.
+The demo pool trades the STARR Tech Basket token (one QQQ, one NVDA and one TSLA per share) against USDG. Its fee follows that basket's own grade, measured against SPY.
 
 Dry-run the full deploy on a fork of Robinhood Chain at the latest block (no broadcast):
 
