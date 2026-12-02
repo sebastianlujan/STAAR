@@ -22,12 +22,12 @@ describe('preview short market', () => {
 
   it('quotes from the injected grade and NAV with the illustrative terms of that notch', async () => {
     const { short } = build();
-    const quote = await short.quoteOpen(BASKET, 1_000n * USDG_UNIT, 1_000n * WAD);
+    const quote = await short.quoteOpen(BASKET, 1_000n * USDG_UNIT, WAD);
     expect(quote).toEqual({
       borrowRateApr: 0.11,
       maxLtv: 0.49,
       entryNav: sampleNav.navWad,
-      liquidationNav: 441n * WAD,
+      liquidationNav: 490n * WAD,
       gradeFee: 310,
     });
   });
@@ -35,7 +35,7 @@ describe('preview short market', () => {
   it('follows the grade the risk port reports', async () => {
     const { risk, short } = build();
     risk.risk.set({ ...sampleRisk, now: NOW, onchain: { notch: 10, frozen: false } });
-    const quote = await short.quoteOpen(BASKET, 1_000n * USDG_UNIT, 1_000n * WAD);
+    const quote = await short.quoteOpen(BASKET, 1_000n * USDG_UNIT, WAD);
     expect(quote).toMatchObject({ maxLtv: 0.4, gradeFee: 1004 });
     expect(quote.borrowRateApr).toBe(0.14);
   });
