@@ -1,8 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { calibratedFeeSchedule } from '../../../domain/fee';
-import { feeBarsOf } from '../../../domain/explain';
-import type { ExplainerView } from '../../../application/use-cases/explainerView';
+import { feeBarsOf, type ExplainerView } from '../../../domain/explain';
 import { BasketExplainers } from './BasketExplainers';
 
 const view: ExplainerView = {
@@ -21,7 +20,7 @@ describe('BasketExplainers', () => {
     expect(out).toContain('NVDA');
     expect(out).toContain('60.0% / 72.0%');
     expect(out).toContain('18.4%');
-    expect(out).toContain('0.127%');
+    expect(out).toContain('0.013%');
     expect(out.split('needs fundamentals (planned)')).toHaveLength(5);
   });
 

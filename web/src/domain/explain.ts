@@ -1,10 +1,16 @@
 import { LETTERS, REACHABLE_NOTCHES, bandOf, type GradeView } from './grade';
 import { contributionsOf, sharesOf, weightsOf, type RiskLeg } from './risk';
-import type { FeeSchedule, Letter, Pips, Wad } from './types';
+import type { Address, FeeSchedule, Letter, Pips, Wad } from './types';
 import { WAD } from './wad';
 
 export type LegShare<T> = { leg: T; weight: number; share: number | null };
 export type FeeBar = { letter: Letter; pips: Pips; applied: boolean; planned: boolean };
+export type ExplainerView = {
+  legs: { token: Address; weight: number; share: number | null }[];
+  reason: FeeReason | null;
+  samples: number;
+  bars: FeeBar[];
+};
 export type FeeReason = { vol: number; beta: number; band: string; range: string };
 
 export function legSharesOf<T extends RiskLeg>(legs: readonly T[], marketVariance: Wad): LegShare<T>[] {

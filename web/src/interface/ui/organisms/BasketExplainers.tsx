@@ -1,5 +1,5 @@
 import { feePercent, feeText } from '../../../domain/fee';
-import type { ExplainerView } from '../../../application/use-cases/explainerView';
+import type { ExplainerView } from '../../../domain/explain';
 import styles from './BasketExplainers.module.css';
 
 const pct = (x: number) => `${(x * 100).toFixed(1)}%`;
