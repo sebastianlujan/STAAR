@@ -1,0 +1,17 @@
+.shell {
+  --tabs-height: 0px;
+  min-height: 100dvh;
+}
+
+.main {
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: var(--space-5) var(--space-4) calc(var(--tabs-height) + var(--space-8));
+}
+
+@media (max-width: 719px) {
+  .shell {
+    --tabs-height: 56px;
+  }
+}

@@ -1,0 +1,31 @@
+.tabs {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 20;
+  display: none;
+  grid-template-columns: repeat(4, 1fr);
+  border-top: 1px solid var(--line);
+  background: var(--bg);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+.tab {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 56px;
+  color: var(--muted);
+  font: 600 0.8125rem/1 var(--font-sans), system-ui, sans-serif;
+  text-decoration: none;
+}
+
+.tab[aria-current='page'] {
+  color: var(--ink);
+  box-shadow: inset 0 2px var(--ice);
+}
+
+@media (max-width: 719px) {
+  .tabs {
+    display: grid;
+  }
+}
