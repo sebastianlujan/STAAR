@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { WAD } from '../domain/wad';
-import { directionOf, formatChange, formatFee, formatRemaining, formatUsd } from './format';
+import { directionOf, formatChange, formatClock, formatFee, formatRemaining, formatUsd } from './format';
 
 describe('format', () => {
   it('formats NAV in dollars and missing NAV as n/a', () => {
@@ -26,5 +26,13 @@ describe('format', () => {
     expect(formatRemaining(86_400)).toBe('1 day');
     expect(formatRemaining(5_000)).toBe('2 h');
     expect(formatRemaining(10)).toBe('1 h');
+  });
+});
+
+describe('formatClock', () => {
+  it('counts down as hours, minutes and seconds and never goes negative', () => {
+    expect(formatClock(86_399)).toBe('23:59:59');
+    expect(formatClock(75)).toBe('00:01:15');
+    expect(formatClock(-5)).toBe('00:00:00');
   });
 });

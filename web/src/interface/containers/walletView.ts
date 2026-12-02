@@ -5,7 +5,7 @@ import type { WalletControlsProps } from '../ui/molecules/WalletControls';
 export type WalletActions = { connect: () => void; switchChain: () => void; faucet: () => void };
 export type WalletBusy = 'connect' | 'switch' | 'faucet' | null;
 
-const shorten = (address: string) => `${address.slice(0, 6)}...${address.slice(-4)}`;
+export const shorten = (address: string) => `${address.slice(0, 6)}...${address.slice(-4)}`;
 
 type Note = NonNullable<WalletControlsProps['note']>;
 
