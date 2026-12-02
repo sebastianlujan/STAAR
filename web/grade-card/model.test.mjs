@@ -121,11 +121,11 @@ test('the card reads only Robinhood Chain 4663', () => {
 });
 
 test('the card compares the stored flag with live conditions', () => {
-  const raw = { ...healthy, risk: { notch: 10, frozen: true }, marketVariance: VAR_M, fees: [100, 100, 100, 100, 127, 173, 233, 310, 398, 608, 1004, 1500] };
+  const raw = { ...healthy, risk: { notch: 10, frozen: true }, marketVariance: VAR_M, fees: [...Array(12).keys()].map((n) => 500 * (n + 1)) };
   const live = { ...raw, legs: legs.map((l) => ({ ...l, ...leg })) };
   const card = cardOf(live);
   assert.equal(card.letter, 'D');
-  assert.equal(card.fee, 1004);
+  assert.equal(card.fee, 5500);
   assert.equal(card.state, 'cleared');
   assert.equal(cardOf({ ...live, lastDay: THU }).state, 'frozen');
   assert.equal(cardOf({ ...live, lastDay: THU, risk: { notch: 10, frozen: false } }).state, 'freezing');
