@@ -1,4 +1,5 @@
-import type { FeedSource } from '../src/application/ports/feeds.ts';
+import type { FeedMirror, FeedSource } from '../src/application/ports/feeds.ts';
+import type { Clock, LogFields, Logger } from '../src/application/ports/runtime.ts';
 import type { Address } from '../src/domain/duties.ts';
 import { FIRST_ROUND, firstRoundOfPhase, type Round } from '../src/domain/round.ts';
 
@@ -32,4 +33,31 @@ export const fakeFeed = (rounds: readonly Round[], first: bigint = FIRST_ROUND):
     firstRound: async () => first,
   };
   return feed;
+};
+
+export type FakeMirror = FeedMirror & { written: Round[][] };
+
+export const fakeMirror = (latest = 0n): FakeMirror => {
+  const mirror: FakeMirror = {
+    address: address(0xee),
+    written: [],
+    latestId: async () => mirror.written.flat().at(-1)?.id ?? latest,
+    setRounds: async (rounds) => {
+      mirror.written.push([...rounds]);
+    },
+  };
+  return mirror;
+};
+
+export const fixedClock = (now: bigint): Clock => ({ now: async () => now });
+
+export type Line = { level: 'info' | 'warn'; message: string; fields: LogFields };
+
+export const memoryLogger = (): Logger & { lines: Line[] } => {
+  const lines: Line[] = [];
+  return {
+    lines,
+    info: (message, fields = {}) => lines.push({ level: 'info', message, fields }),
+    warn: (message, fields = {}) => lines.push({ level: 'warn', message, fields }),
+  };
 };
