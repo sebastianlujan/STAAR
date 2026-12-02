@@ -23,7 +23,7 @@ export function createForkSeat({ client, seat, poolManager, wallet, keys, storag
   async function readSeat(basket: Address): Promise<SeatSnapshot> {
     const { number: blockNumber, timestamp } = await client.getBlock({ blockTag: 'latest' });
     const read = { address: seat, abi: seatAbi, blockNumber } as const;
-    const [manager, auction, term, minRent, auctionSeconds, termSeconds, rent] = await Promise.all([
+    const [manager, auction, term, minRent, auctionSeconds, termSeconds, rent, lvrRent] = await Promise.all([
       client.readContract({ ...read, functionName: 'manager', args: [basket] }),
       client.readContract({ ...read, functionName: 'auction', args: [basket] }),
       client.readContract({ ...read, functionName: 'term', args: [basket] }),
@@ -31,6 +31,8 @@ export function createForkSeat({ client, seat, poolManager, wallet, keys, storag
       client.readContract({ ...read, functionName: 'AUCTION_DURATION' }),
       client.readContract({ ...read, functionName: 'TERM_DURATION' }),
       storage.readRent(basket, blockNumber),
+      // a fork built before the LVR floor has no such view, so the page falls back to minRent
+      client.readContract({ ...read, functionName: 'lvrRent', args: [basket] }).catch(() => null),
     ]);
     return {
       basket,
@@ -41,6 +43,7 @@ export function createForkSeat({ client, seat, poolManager, wallet, keys, storag
       term: term.end === 0 ? null : { manager: lower(term.manager), end: term.end },
       rent,
       minRent,
+      lvrRent,
       durations: { auction: auctionSeconds, term: termSeconds },
     };
   }

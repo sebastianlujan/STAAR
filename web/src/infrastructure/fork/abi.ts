@@ -37,6 +37,7 @@ export const seatAbi = parseAbi([
   'function term(address basket) view returns ((address manager, uint40 end))',
   'function refunds(address bidder) view returns (uint256)',
   'function minRent(uint8 notch) view returns (uint256)',
+  'function lvrRent(address basket) view returns (uint256)',
   'function AUCTION_DURATION() view returns (uint40)',
   'function TERM_DURATION() view returns (uint40)',
 ]);

@@ -13,6 +13,7 @@ export type SeatCardProps = {
   feeRights: string;
   auction: { status: string; timeLeft: string | null; highBid: string; rule: string };
   floor: string;
+  floorNote: string;
   claims: readonly SeatAction[];
   refund: SeatAction | null;
   settle: SeatAction | null;
@@ -20,7 +21,7 @@ export type SeatCardProps = {
   status: TxStatusProps | null;
 };
 
-export function SeatCard({ symbol, phase, holder, term, feeRights, auction, floor, claims, refund, settle, busy, status }: SeatCardProps) {
+export function SeatCard({ symbol, phase, holder, term, feeRights, auction, floor, floorNote, claims, refund, settle, busy, status }: SeatCardProps) {
   const actions = [...claims, ...(refund ? [refund] : []), ...(settle ? [settle] : [])];
   return (
     <article className={styles.card} aria-label={`${symbol} fee-rights seat`}>
@@ -33,7 +34,7 @@ export function SeatCard({ symbol, phase, holder, term, feeRights, auction, floo
         <StatTile label="Holder" value={holder ?? 'Nobody'} hint={term ? `Term of ${term.length}` : undefined} />
         <StatTile label="Term time left" value={term?.remaining ?? 'n/a'} />
         <StatTile label="High bid" value={auction.highBid} hint={auction.timeLeft ? `${auction.timeLeft} left` : undefined} />
-        <StatTile label="Floor" value={floor} />
+        <StatTile label="Floor" value={floor} hint={floorNote} />
       </div>
       <section aria-label="Auction">
         <h3>{auction.status}</h3>

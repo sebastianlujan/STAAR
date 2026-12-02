@@ -66,6 +66,7 @@ export const sampleSeat: SeatSnapshot = {
   term: null,
   rent: null,
   minRent: [],
+  lvrRent: null,
   durations: { auction: 900, term: 86_400 },
 };
 export const samplePool: PoolSnapshot = {

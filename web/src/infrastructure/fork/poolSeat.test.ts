@@ -59,6 +59,7 @@ describe('fork seat', () => {
     expect(read).toMatchObject({ manager: MANAGER, auction: null, term: { manager: MANAGER, end: TERM_END }, rent, durations: { auction: 900, term: 86_400 } });
     expect(read.minRent).toHaveLength(12);
     expect(read.minRent[11]).toBe(120_000_000n);
+    expect(read.lvrRent).toBe(55_000_000n);
     expect(new Set(requests.filter((r) => r.method === 'eth_call').map((r) => r.params[1]))).toEqual(new Set(['0x10e1']));
   });
 

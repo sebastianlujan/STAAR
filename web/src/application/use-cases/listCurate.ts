@@ -1,4 +1,4 @@
-import { epochOf, type SeatEpoch } from '../../domain/seat';
+import { epochOf, floorOf, type Floor, type SeatEpoch } from '../../domain/seat';
 import type { Address, Pips, Seconds, TokenRef } from '../../domain/types';
 import type { Watch } from '../ports/capability';
 import type { Ports } from '../ports/ports';
@@ -14,7 +14,7 @@ export type CurateRow = {
   symbol: string;
   epoch: SeatEpoch;
   now: Seconds;
-  floor: bigint;
+  floor: Floor;
   gradeFeePips: Pips;
   frozen: boolean;
   currencies: readonly [TokenRef, TokenRef];
@@ -28,13 +28,13 @@ export async function listCurate({ marketData, risk, seat, pool }: Reads): Promi
     baskets.map(async ({ address, symbol }): Promise<CurateRow | null> => {
       try {
         const [snapshot, seatSnapshot, poolSnapshot] = await Promise.all([risk.readRisk(address), seat.readSeat(address), pool.readPool(address)]);
-        const { now, auction, term, minRent } = seatSnapshot;
+        const { now, auction, term, minRent, lvrRent } = seatSnapshot;
         return {
           address,
           symbol,
           epoch: epochOf(auction ?? { bidder: ZERO, end: 0, amount: 0n }, term ?? { manager: ZERO, end: 0 }, now),
           now,
-          floor: minRent[snapshot.onchain.notch] ?? 0n,
+          floor: floorOf(minRent[snapshot.onchain.notch] ?? 0n, lvrRent),
           gradeFeePips: riskViewOf(snapshot).feePips,
           frozen: snapshot.onchain.frozen,
           currencies: poolSnapshot.currencies,
