@@ -1,6 +1,6 @@
 # StarrRiskOracle spec
 
-The oracle grades each basket with a risk notch, 0 (A+) to 11 (D−), plus a `frozen` flag. The hook and the seat auction read both through `riskOf()`. All math is in WAD (1e18) unless stated otherwise. A Python reference model for parity checks (`sim/`) is planned, not built.
+The oracle grades each basket with a risk notch, 0 (A+) to 11 (D−), plus a `frozen` flag. The hook and the seat auction read both through `riskOf()`. All math is in WAD (1e18) unless stated otherwise. `sim/lvr.py` calibrates the hook fees and seat rent floors; a Python reference model of this grade for parity checks is planned, not built.
 
 ## Inputs
 
@@ -92,7 +92,7 @@ Errors:
 | `basketSigma(basket)` | view | `(sigma, beta)`, for the API |
 | `sri(mrm, crm)` | pure | PRIIPs matrix |
 
-The constructor takes the owner, the market feed and `Params {lambda, hysteresis, seedDays, ddSafe, ddDistress}`. The deploy script reads them from `sim/out/params.json` when it exists, else uses placeholder defaults.
+The constructor takes the owner, the market feed and `Params {lambda, hysteresis, seedDays, ddSafe, ddDistress}`. The deploy script reads them from `sim/out/params.json` when it has `oracle` keys. The calibrated file holds only the hook fees and rent floors, so the oracle uses the defaults in `Deploy._loadParams`.
 
 Access errors (`OnlyOwner`, `ZeroAddress`) and `OWNER()` live in `IStarrAccess`, which both `IRiskSampler` and `IFundamentalsRegistry` extend.
 

@@ -41,5 +41,5 @@ The single-index model gives up exactness on residual correlation in exchange fo
 
 ## Action Items
 
-1. [ ] Implement sampling, EWMA moments and the grade, with `FactorPathSim` tests (β̂ within ±0.15, σ̂ within ±15%, a diversified basket grades better than a single leg).
+1. [x] Implement sampling, EWMA moments and the grade, with `FactorPathSim` tests (β̂ within ±0.15, σ̂ within ±15%, a diversified basket grades better than a single leg) ([#33](https://github.com/sebastianlujan/STAAR/pull/33), [#35](https://github.com/sebastianlujan/STAAR/pull/35), [#41](https://github.com/sebastianlujan/STAAR/pull/41)).
 2. [ ] Add the parity fixture against `model.py` (σ within 1%).

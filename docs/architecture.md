@@ -2,54 +2,67 @@
 
 STARR (Stack on ARRs) runs curated baskets of Robinhood Stock Tokens on Uniswap v4, on Robinhood Chain (4663).
 
-- **Managers** bid rent for the pool's manager seat (`StarrSeatAuction`); the rent goes to in-range LPs.
-- **The minimum rent** is the Adjusted Risk Rent (ARR). It rises with the basket's risk grade.
-- **Manager fees** are capped at 5 bps. The hook's `afterSwap`, with `afterSwapReturnDelta`, takes the fee on the swap's unspecified currency and mints it as ERC-6909 claims to `seat()`'s beneficiary: the manager during a term, otherwise the auction, which escrows the claims until `drip()` donates them to in-range LPs with the vested rent.
+- **Curators** create baskets through `StarrBasketFactory`. Each basket is an ownerless ERC-20 (`StarrBasketVault`) backed in kind by fixed units of each stock token. A rebalance is a new basket version that names its predecessor ([ADR 0011](adr/0011-rebalancing-by-versions.md)).
+- **Seat holders** bid rent for a basket's fee-rights seat (`StarrSeatAuction`). During a term the LP fee is zero, and the hook's `afterSwap`, with `afterSwapReturnDelta`, mints the whole grade fee as ERC-6909 claims to the seat holder; `drip()` donates the rent to in-range LPs. With no seat holder, LPs earn the grade fee directly.
+- **The minimum rent** is the Adjusted Risk Rent (ARR). It rises with the basket's risk grade, like the fee. `sim/lvr.py` calibrates both from an LVR study into `params.json`.
 
 Design rules:
 
 - Uniswap v4 is used as deployed. STARR adds contracts, each with one job.
+- Immutable singletons keyed by basket, after Morpho Blue and the v4 PoolManager: one oracle, one hook and one seat auction for every basket, and a factory that deploys only basket tokens. No proxies and no owner after deploy; new rules ship as new versions ([ADR 0010](adr/0010-modular-singletons.md)).
 - The hook stays thin. Risk is computed off the swap path; the hook only reads a stored grade.
 - Inputs are verified, not trusted. Chainlink round hints are checked on-chain. A fundamentals reporter, trusted to move a grade by at most one notch, is planned, not built.
 - It fails closed: an unset grade, a frozen leg or a grade not poked for 25h (73h Sat to Mon) halts swaps and bids; LP exits still work.
 
-Legend: green nodes are built; Uniswap, Chainlink and the stock tokens are deployed by others. Planned, not built: the web hints API, the keeper, the Python sim, the reporter and a basket vault (the demo uses a fixed basket).
+Legend: green nodes are built; amber nodes are built for one pool and become singletons keyed by basket in #106; dashed nodes are planned. Uniswap, Chainlink, anvil and the stock tokens come from others. Planned, not built: the keeper (#86), the web API and the reporter. Until #85 the deploy script grades a fixed basket and trades a SPY/USDG stand-in pool.
 
 ## 1. System
 
 ```mermaid
 flowchart LR
   subgraph Actors
-    H[Basket holder]; T[Trader]; M[Manager]; LP[LP]; R[Reporter]; K[Keeper / anyone]
+    C[Curator]; H[Basket holder]; T[Trader]; M[Seat holder]; LP[LP]; R[Reporter]; K["Keeper (planned) / anyone"]; W[Reviewer wallet]
   end
   subgraph Web["web/ - Next.js API (planned)"]
     A1["GET /api/feeds/:feed/hints"]; A2["GET /api/baskets/:basket/risk"]
   end
-  subgraph Offline["sim/ - Python (planned)"]
-    S["calibration studies"] -->|params.json| DP[Deploy script]
+  subgraph Offline["sim/ - Python"]
+    S["lvr.py: LVR calibration"] -->|params.json| DP[Deploy script]
+  end
+  subgraph Ops["ops/fork"]
+    FS["Fork server: app, RPC allowlist, faucet, config"] --> AN["anvil fork, chain id 466399"]
   end
   subgraph Chain["Robinhood Chain 4663"]
-    UR[UniversalRouter]; PM["PoolManager (Uniswap v4)"]; HK[STARR Hook]
-    V[BasketVault]; SA[SeatAuction]; RO[StarrRiskOracle]
-    CL[Chainlink feeds]; ST[Stock tokens]
+    UR[UniversalRouter]; PM["PoolManager (Uniswap v4)"]
+    F[BasketFactory]; V["BasketVault, one per basket"]
+    HK["StarrHook, one for every basket"]; SA["SeatAuction, keyed by basket"]
+    RO[StarrRiskOracle]; CL[Chainlink feeds]; ST[Stock tokens]
   end
-  H -->|mint / redeem in-kind| V --> ST
-  T --> UR --> PM -->|beforeSwap / afterSwap| HK
+  C -->|createBasket with predecessor| F -->|CREATE2| V
+  F -->|checks legs| RO
+  H -->|mint / redeem in kind| V --> ST
+  T --> UR --> PM -->|beforeInitialize / beforeSwap / afterSwap| HK
+  HK -->|isBasket| F
   HK -->|riskOf| RO
-  HK -->|"seat()"| SA
+  HK -->|"manager(basket)"| SA
   HK -->|fee claims, seated| M
-  HK -->|fee claims, unseated| SA
-  M -->|bid rent| SA -->|"drip: donate rent and escrowed claims"| PM -->|rent and fees| LP
+  M -->|bid rent, claimFees| SA -->|"drip: donate rent"| PM -->|rent, or the fee when unseated| LP
   SA -->|riskOf| RO
-  R -->|shares, debt| RO
+  R -.->|shares, debt| RO
   RO -->|getRoundData| CL
   RO -->|paused, oraclePaused| ST
-  K --> A1 -->|getRoundData| CL
-  K -->|sample with hints| RO
+  K -.-> A1 -->|getRoundData| CL
+  K -->|sample with hints, poke| RO
   A2 -->|riskOf| RO
   DP -->|deploys with params| RO
+  W --> FS
+  AN -.->|forks| Chain
   classDef now fill:#d1fae5,stroke:#059669
-  class RO,HK,SA,DP now
+  classDef progress fill:#fef3c7,stroke:#d97706
+  classDef planned stroke-dasharray:5 5
+  class RO,F,V,DP,S,FS now
+  class HK,SA progress
+  class R,A1,A2 planned
 ```
 
 ## 2. Risk grade pipeline
@@ -71,7 +84,7 @@ flowchart TD
   ST["Token state: paused, oraclePaused, stale price"] --> F[frozen flag]
   Y --> O["riskOf: notch 0..11 (A+ to D-), frozen, or stale 25h after the last poke"]
   F --> O
-  O --> HK["Hook: fee cap by notch, halt if frozen"]
+  O --> HK["Hook: fee by notch, halt if frozen"]
   O --> SA["SeatAuction: minimum rent (ARR) by notch"]
 ```
 

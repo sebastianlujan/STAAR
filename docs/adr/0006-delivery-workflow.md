@@ -40,5 +40,5 @@ The budget costs ceremony and splitting effort. In exchange, every diff fits a r
 
 ## Action Items
 
-1. [ ] Keep the `commits` and `size` CI jobs running on every PR to `develop`.
+1. [x] Keep the `commits` and `size` CI jobs running on every PR to `develop` ([#2](https://github.com/sebastianlujan/STAAR/pull/2), `.github/workflows/ci.yml`).
 2. [ ] Open `release/*` into `main` only after the maintainer's explicit approval.
