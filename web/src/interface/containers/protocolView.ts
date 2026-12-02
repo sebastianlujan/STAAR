@@ -1,6 +1,8 @@
+import { feeText } from '../../domain/fee';
 import { reasonText } from '../../domain/freeze';
 import type { Seconds } from '../../domain/types';
 import type { ProtocolRow } from '../../application/use-cases/watchProtocol';
+import type { FeeRung } from '../ui/organisms/FeeLadder';
 import type { OracleHealthProps } from '../ui/organisms/OracleHealth';
 
 export const ageText = (seconds: Seconds | null): string => {
@@ -25,4 +27,14 @@ export function healthPropsOf({ symbol, health }: ProtocolRow): OracleHealthProp
     live: health.liveFrozen ? 'would pause' : 'open',
     synced: health.storedFrozen === health.liveFrozen,
   };
+}
+
+export function rungsOf({ ladder }: ProtocolRow): FeeRung[] {
+  const top = Math.max(...ladder.map((rung) => rung.pips));
+  return ladder.map(({ letter, pips, reachable, applied }) => ({
+    letter,
+    fee: feeText(pips),
+    height: Math.round((pips / top) * 100),
+    state: applied ? 'applied' : reachable ? 'open' : 'planned',
+  }));
 }

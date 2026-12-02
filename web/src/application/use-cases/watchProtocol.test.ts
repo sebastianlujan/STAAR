@@ -9,6 +9,7 @@ describe('listProtocol', () => {
     const [row] = await listProtocol(ports);
     expect(row?.symbol).toBe(BASKET_REF.symbol);
     expect(row?.health.maxAgeS).toBeGreaterThan(0);
+    expect(row?.ladder).toHaveLength(12);
   });
 
   it('skips a basket whose risk cannot be read', async () => {

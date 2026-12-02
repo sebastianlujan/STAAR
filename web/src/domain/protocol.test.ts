@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { healthOf } from './protocol';
+import { calibratedFeeSchedule } from './fee';
+import { healthOf, ladderOf } from './protocol';
 
 const HOUR = 3600;
 const WED_NOON = 1_796_212_800;
@@ -27,5 +28,14 @@ describe('healthOf', () => {
     const health = healthOf({ ...base, legs: [leg('TSLA', null)] }, true);
     expect(health.legs[0]).toMatchObject({ ageS: null, stale: false });
     expect(health.conditions[0]?.code).toBe('feed-unreadable');
+  });
+});
+
+describe('ladderOf', () => {
+  it('gives 12 rungs with the applied grade and the four planned plus grades unreachable', () => {
+    const rungs = ladderOf(calibratedFeeSchedule, 4);
+    expect(rungs).toHaveLength(12);
+    expect(rungs.filter((r) => r.applied).map((r) => r.letter)).toEqual(['B']);
+    expect(rungs.filter((r) => !r.reachable).map((r) => r.letter)).toEqual(['A+', 'B+', 'C+', 'D+']);
   });
 });
