@@ -31,6 +31,10 @@ export const factoryAbi = parseAbi([
   'function isBasket(address token) view returns (bool)',
 ]);
 
+export const seatAbi = parseAbi([
+  'function term(address basket) view returns ((address manager, uint40 end))',
+]);
+
 export const tokenAbi = parseAbi([
   'function symbol() view returns (string)',
   'function decimals() view returns (uint8)',
@@ -39,5 +43,7 @@ export const tokenAbi = parseAbi([
 ]);
 
 export const feedAbi = parseAbi([
+  'function decimals() view returns (uint8)',
+  'function getRoundData(uint80 roundId) view returns (uint80 roundId, int256 answer, uint256 startedAt, uint256 updatedAt, uint80 answeredInRound)',
   'function latestRoundData() view returns (uint80 roundId, int256 answer, uint256 startedAt, uint256 updatedAt, uint80 answeredInRound)',
 ]);
