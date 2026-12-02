@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { bandOf } from '../../../domain/grade';
 import { calibratedFeeSchedule, feeOf, feeText } from '../../../domain/fee';
 import { GradeBadge } from '../atoms/GradeBadge';
@@ -47,6 +48,15 @@ export function PlateTwo() {
           ))}
         </tbody>
       </table>
+    </Plate>
+  );
+}
+
+export function PlateThree({ children }: { children: ReactNode }) {
+  return (
+    <Plate index={3} numeral="III" title="See it move.">
+      <p>Each step below runs the same grade and freeze rules the app uses, on sample numbers.</p>
+      {children}
     </Plate>
   );
 }
