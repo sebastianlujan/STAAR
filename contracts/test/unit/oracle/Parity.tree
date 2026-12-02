@@ -1,0 +1,5 @@
+UnitParity
+└── when the fixture path is sampled
+    ├── it should match the Python basket sigma and beta within 1 percent
+    ├── it should match the Python beta of each leg within 1 percent
+    └── it should match the Python notch exactly
