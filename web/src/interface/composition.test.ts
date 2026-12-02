@@ -1,0 +1,87 @@
+import { readFileSync } from 'node:fs';
+import { describe, expect, it, vi } from 'vitest';
+import { BASKET, DEMO_START } from '../infrastructure/demo/basket';
+import { WAD } from '../domain/wad';
+import { compose, detectSource, seedOf, type ComposeEnv } from './composition';
+
+const ORIGIN = 'https://starr.test';
+const example = JSON.parse(readFileSync(new URL('../../../ops/fork/config.example.json', import.meta.url), 'utf8')) as {
+  chainId: number;
+  baskets: Record<string, string>[];
+};
+const NONZERO = '0x00000000000000000000000000000000000000a1';
+const complete = {
+  ...example,
+  oracle: NONZERO,
+  baskets: example.baskets.map((b) => ({ ...b, hook: NONZERO, poolId: `0x${'1'.repeat(64)}` })),
+};
+
+type Handler = (init: RequestInit | undefined) => Response | Promise<Response>;
+const envOf = (routes: Record<string, Handler>, seed = 42): ComposeEnv & { calls: string[] } => {
+  const calls: string[] = [];
+  const fetcher = vi.fn(async (input: URL | RequestInfo, init?: RequestInit) => {
+    const url = new URL(input instanceof Request ? input.url : input);
+    calls.push(`${init?.method ?? 'GET'} ${url.href}`);
+    const handler = routes[url.pathname];
+    if (!handler) throw new TypeError('network down');
+    return handler(init);
+  }) as unknown as typeof fetch;
+  return { origin: ORIGIN, fetch: fetcher, seed, calls };
+};
+const json = (body: unknown, status = 200): Handler => () => Response.json(body, { status });
+const chain = (id: string): Handler => () => Response.json({ jsonrpc: '2.0', id: 1, result: id });
+const reason = async (routes: Record<string, Handler>) => detectSource(envOf(routes));
+
+describe('detectSource', () => {
+  it('falls back to demo when the config is unreachable or not published', async () => {
+    expect(await reason({})).toEqual({ kind: 'demo', reason: 'config-unavailable' });
+    expect(await reason({ '/config.json': json({ error: 'config not published' }, 503) })).toEqual({ kind: 'demo', reason: 'config-unavailable' });
+  });
+
+  it('rejects a config that does not parse and treats the zero-address example as incomplete', async () => {
+    expect(await reason({ '/config.json': json({ chainId: 'x' }) })).toEqual({ kind: 'demo', reason: 'config-invalid' });
+    expect(await reason({ '/config.json': json(example) })).toEqual({ kind: 'demo', reason: 'config-incomplete' });
+  });
+
+  it('refuses a foreign rpc without calling it', async () => {
+    const env = envOf({ '/config.json': json({ ...complete, rpc: 'https://evil.example/rpc' }) });
+    expect(await detectSource(env)).toEqual({ kind: 'demo', reason: 'rpc-not-allowed' });
+    expect(env.calls).toEqual([`GET ${ORIGIN}/config.json`]);
+  });
+
+  it('falls back when the rpc is unreachable or answers a different chain', async () => {
+    expect(await reason({ '/config.json': json(complete) })).toEqual({ kind: 'demo', reason: 'rpc-unreachable' });
+    expect(await reason({ '/config.json': json(complete), '/rpc': chain('0x1') })).toEqual({ kind: 'demo', reason: 'chain-mismatch' });
+  });
+
+  it('chooses the fork only when the same-origin rpc reports the configured chain', async () => {
+    const env = envOf({ '/config.json': json(complete), '/rpc': chain(`0x${complete.chainId.toString(16)}`) });
+    expect(await detectSource(env)).toMatchObject({ kind: 'fork' });
+    expect(env.calls).toEqual([`GET ${ORIGIN}/config.json`, `POST ${ORIGIN}/rpc`]);
+  });
+});
+
+describe('compose', () => {
+  it('builds every port in demo with the seed, an open market and the NAV 900 case', async () => {
+    const services = await compose(envOf({}, 7));
+    expect(services.source).toEqual({ kind: 'demo', reason: 'config-unavailable', seed: 7 });
+    expect(Object.keys(services.ports).sort()).toEqual(['marketData', 'pool', 'risk', 'seat', 'shortMarket', 'trade']);
+    expect(services.scenario).not.toBeNull();
+    const nav = await services.ports.marketData.readNav(BASKET);
+    expect([nav.now, nav.navWad, nav.marketOpen]).toEqual([DEMO_START, 900n * WAD, true]);
+    expect(services.ports.shortMarket.capability('short')).toBe('preview');
+  });
+
+  it('keeps demo data on a chain mismatch and, until the fork adapters exist, on a healthy fork', async () => {
+    const mismatch = await compose(envOf({ '/config.json': json(complete), '/rpc': chain('0x1') }));
+    const healthy = await compose(envOf({ '/config.json': json(complete), '/rpc': chain(`0x${complete.chainId.toString(16)}`) }));
+    expect([mismatch.source, healthy.source]).toMatchObject([{ reason: 'chain-mismatch' }, { reason: 'fork-not-built' }]);
+  });
+});
+
+describe('seedOf', () => {
+  it('reads ?seed= and defaults to 42', () => {
+    expect([seedOf(''), seedOf('?seed=7'), seedOf('?seed=0')]).toEqual([42, 7, 0]);
+    expect(['?seed=', '?seed=abc', '?seed=-1', '?seed=1.5'].map(seedOf)).toEqual([42, 42, 42, 42]);
+  });
+});

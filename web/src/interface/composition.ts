@@ -1,0 +1,76 @@
+import type { Ports } from '../application/ports/ports';
+import type { ScenarioPort } from '../application/ports/scenario';
+import type { Watch } from '../application/ports/capability';
+import { chainMismatch, isAllowedRpcUrl, isComplete, parseConfig, type ForkConfig } from '../infrastructure/config';
+import { createPreviewShortMarket } from '../infrastructure/preview/shortMarket';
+
+export type DemoReason =
+  | 'config-unavailable'
+  | 'config-invalid'
+  | 'config-incomplete'
+  | 'rpc-not-allowed'
+  | 'rpc-unreachable'
+  | 'chain-mismatch'
+  | 'fork-not-built';
+export type DataSource =
+  | { kind: 'fork'; chainId: number; chainName: string; watchHealth: Watch<'live' | 'offline'> }
+  | { kind: 'demo'; reason: DemoReason; seed: number };
+export type AppServices = { source: DataSource; ports: Ports; scenario: ScenarioPort | null; dispose: () => void };
+export type ComposeEnv = { origin: string; fetch: typeof fetch; seed: number };
+export type Detection = { kind: 'fork'; config: ForkConfig } | { kind: 'demo'; reason: DemoReason };
+
+const DEFAULT_SEED = 42;
+const CONFIG_TIMEOUT_MS = 3000;
+
+export function seedOf(search: string): number {
+  const raw = new URLSearchParams(search).get('seed');
+  const seed = raw === null || raw.trim() === '' ? NaN : Number(raw);
+  return Number.isSafeInteger(seed) && seed >= 0 ? seed : DEFAULT_SEED;
+}
+
+async function readJson(env: ComposeEnv, url: URL, init: RequestInit = {}): Promise<unknown> {
+  const response = await env.fetch(url, { ...init, signal: AbortSignal.timeout(CONFIG_TIMEOUT_MS) });
+  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+  return response.json();
+}
+
+async function chainIdOf(env: ComposeEnv, rpc: URL): Promise<string | null> {
+  try {
+    const answer = await readJson(env, rpc, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'eth_chainId', params: [] }),
+    });
+    const result = (answer as { result?: unknown } | null)?.result;
+    return typeof result === 'string' ? result : null;
+  } catch {
+    return null;
+  }
+}
+
+export async function detectSource(env: ComposeEnv): Promise<Detection> {
+  const raw = await readJson(env, new URL('/config.json', env.origin)).catch(() => undefined);
+  if (raw === undefined) return { kind: 'demo', reason: 'config-unavailable' };
+  const parsed = parseConfig(raw);
+  if (!parsed.ok) return { kind: 'demo', reason: 'config-invalid' };
+  const { config } = parsed;
+  if (!isComplete(config)) return { kind: 'demo', reason: 'config-incomplete' };
+  if (!isAllowedRpcUrl(config.rpc, env.origin)) return { kind: 'demo', reason: 'rpc-not-allowed' };
+  const chainId = await chainIdOf(env, new URL(config.rpc, env.origin));
+  if (chainId === null) return { kind: 'demo', reason: 'rpc-unreachable' };
+  return chainMismatch(chainId, config.chainId) ? { kind: 'demo', reason: 'chain-mismatch' } : { kind: 'fork', config };
+}
+
+export async function compose(env: ComposeEnv): Promise<AppServices> {
+  const detection = await detectSource(env);
+  const { createDemoAdapters } = await import('../infrastructure/demo/index');
+  const { scenario, ...adapters } = createDemoAdapters({ seed: env.seed });
+  // shortcut: the fork adapters land in a later slice, so a healthy fork still renders demo data
+  const reason = detection.kind === 'demo' ? detection.reason : 'fork-not-built';
+  return {
+    source: { kind: 'demo', reason, seed: env.seed },
+    ports: { ...adapters, shortMarket: createPreviewShortMarket(adapters) },
+    scenario,
+    dispose: () => undefined,
+  };
+}
