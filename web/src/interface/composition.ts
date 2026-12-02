@@ -10,8 +10,7 @@ export type DemoReason =
   | 'config-incomplete'
   | 'rpc-not-allowed'
   | 'rpc-unreachable'
-  | 'chain-mismatch'
-  | 'fork-not-built';
+  | 'chain-mismatch';
 export type DataSource =
   | { kind: 'fork'; chainId: number; chainName: string; watchHealth: Watch<'live' | 'offline'> }
   | { kind: 'demo'; reason: DemoReason; seed: number };
@@ -63,12 +62,21 @@ export async function detectSource(env: ComposeEnv): Promise<Detection> {
 
 export async function compose(env: ComposeEnv): Promise<AppServices> {
   const detection = await detectSource(env);
+  if (detection.kind === 'fork') {
+    const { config } = detection;
+    const { createForkAdapters } = await import('../infrastructure/fork/index');
+    const fork = createForkAdapters(config, env.origin);
+    return {
+      source: { kind: 'fork', chainId: config.chainId, chainName: config.chainName, watchHealth: fork.watchHealth },
+      ports: { ...fork.ports, shortMarket: createPreviewShortMarket(fork.ports) },
+      scenario: null,
+      dispose: fork.dispose,
+    };
+  }
   const { createDemoAdapters } = await import('../infrastructure/demo/index');
   const { scenario, ...adapters } = createDemoAdapters({ seed: env.seed });
-  // shortcut: the fork adapters land in a later slice, so a healthy fork still renders demo data
-  const reason = detection.kind === 'demo' ? detection.reason : 'fork-not-built';
   return {
-    source: { kind: 'demo', reason, seed: env.seed },
+    source: { kind: 'demo', reason: detection.reason, seed: env.seed },
     ports: { ...adapters, shortMarket: createPreviewShortMarket(adapters) },
     scenario,
     dispose: () => undefined,

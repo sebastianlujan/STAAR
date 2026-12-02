@@ -72,10 +72,18 @@ describe('compose', () => {
     expect(services.ports.shortMarket.capability('short')).toBe('preview');
   });
 
-  it('keeps demo data on a chain mismatch and, until the fork adapters exist, on a healthy fork', async () => {
+  it('keeps demo data on a chain mismatch', async () => {
     const mismatch = await compose(envOf({ '/config.json': json(complete), '/rpc': chain('0x1') }));
-    const healthy = await compose(envOf({ '/config.json': json(complete), '/rpc': chain(`0x${complete.chainId.toString(16)}`) }));
-    expect([mismatch.source, healthy.source]).toMatchObject([{ reason: 'chain-mismatch' }, { reason: 'fork-not-built' }]);
+    expect(mismatch.source).toMatchObject({ kind: 'demo', reason: 'chain-mismatch' });
+  });
+
+  it('builds the fork ports for a healthy fork, with no scenario and a health watch', async () => {
+    const fork = await compose(envOf({ '/config.json': json(complete), '/rpc': chain(`0x${complete.chainId.toString(16)}`) }));
+    expect(fork.source).toMatchObject({ kind: 'fork', chainId: complete.chainId });
+    expect(Object.keys(fork.ports).sort()).toEqual(['marketData', 'pool', 'risk', 'seat', 'shortMarket', 'trade']);
+    expect(fork.scenario).toBeNull();
+    expect(fork.ports.risk.capability('gradeHistory')).toBe('unavailable');
+    expect(fork.ports.shortMarket.capability('short')).toBe('preview');
   });
 });
 
