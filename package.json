@@ -1,11 +1,12 @@
 {
   "name": "starr",
   "private": true,
-  "license": "MIT",
   "description": "STARR: risk-graded, auction-managed tokenized-stock baskets on Uniswap v4",
+  "license": "MIT",
   "scripts": {
     "fork:up": "node --env-file-if-exists=.env ops/fork/up.mjs",
     "prepare": "husky",
+    "test:keeper": "pnpm --filter @starr/keeper test && pnpm --filter @starr/keeper typecheck",
     "test:web": "node --test web/grade-card/*.test.mjs ops/fork/*.test.mjs"
   },
   "lint-staged": {

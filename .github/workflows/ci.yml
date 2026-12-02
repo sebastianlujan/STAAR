@@ -86,6 +86,7 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm run test:web
+      - run: pnpm test:keeper
       - run: pnpm --filter @starr/web test
       - run: pnpm --filter @starr/web typecheck
       - run: pnpm --filter @starr/web build

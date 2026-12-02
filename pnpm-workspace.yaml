@@ -1,6 +1,7 @@
 packages:
   - contracts
   - web
+  - infra/*
 
 # Supply-chain guards (#29)
 minimumReleaseAge: 10080 # minutes; hold new versions 7 days so worm releases get pulled first
