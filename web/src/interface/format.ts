@@ -21,3 +21,9 @@ export function formatRemaining(seconds: number): string {
   const hours = Math.ceil(seconds / 3_600);
   return `${Math.max(hours, 1)} h`;
 }
+
+export function formatClock(seconds: number): string {
+  const left = Math.max(0, Math.floor(seconds));
+  const [h, m, s] = [Math.floor(left / 3_600), Math.floor((left % 3_600) / 60), left % 60];
+  return [h, m, s].map((part) => String(part).padStart(2, '0')).join(':');
+}
