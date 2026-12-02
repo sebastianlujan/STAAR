@@ -144,7 +144,7 @@ contract StarrSeatAuction is SafeCallback, IStarrSeatAuction {
     if (block.timestamp < _winning.end) revert StarrSeatAuction_AuctionNotEnded();
 
     uint40 _termEnd = uint40(block.timestamp) + TERM_DURATION;
-    _term = Term({manager: _winning.bidder, rate: MANAGER_FEE_CAP, end: _termEnd});
+    _term = Term({manager: _winning.bidder, end: _termEnd});
     _carry += _rent - _rentDonated;
     _rent = _winning.amount;
     _rentDonated = 0;
@@ -160,15 +160,6 @@ contract StarrSeatAuction is SafeCallback, IStarrSeatAuction {
     emit RefundWithdrawn(msg.sender, _amount);
 
     SafeTransferLib.safeTransfer(Currency.unwrap(_CURRENCY1), msg.sender, _amount);
-  }
-
-  /// @inheritdoc IStarrSeatAuction
-  function setRate(uint24 _rate) external {
-    Term memory _current = _term;
-    if (msg.sender != _current.manager || block.timestamp >= _current.end) revert StarrSeatAuction_NotManager();
-    if (_rate > MANAGER_FEE_CAP) revert StarrSeatAuction_RateTooHigh();
-    _term.rate = _rate;
-    emit RateSet(msg.sender, _rate);
   }
 
   /// @inheritdoc IStarrSeatAuction
@@ -197,14 +188,27 @@ contract StarrSeatAuction is SafeCallback, IStarrSeatAuction {
     _lastDrip = uint40(block.timestamp);
     emit Dripped(_fee0, _fee1 + _due);
 
-    poolManager.unlock(abi.encode(_fee0, _fee1, _due));
+    poolManager.unlock(abi.encode(false, _fee0, _fee1, _due));
+  }
+
+  /// @inheritdoc IStarrSeatAuction
+  function claimFees(Currency _currency, uint256 _amount) external {
+    emit FeesClaimed(msg.sender, _currency, _amount);
+    // The owner is always the caller, so the operator approval can never burn another account's claims
+    poolManager.unlock(abi.encode(true, msg.sender, _currency, _amount));
   }
 
   /// @inheritdoc IStarrSeatAuction
   function seat() external view returns (address _beneficiary, uint24 _rate) {
     Term memory _current = _term;
-    if (block.timestamp < _current.end) return (_current.manager, _current.rate);
+    if (block.timestamp < _current.end) return (_current.manager, MANAGER_FEE_CAP);
     return (address(this), MANAGER_FEE_CAP);
+  }
+
+  /// @inheritdoc IStarrSeatAuction
+  function manager() external view returns (address _manager) {
+    Term memory _current = _term;
+    if (block.timestamp < _current.end) _manager = _current.manager;
   }
 
   /// @inheritdoc IStarrSeatAuction
@@ -222,11 +226,19 @@ contract StarrSeatAuction is SafeCallback, IStarrSeatAuction {
     _floor = _minRent[_notch >= _NOTCHES ? _NOTCHES - 1 : _notch];
   }
 
-  /// @notice Donates the escrowed claims and the due rent, burns the claims and settles the rent
-  /// @param _data The encoded claims of currency0 and currency1 and the due rent
+  /// @notice A claim burns the owner's claims and pays it the tokens; a drip donates the escrowed claims and the due
+  ///         rent, burns the claims and settles the rent
+  /// @param _data Whether it is a claim, then the claim's owner, currency and amount, or the escrowed claims of
+  ///        currency0 and currency1 and the due rent
   /// @return Empty bytes
   function _unlockCallback(bytes calldata _data) internal override returns (bytes memory) {
-    (uint256 _fee0, uint256 _fee1, uint256 _due) = abi.decode(_data, (uint256, uint256, uint256));
+    if (abi.decode(_data, (bool))) {
+      (, address _owner, Currency _currency, uint256 _amount) = abi.decode(_data, (bool, address, Currency, uint256));
+      poolManager.burn(_owner, _currency.toId(), _amount);
+      poolManager.take(_currency, _owner, _amount);
+      return '';
+    }
+    (, uint256 _fee0, uint256 _fee1, uint256 _due) = abi.decode(_data, (bool, uint256, uint256, uint256));
     poolManager.donate(_poolKey(), _fee0, _fee1 + _due, '');
     if (_fee0 != 0) poolManager.burn(address(this), _CURRENCY0.toId(), _fee0);
     if (_fee1 != 0) poolManager.burn(address(this), _CURRENCY1.toId(), _fee1);

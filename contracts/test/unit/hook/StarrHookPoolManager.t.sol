@@ -134,29 +134,28 @@ contract UnitStarrHookPoolManager is PoolManagerHarness {
 
   function test_Swap_WhenAManagerIsSeated() external {
     _initWithLiquidity();
-    _seatManager(200);
+    _seatManager();
 
-    assertGt(_swapAndCheck(true, true, _AMOUNT_IN, _manager, 200), 0);
+    assertGt(_swapAndCheck(true, true, _AMOUNT_IN, _manager, _CAP), 0);
     assertEq(manager.balanceOf(address(_seat), currency1.toId()), 0, 'nothing escrowed');
   }
 
   function test_Swap_WhenTheManagerCodeReverts() external {
     _initWithLiquidity();
-    _seatManager(_CAP);
+    _seatManager();
     vm.etch(_manager, hex'fe');
 
     assertGt(_swapAndCheck(false, true, _AMOUNT_IN, _manager, _CAP), 0);
   }
 
   /// forge-config: default.fuzz.runs = 10000
-  function test_Swap_WhenFuzzed(bool _zeroForOne, bool _exactIn, uint256 _amount, uint24 _rate, bool _seated) external {
+  function test_Swap_WhenFuzzed(bool _zeroForOne, bool _exactIn, uint256 _amount, bool _seated) external {
     _initWithLiquidity();
     _amount = bound(_amount, 1, 1e15);
-    _rate = uint24(bound(_rate, 0, _CAP));
     _reader.setRisk(_basket, _NOTCH, false);
-    if (_seated) _seatManager(_rate);
+    if (_seated) _seatManager();
 
-    _swapAndCheck(_zeroForOne, _exactIn, _amount, _seated ? _manager : address(_seat), _seated ? _rate : _CAP);
+    _swapAndCheck(_zeroForOne, _exactIn, _amount, _seated ? _manager : address(_seat), _CAP);
   }
 
   function test_Drip_WhenTheUnseatedFeeIsEscrowed() external {
@@ -170,6 +169,19 @@ contract UnitStarrHookPoolManager is PoolManagerHarness {
     (, uint256 _growth1) = StateLibrary.getFeeGrowthGlobals(manager, _poolKey.toId());
     assertApproxEqAbs((_growth1 * StateLibrary.getLiquidity(manager, _poolKey.toId())) >> 128, _fee, 1);
     assertEq(manager.balanceOf(address(_seat), currency1.toId()), 0);
+  }
+
+  function test_ClaimFees_WhenTheManagerClaimsItsFees() external {
+    _initWithLiquidity();
+    _seatManager();
+    uint256 _fee = _swapAndCheck(true, true, _AMOUNT_IN, _manager, _CAP);
+
+    vm.startPrank(_manager);
+    manager.setOperator(address(_seat), true);
+    _seat.claimFees(currency1, _fee);
+    vm.stopPrank();
+    assertEq(currency1.balanceOf(_manager), _fee);
+    assertEq(manager.balanceOf(_manager, currency1.toId()), 0);
   }
 
   /// @dev Deploys the hook at its flag address, bound to `_riskReader`, and rebuilds the pool key
@@ -204,48 +216,63 @@ contract UnitStarrHookPoolManager is PoolManagerHarness {
     address _beneficiary,
     uint24 _rate
   ) internal returns (uint256 _fee) {
-    int256 _specified = _exactIn ? -int256(_amount) : int256(_amount);
+    bool _unspecified1 = _exactIn == _zeroForOne;
+    uint256 _feeId = (_unspecified1 ? currency1 : currency0).toId();
+    uint256 _claimsBefore = manager.balanceOf(_beneficiary, _feeId);
+    uint256 _totalBefore = _claimsOf(_beneficiary);
+    (BalanceDelta _paid, BalanceDelta _raw,) = _poolSwap(_zeroForOne, _exactIn, _amount);
+
+    int256 _rawUnspecified = _unspecified1 ? _raw.amount1() : _raw.amount0();
+    _fee = FixedPointMathLib.abs(_rawUnspecified) * _rate / 1e6;
+    assertLe(_fee, FixedPointMathLib.abs(_rawUnspecified) * _CAP / 1e6, 'fee above the cap');
+    assertEq(manager.balanceOf(_beneficiary, _feeId) - _claimsBefore, _fee, 'fee on the unspecified currency');
+    assertEq(_claimsOf(_beneficiary) - _totalBefore, _fee, 'fee on the specified currency');
+    assertEq(_claimsOf(address(_hook)), 0, 'hook holds claims');
+    assertEq(_unspecified1 ? _paid.amount1() : _paid.amount0(), _rawUnspecified - int256(_fee), 'swapper pays the fee');
+    assertEq(
+      _unspecified1 ? _paid.amount0() : _paid.amount1(),
+      _exactIn ? -int256(_amount) : int256(_amount),
+      'specified amount not exact'
+    );
+    assertEq(currency0.balanceOf(address(_hook)) + currency1.balanceOf(address(_hook)), 0, 'hook holds tokens');
+  }
+
+  /// @dev Swaps; returns what the swapper paid, and the swap's delta before the hook delta and its LP fee, from the
+  ///      PoolManager's Swap event
+  function _poolSwap(
+    bool _zeroForOne,
+    bool _exactIn,
+    uint256 _amount
+  ) internal returns (BalanceDelta, BalanceDelta, uint24) {
     vm.recordLogs();
     BalanceDelta _paid = swapRouter.swap(
       _poolKey,
-      SwapParams(_zeroForOne, _specified, _zeroForOne ? TickMath.MIN_SQRT_PRICE + 1 : TickMath.MAX_SQRT_PRICE - 1),
+      SwapParams(
+        _zeroForOne,
+        _exactIn ? -int256(_amount) : int256(_amount),
+        _zeroForOne ? TickMath.MIN_SQRT_PRICE + 1 : TickMath.MAX_SQRT_PRICE - 1
+      ),
       PoolSwapTest.TestSettings(false, false),
       ''
     );
-    BalanceDelta _raw = _poolDelta();
-
-    bool _unspecified1 = _exactIn == _zeroForOne;
-    (Currency _feeCurrency, Currency _specifiedCurrency) =
-      _unspecified1 ? (currency1, currency0) : (currency0, currency1);
-    int256 _rawUnspecified = _unspecified1 ? _raw.amount1() : _raw.amount0();
-    _fee = FixedPointMathLib.abs(_rawUnspecified) * _rate / 1e6;
-    assertEq(manager.balanceOf(_beneficiary, _feeCurrency.toId()), _fee, 'fee on the unspecified currency');
-    assertEq(manager.balanceOf(_beneficiary, _specifiedCurrency.toId()), 0, 'fee on the specified currency');
-    assertLe(_fee, FixedPointMathLib.abs(_rawUnspecified) * _CAP / 1e6, 'fee above the cap');
-    assertEq(_unspecified1 ? _paid.amount1() : _paid.amount0(), _rawUnspecified - int256(_fee), 'swapper pays the fee');
-    assertEq(_unspecified1 ? _paid.amount0() : _paid.amount1(), _specified, 'specified amount not exact');
-    assertEq(currency0.balanceOf(address(_hook)) + currency1.balanceOf(address(_hook)), 0, 'hook holds tokens');
-    assertEq(
-      manager.balanceOf(address(_hook), currency0.toId()) + manager.balanceOf(address(_hook), currency1.toId()),
-      0,
-      'hook holds claims'
-    );
-  }
-
-  /// @dev The swap's delta before the hook delta, from the PoolManager's Swap event
-  function _poolDelta() internal view returns (BalanceDelta) {
     Vm.Log[] memory _logs = vm.getRecordedLogs();
     for (uint256 _i; _i < _logs.length; ++_i) {
       if (_logs[_i].emitter == address(manager) && _logs[_i].topics[0] == IPoolManager.Swap.selector) {
-        (int128 _amount0, int128 _amount1) = abi.decode(_logs[_i].data, (int128, int128));
-        return toBalanceDelta(_amount0, _amount1);
+        (int128 _amount0, int128 _amount1,,,, uint24 _fee) =
+          abi.decode(_logs[_i].data, (int128, int128, uint160, uint128, int24, uint24));
+        return (_paid, toBalanceDelta(_amount0, _amount1), _fee);
       }
     }
     revert('no Swap event');
   }
 
-  /// @dev Wins the seat for `_manager` at the floor and sets its rate
-  function _seatManager(uint24 _rate) internal {
+  /// @dev An account's claims on both currencies
+  function _claimsOf(address _owner) internal view returns (uint256) {
+    return manager.balanceOf(_owner, currency0.toId()) + manager.balanceOf(_owner, currency1.toId());
+  }
+
+  /// @dev Wins the seat for `_manager` at the floor
+  function _seatManager() internal {
     _reader.setRisk(_basket, _NOTCH, false);
     currency1.transfer(_manager, _RENT);
     vm.startPrank(_manager);
@@ -253,7 +280,6 @@ contract UnitStarrHookPoolManager is PoolManagerHarness {
     _seat.bid(_RENT);
     vm.warp(block.timestamp + _AUCTION);
     _seat.settle();
-    _seat.setRate(_rate);
     vm.stopPrank();
   }
 

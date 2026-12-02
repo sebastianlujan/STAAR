@@ -12,6 +12,7 @@ import {PoolKey} from '@uniswap/v4-core/src/types/PoolKey.sol';
 import {ModifyLiquidityParams} from '@uniswap/v4-core/src/types/PoolOperation.sol';
 import {ImmutableState} from '@uniswap/v4-periphery/src/base/ImmutableState.sol';
 import {StarrSeatAuction} from 'contracts/StarrSeatAuction.sol';
+import {stdError} from 'forge-std/StdError.sol';
 import {IStarrSeatAuction} from 'interfaces/IStarrSeatAuction.sol';
 import {PoolManagerHarness} from 'test/utils/PoolManagerHarness.sol';
 import {MockRiskReader} from 'test/utils/mocks/MockRiskReader.sol';
@@ -108,13 +109,48 @@ contract UnitStarrSeatAuctionPoolManager is PoolManagerHarness, IUnlockCallback 
     _seat.drip();
     _assertDonated(0, 0);
 
-    manager.unlock('');
+    manager.unlock(abi.encode(address(_seat)));
     vm.expectEmit(address(_seat));
     emit IStarrSeatAuction.Dripped(_CLAIM0, _CLAIM1);
     _seat.drip();
     assertEq(manager.balanceOf(address(_seat), currency0.toId()), 0);
     assertEq(manager.balanceOf(address(_seat), currency1.toId()), 0);
     _assertDonated(_CLAIM0, _CLAIM1);
+  }
+
+  function test_ClaimFees_WhenTheSeatIsAnOperator() external {
+    manager.unlock(abi.encode(address(this)));
+    manager.setOperator(address(_seat), true);
+    uint256 _before = currency1.balanceOf(address(this));
+
+    vm.expectEmit(address(_seat));
+    emit IStarrSeatAuction.FeesClaimed(address(this), currency1, _CLAIM1);
+    _seat.claimFees(currency1, _CLAIM1);
+    assertEq(currency1.balanceOf(address(this)) - _before, _CLAIM1);
+    assertEq(manager.balanceOf(address(this), currency1.toId()), 0);
+    assertEq(manager.balanceOf(address(this), currency0.toId()), _CLAIM0);
+  }
+
+  function test_ClaimFees_WhenTheSeatIsNotApproved() external {
+    manager.unlock(abi.encode(address(this)));
+
+    vm.expectRevert(stdError.arithmeticError);
+    _seat.claimFees(currency1, _CLAIM1);
+  }
+
+  function test_ClaimFees_WhenAnotherAccountClaims() external {
+    // The seated manager holds claims and made the seat its operator; another operator account has none
+    _seatTerm(_RENT);
+    manager.unlock(abi.encode(address(this)));
+    manager.setOperator(address(_seat), true);
+    address _other = makeAddr('other');
+
+    vm.startPrank(_other);
+    manager.setOperator(address(_seat), true);
+    vm.expectRevert(stdError.arithmeticError);
+    _seat.claimFees(currency1, _CLAIM1);
+    vm.stopPrank();
+    assertEq(manager.balanceOf(address(this), currency1.toId()), _CLAIM1);
   }
 
   function test_Drip_WhenRentCarriesOver() external {
@@ -143,15 +179,16 @@ contract UnitStarrSeatAuctionPoolManager is PoolManagerHarness, IUnlockCallback 
     _seat.unlockCallback(abi.encode(0, 0, 1));
   }
 
-  /// @notice Mints claims to the auction, as the hook does with the unseated fee, and pays for them
-  function unlockCallback(bytes calldata) external returns (bytes memory) {
-    _mintClaim(currency0, _CLAIM0);
-    _mintClaim(currency1, _CLAIM1);
+  /// @notice Mints claims to the encoded account, as the hook does with the manager fee, and pays for them
+  function unlockCallback(bytes calldata _data) external returns (bytes memory) {
+    address _to = abi.decode(_data, (address));
+    _mintClaim(_to, currency0, _CLAIM0);
+    _mintClaim(_to, currency1, _CLAIM1);
     return '';
   }
 
-  function _mintClaim(Currency _currency, uint256 _amount) internal {
-    manager.mint(address(_seat), _currency.toId(), _amount);
+  function _mintClaim(address _to, Currency _currency, uint256 _amount) internal {
+    manager.mint(_to, _currency.toId(), _amount);
     manager.sync(_currency);
     _currency.transfer(address(manager), _amount);
     manager.settle();

@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.26;
 
+import {Currency} from '@uniswap/v4-core/src/types/Currency.sol';
+
 /// @title IStarrSeatAuction
 /// @notice English auction for the pool's manager seat, floored at the rent for the basket's risk notch
 interface IStarrSeatAuction {
@@ -19,11 +21,9 @@ interface IStarrSeatAuction {
 
   /// @notice The seat holder's term
   /// @param manager The seat holder
-  /// @param rate The manager fee, in pips
   /// @param end When the term ends
   struct Term {
     address manager;
-    uint24 rate;
     uint40 end;
   }
 
@@ -57,15 +57,16 @@ interface IStarrSeatAuction {
   /// @param _amount The refund, in currency1 units
   event RefundWithdrawn(address indexed _bidder, uint256 _amount);
 
-  /// @notice Emitted when the seated manager sets its fee
-  /// @param _manager The manager
-  /// @param _rate The manager fee, in pips
-  event RateSet(address indexed _manager, uint24 _rate);
-
   /// @notice Emitted when escrowed claims and vested rent are donated to in-range LPs
   /// @param _amount0 The currency0 donated
   /// @param _amount1 The currency1 donated, rent included
   event Dripped(uint256 _amount0, uint256 _amount1);
+
+  /// @notice Emitted when an account turns its fee claims into tokens
+  /// @param _owner The account whose claims were burned and who received the tokens
+  /// @param _currency The currency claimed
+  /// @param _amount The amount claimed
+  event FeesClaimed(address indexed _owner, Currency _currency, uint256 _amount);
 
   /*///////////////////////////////////////////////////////////////
                             ERRORS
@@ -91,12 +92,6 @@ interface IStarrSeatAuction {
   /// @notice Thrown when a bid is below the notch floor or less than 5% over the high bid
   error StarrSeatAuction_BidTooLow();
 
-  /// @notice Thrown when setting the rate as anyone but the manager of an active term
-  error StarrSeatAuction_NotManager();
-
-  /// @notice Thrown when setting a rate above `MANAGER_FEE_CAP`
-  error StarrSeatAuction_RateTooHigh();
-
   /*///////////////////////////////////////////////////////////////
                               LOGIC
   //////////////////////////////////////////////////////////////*/
@@ -112,11 +107,6 @@ interface IStarrSeatAuction {
   /// @notice Pays the caller's refund
   function withdrawRefund() external;
 
-  /// @notice Sets the manager fee charged on swaps for the rest of the term
-  /// @dev Only the manager of an active term may call it
-  /// @param _rate The manager fee, in pips, at most `MANAGER_FEE_CAP`
-  function setRate(uint24 _rate) external;
-
   /// @notice Donates the vested rent and the escrowed fee claims to in-range LPs through `PoolManager.donate`
   /// @dev Anyone may call it. Rent vests linearly over the term, and undonated rent carries over to the next term.
   ///      One call donates at most `(rent + carry) * min(time since the last drip, 1 hour) / TERM_DURATION`, so
@@ -124,6 +114,13 @@ interface IStarrSeatAuction {
   ///      the 5 bps fee on the volume since the last drip, go in full. With nothing due or no liquidity in range it
   ///      returns without effect, leaving everything in escrow
   function drip() external;
+
+  /// @notice Burns the caller's ERC-6909 fee claims and pays the caller the tokens
+  /// @dev The caller must first make this auction its operator with `PoolManager.setOperator`, or approve it for the
+  ///      claim's id. Claims are only ever burned from the caller
+  /// @param _currency The currency to claim
+  /// @param _amount The amount to claim
+  function claimFees(Currency _currency, uint256 _amount) external;
 
   /*///////////////////////////////////////////////////////////////
                             VARIABLES
@@ -156,10 +153,15 @@ interface IStarrSeatAuction {
   function refunds(address _bidder) external view returns (uint256 _amount);
 
   /// @notice Returns who earns the manager fee on a swap and at what rate
-  /// @dev During a term the manager at its rate; otherwise this auction at the cap, escrowing the fee for `drip`
+  /// @dev During a term the manager; otherwise this auction, escrowing the fee for `drip`. Always at the cap
   /// @return _beneficiary The fee recipient
   /// @return _rate The manager fee, in pips
   function seat() external view returns (address _beneficiary, uint24 _rate);
+
+  /// @notice Returns the seat holder
+  /// @dev Zero outside a term
+  /// @return _manager The manager of the active term, or zero
+  function manager() external view returns (address _manager);
 
   /// @notice Returns the open auction, zeroed when none is open
   /// @return _auction The auction

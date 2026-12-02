@@ -33,13 +33,9 @@ UnitStarrSeatAuction
 │   └── it should open a new auction at the current notch floor
 ├── when calling a removed admin selector
 │   └── it should fail
-├── when the caller is not the manager of an active term
-│   └── it should revert with StarrSeatAuction_NotManager
-├── when the manager sets a rate above the cap
-│   └── it should revert with StarrSeatAuction_RateTooHigh
-├── when the manager sets a rate within the cap
-│   └── it should store the rate and seat the manager at it
 ├── when no term is active
 │   └── it should seat the auction at the cap
+├── when reading the manager
+│   └── it should return the winner only during its term
 └── when a term is settled after undonated rent
     └── it should carry the undonated rent over
