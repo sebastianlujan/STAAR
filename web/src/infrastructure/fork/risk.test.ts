@@ -5,6 +5,7 @@ import { hookAbi, oracleAbi } from './abi';
 import type { BlockTicker } from './blockTicker';
 import { createForkClient } from './client';
 import { createForkRisk } from './risk';
+import { createRecordingWallet } from './testing/recordingWallet';
 import { createForkSnapshot } from './snapshot';
 import type { ForkStorage } from './storage';
 import { riskContract } from './testing/portContracts';
@@ -16,7 +17,7 @@ const storage: ForkStorage = { readRisk: async () => null, readRent: async () =>
 function build() {
   const client = createForkClient(createWorldChain().transport);
   const snapshot = createForkSnapshot({ client, hook: HOOK, oracle: ORACLE });
-  return { client, risk: createForkRisk({ snapshot, storage, ticker }) };
+  return { client, risk: createForkRisk({ snapshot, storage, ticker, wallet: createRecordingWallet().wallet, oracle: ORACLE }) };
 }
 
 riskContract('fake', createFakeRisk, FAKE_BASKET);
@@ -36,7 +37,7 @@ describe('fork risk', () => {
   it('carries the storage read, an unknown hysteresis and no grade history', async () => {
     const stored = { notch: 7, frozen: false, pendingNotch: 7, pendingSince: 0, pokedAt: 1 } as const;
     const snapshot = createForkSnapshot({ client: build().client, hook: HOOK, oracle: ORACLE });
-    const risk = createForkRisk({ snapshot, storage: { ...storage, readRisk: vi.fn(async () => stored) }, ticker });
+    const risk = createForkRisk({ snapshot, storage: { ...storage, readRisk: vi.fn(async () => stored) }, ticker, wallet: createRecordingWallet().wallet, oracle: ORACLE });
     expect(await risk.readRisk(BASKET)).toMatchObject({ stored, hysteresis: { known: false } });
     expect(risk.capability('gradeHistory')).toBe('unavailable');
     expect(await risk.gradeHistory(BASKET, '1M')).toEqual([]);

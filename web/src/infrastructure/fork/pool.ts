@@ -8,7 +8,7 @@ import { planApprovals } from './approvals';
 import type { ForkClient } from './client';
 import { encodeBurnPosition, encodeDecreaseLiquidity, encodeMintPosition } from './encode/uniswap';
 import type { PoolKeys } from './poolKey';
-import { sendPlan } from './sendPlan';
+import { guarded, signerOf } from './sendPlan';
 import type { createTokenReader } from './token';
 
 export type PoolDeps = { client: ForkClient; stateView: Address; positionManager: Address; permit2: Address; wallet: WalletPort; keys: PoolKeys; tokenOf: ReturnType<typeof createTokenReader> };
@@ -18,18 +18,8 @@ const MAX_TICK = 887_272;
 const invalid = (detail: string): TxResult => ({ kind: 'rejected', error: { kind: 'invalid', detail } });
 
 export function createForkPool({ client, stateView, positionManager, permit2, wallet, keys, tokenOf }: PoolDeps): PoolPort {
-  const signer = (): Address | null => {
-    const state = wallet.state();
-    return state.kind === 'connected' && state.onForkChain ? state.address : null;
-  };
-  const attempt = async (run: (user: Address) => Promise<TxResult>): Promise<TxResult> => {
-    const user = signer();
-    if (user === null) return { kind: 'unavailable' };
-    return run(user).catch((): TxResult => ({ kind: 'rejected', error: { kind: 'unreachable' } }));
-  };
-
   return {
-    capability: () => (signer() === null ? 'preview' : 'live'),
+    capability: () => (signerOf(wallet) === null ? 'preview' : 'live'),
     async readPool(basket) {
       const { number: blockNumber } = await client.getBlock({ blockTag: 'latest' });
       const { key, poolId } = await keys(basket, blockNumber);
@@ -43,7 +33,7 @@ export function createForkPool({ client, stateView, positionManager, permit2, wa
       return { basket, poolId, currencies: [currency0, currency1], tickSpacing: key.tickSpacing, sqrtPriceX96: slot0[0], tick: slot0[1], liquidity };
     },
     addLiquidity: ({ basket, tickLower, tickUpper, amount0Max, amount1Max }: LiquidityOrder) =>
-      attempt(async (user) => {
+      guarded(wallet, async (user) => {
         const { number: blockNumber, timestamp: now } = await client.getBlock({ blockTag: 'latest' });
         const { key, poolId } = await keys(basket, blockNumber);
         const aligned = (tick: number) => tick % key.tickSpacing === 0 && Math.abs(tick) <= MAX_TICK;
@@ -57,11 +47,11 @@ export function createForkPool({ client, stateView, positionManager, permit2, wa
         ].filter((fund) => fund.amount > 0n);
         const approvals = await planApprovals({ client, permit2, spender: positionManager, user, funds, blockNumber, now });
         const mint = encodeMintPosition({ positionManager, key, tickLower, tickUpper, liquidity, amount0Max, amount1Max, owner: user, deadline: now + DEADLINE_TTL });
-        return sendPlan(wallet, [...approvals, mint]);
+        return [...approvals, mint];
       }),
     // minimums stay zero so an exit never fails on price movement, even while the grade is frozen
     removeLiquidity: (tokenId, liquidity) =>
-      attempt(async (user) => {
+      guarded(wallet, async (user) => {
         const { number: blockNumber, timestamp: now } = await client.getBlock({ blockTag: 'latest' });
         const read = { address: positionManager, abi: positionsAbi, blockNumber } as const;
         const [[key], held] = await Promise.all([
@@ -70,7 +60,7 @@ export function createForkPool({ client, stateView, positionManager, permit2, wa
         ]);
         const exit = { positionManager, key, tokenId, amount0Min: 0n, amount1Min: 0n, recipient: user, deadline: now + DEADLINE_TTL };
         const call = liquidity >= held ? encodeBurnPosition(exit) : encodeDecreaseLiquidity({ ...exit, liquidity });
-        return sendPlan(wallet, [call]);
+        return [call];
       }),
   };
 }

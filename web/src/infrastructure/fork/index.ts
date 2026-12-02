@@ -49,9 +49,9 @@ export function createForkAdapters(config: ForkConfig, { origin, fetch, ethereum
   return {
     ports: {
       marketData: createForkMarketData({ client, config, snapshot, ticker, rounds: createRoundCache() }),
-      risk: createForkRisk({ snapshot, storage, ticker }),
+      risk: createForkRisk({ snapshot, storage, ticker, wallet, oracle: config.oracle }),
       pool: createForkPool({ client, stateView, positionManager, permit2, wallet, keys, tokenOf }),
-      seat: createForkSeat({ client, seat: first.seat, poolManager, keys, storage, ticker }),
+      seat: createForkSeat({ client, seat: first.seat, poolManager, wallet, keys, storage, ticker }),
       trade: createForkTrade({ client, quoter: v4Quoter, stateView, router: universalRouter, permit2, wallet, keys, tokenOf }),
     },
     wallet,

@@ -3,16 +3,18 @@ import type { RiskFeature, RiskPort, RiskSnapshot } from '../../application/port
 import { DEFAULT_HYSTERESIS_S } from '../../domain/grade';
 import type { Address } from '../../domain/types';
 import type { BlockTicker } from './blockTicker';
-import { unavailable } from './errors';
+import type { WalletPort } from '../../application/ports/wallet';
+import { encodePoke } from './encode/starr';
+import { guarded, signerOf } from './sendPlan';
 import type { ForkSnapshot } from './snapshot';
 import type { ForkStorage } from './storage';
 import { watchOnBlock } from './watch';
 
-export type RiskDeps = { snapshot: ForkSnapshot; storage: ForkStorage; ticker: BlockTicker };
+export type RiskDeps = { snapshot: ForkSnapshot; storage: ForkStorage; ticker: BlockTicker; wallet: WalletPort; oracle: Address };
 
-const PREVIEW: readonly RiskFeature[] = ['refresh', 'calibratedFees'];
+const PREVIEW: readonly RiskFeature[] = ['calibratedFees'];
 
-export function createForkRisk({ snapshot, storage, ticker }: RiskDeps): RiskPort {
+export function createForkRisk({ snapshot, storage, ticker, wallet, oracle }: RiskDeps): RiskPort {
   async function readRisk(basket: Address): Promise<RiskSnapshot> {
     const read = await snapshot.read(basket);
     const stored = await storage.readRisk(basket, read);
@@ -34,10 +36,10 @@ export function createForkRisk({ snapshot, storage, ticker }: RiskDeps): RiskPor
   }
 
   return {
-    capability: (feature): Capability => (PREVIEW.includes(feature) ? 'preview' : 'unavailable'),
+    capability: (feature): Capability => (feature === 'refresh' ? (signerOf(wallet) === null ? 'preview' : 'live') : PREVIEW.includes(feature) ? 'preview' : 'unavailable'),
     readRisk,
     watchRisk: (basket) => watchOnBlock(ticker, () => readRisk(basket)),
     gradeHistory: async () => [],
-    refresh: unavailable,
+    refresh: (basket) => guarded(wallet, async () => [encodePoke(oracle, basket)]),
   };
 }
