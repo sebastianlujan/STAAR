@@ -1,7 +1,9 @@
+import { Hero } from '@/interface/ui/organisms/Hero';
+
 export default function LandingPage() {
   return (
     <main>
-      <h1>STARR</h1>
+      <Hero />
     </main>
   );
 }
