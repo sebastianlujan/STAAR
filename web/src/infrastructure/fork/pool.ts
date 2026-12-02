@@ -8,7 +8,7 @@ import { planApprovals } from './approvals';
 import type { ForkClient } from './client';
 import { encodeBurnPosition, encodeDecreaseLiquidity, encodeMintPosition } from './encode/uniswap';
 import type { PoolKeys } from './poolKey';
-import { guarded, signerOf } from './sendPlan';
+import { guarded, signerOf, withRentMargin } from './sendPlan';
 import type { createTokenReader } from './token';
 
 export type PoolDeps = { client: ForkClient; stateView: Address; positionManager: Address; permit2: Address; wallet: WalletPort; keys: PoolKeys; tokenOf: ReturnType<typeof createTokenReader> };
@@ -47,7 +47,7 @@ export function createForkPool({ client, stateView, positionManager, permit2, wa
         ].filter((fund) => fund.amount > 0n);
         const approvals = await planApprovals({ client, permit2, spender: positionManager, user, funds, blockNumber, now });
         const mint = encodeMintPosition({ positionManager, key, tickLower, tickUpper, liquidity, amount0Max, amount1Max, owner: user, deadline: now + DEADLINE_TTL });
-        return [...approvals, mint];
+        return [...approvals, withRentMargin(mint)];
       }),
     // minimums stay zero so an exit never fails on price movement, even while the grade is frozen
     removeLiquidity: (tokenId, liquidity) =>
@@ -60,7 +60,7 @@ export function createForkPool({ client, stateView, positionManager, permit2, wa
         ]);
         const exit = { positionManager, key, tokenId, amount0Min: 0n, amount1Min: 0n, recipient: user, deadline: now + DEADLINE_TTL };
         const call = liquidity >= held ? encodeBurnPosition(exit) : encodeDecreaseLiquidity({ ...exit, liquidity });
-        return [call];
+        return [withRentMargin(call)];
       }),
   };
 }

@@ -8,7 +8,7 @@ const FROZEN = '0xaaa1ec40';
 
 function build(options: FakeWalletOptions = {}, overrides: Partial<Parameters<typeof createForkWallet>[0]> = {}) {
   const provider = createFakeWallet(options);
-  const client = { call: vi.fn(async () => ({ data: '0x' as const })), waitForTransactionReceipt: vi.fn(async () => ({ status: 'success' as const })) };
+  const client = { call: vi.fn(async () => ({ data: '0x' as const })), estimateGas: vi.fn(async () => 200_000n), waitForTransactionReceipt: vi.fn(async () => ({ status: 'success' as const })) };
   const fetcher = vi.fn(async () => Response.json({ hashes: [TX_HASH] }));
   const wallet = createForkWallet({ provider, chain: CHAIN, client: client as never, fetch: fetcher as never, faucetUrl: 'https://starr.test/faucet', ...overrides });
   return { provider, client, fetcher, wallet };
@@ -74,6 +74,14 @@ describe('createForkWallet', () => {
     expect(end).toEqual({ kind: 'confirmed', hash: TX_HASH });
     expect(client.call).toHaveBeenCalledWith({ account: ACCOUNT, to: ACCOUNT, data: '0xabcdef01' });
     expect(methods(provider)).toContain('eth_sendTransaction');
+  });
+
+  it('adds the gas margin to a fresh estimate', async () => {
+    const { wallet, provider, client } = build({ chainId: 466399 });
+    await wallet.connect();
+    await wallet.send({ to: ACCOUNT, data: '0x01', gasMargin: 120_000n });
+    expect(client.estimateGas).toHaveBeenCalledWith({ account: ACCOUNT, to: ACCOUNT, data: '0x01', blockTag: 'latest' });
+    expect(JSON.stringify(provider.calls.find((c) => c.method === 'eth_sendTransaction')?.params)).toContain('0x4e200');
   });
 
   it('decodes a simulation revert and never asks the wallet to sign', async () => {

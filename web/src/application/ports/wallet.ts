@@ -6,7 +6,7 @@ export type WalletState =
   | { kind: 'disconnected' }
   | { kind: 'connected'; address: Address; onForkChain: boolean };
 
-export type TxRequest = { to: Address; data: Hex };
+export type TxRequest = { to: Address; data: Hex; gasMargin?: bigint };
 export type TxState =
   | { kind: 'idle' }
   | { kind: 'signing' }

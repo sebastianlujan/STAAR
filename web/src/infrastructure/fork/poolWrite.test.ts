@@ -34,6 +34,7 @@ describe('fork pool writes', () => {
     expect(await pool.addLiquidity(IN_RANGE)).toEqual({ kind: 'sent', hash: TX_HASH });
     expect(selectors(sent)).toEqual(['0x87517c45', '0x095ea7b3', '0x87517c45', '0xdd46508f']);
     expect(sent.at(-1)?.to).toBe(MANAGER);
+    expect(sent.at(-1)?.gasMargin).toBe(120_000n);
   });
 
   it('skips approvals already in place', async () => {

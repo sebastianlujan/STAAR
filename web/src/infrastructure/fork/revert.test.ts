@@ -25,6 +25,11 @@ describe('reasonOfData', () => {
     expect(reasonOfData('0x9956f877')).toContain('locked oracle');
   });
 
+  it('names the seat accrual errors', () => {
+    expect(reasonOfData('0x15b8ba90')).toContain('only the pool hook');
+    expect(reasonOfData('0xf625a4d7')).toContain('rent payout fell short');
+  });
+
   it('names empty and unknown reverts', () => {
     expect(reasonOfData('0x')).toContain('encoded wrong');
     expect(reasonOfData('0xdeadbeef')).toBe('Reverted (0xdeadbeef).');
