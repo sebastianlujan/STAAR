@@ -40,5 +40,5 @@ The search moves off-chain while verification stays on-chain, and the contract-c
 
 ## Action Items
 
-1. [ ] Implement `sample` with `MockAggregator` tests for the first round, the last round, a phase gap, hint 0 and `T == updatedAt`.
+1. [x] Implement `sample` with `MockAggregator` tests for the first round, the last round, a phase gap, hint 0 and `T == updatedAt` ([#33](https://github.com/sebastianlujan/STAAR/pull/33)).
 2. [ ] Implement `ComputeRoundHints` in `web/` against the same invariants.

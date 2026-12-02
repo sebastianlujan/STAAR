@@ -40,5 +40,5 @@ Determinism wins over convenience. PoolManager's exact pragma is isolated in a t
 
 ## Action Items
 
-1. [ ] Add `[profile.v4]`, the `build:v4` script, `fs_permissions` for `./out-v4`, the `.gitignore` entry and the CI step.
-2. [ ] Correct the `foundry.toml` comment that says to drop the 0.8.39 pin.
+1. [x] Add `[profile.v4]`, the `build:v4` script, `fs_permissions` for `./out-v4`, the `.gitignore` entry and the CI step ([#27](https://github.com/sebastianlujan/STAAR/pull/27)).
+2. [x] Correct the `foundry.toml` comment that says to drop the 0.8.39 pin ([#27](https://github.com/sebastianlujan/STAAR/pull/27)).
