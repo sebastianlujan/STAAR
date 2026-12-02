@@ -18,7 +18,8 @@ abstract contract StarrHarness is PoolManagerHarness {
   /// @notice The highest address, so every basket sorts below the quote and is its pool's currency0
   address internal constant _QUOTE = address(type(uint160).max);
   address internal constant _HOOK = address(
-    uint160(0x4444 << 144) | Hooks.BEFORE_INITIALIZE_FLAG | Hooks.BEFORE_SWAP_FLAG | Hooks.AFTER_SWAP_FLAG
+    uint160(0x4444 << 144) | Hooks.BEFORE_INITIALIZE_FLAG | Hooks.BEFORE_ADD_LIQUIDITY_FLAG
+      | Hooks.BEFORE_REMOVE_LIQUIDITY_FLAG | Hooks.BEFORE_SWAP_FLAG | Hooks.AFTER_SWAP_FLAG
       | Hooks.AFTER_SWAP_RETURNS_DELTA_FLAG
   );
   int24 internal constant _SPACING = 60;

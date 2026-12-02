@@ -86,6 +86,10 @@ contract UnitGasSnapshot is StarrHarness {
     vm.snapshotGasLastCall('afterSwap unseated');
     swapRouter.swap(_poolKey, _params, PoolSwapTest.TestSettings(false, false), '');
     vm.snapshotGasLastCall('swap unseated');
+    _modifyLiquidity(1e18);
+    vm.snapshotGasLastCall('add liquidity unseated');
+    _modifyLiquidity(-1e18);
+    vm.snapshotGasLastCall('remove liquidity unseated');
 
     IStarrSeatAuction _seat = _hook.SEATS();
     _seat.bid(_basket, _RENT);
@@ -93,12 +97,21 @@ contract UnitGasSnapshot is StarrHarness {
     skip(_AUCTION);
     _seat.settle(_basket);
     vm.snapshotGasLastCall('settle');
+    // each seated step comes an hour after the last, so the hook first donates that hour of rent
+    skip(1 hours);
     swapRouter.swap(_poolKey, _params, PoolSwapTest.TestSettings(false, false), '');
     vm.snapshotGasLastCall('swap seated');
+    swapRouter.swap(_poolKey, _params, PoolSwapTest.TestSettings(false, false), '');
+    vm.snapshotGasLastCall('swap seated same block');
     manager.setOperator(address(_seat), true);
     _seat.claimFees(_quote, manager.balanceOf(address(this), _quote.toId()));
     vm.snapshotGasLastCall('claimFees');
-    // one hour of rent
+    skip(1 hours);
+    _modifyLiquidity(1e18);
+    vm.snapshotGasLastCall('add liquidity seated');
+    skip(1 hours);
+    _modifyLiquidity(-1e18);
+    vm.snapshotGasLastCall('remove liquidity seated');
     skip(1 hours);
     _seat.drip(_basket);
     vm.snapshotGasLastCall('drip');
@@ -107,6 +120,11 @@ contract UnitGasSnapshot is StarrHarness {
   function test_Gas_HookInitcode() external {
     // changes with any edit to the hook or the auction it deploys, and with it the mined hook address
     vm.snapshotValue('StarrHook initcode hash', uint256(keccak256(type(StarrHook).creationCode)));
+  }
+
+  /// @dev Adds or removes a second LP's position around the price
+  function _modifyLiquidity(int256 _delta) internal {
+    modifyLiquidityRouter.modifyLiquidity(_poolKey, ModifyLiquidityParams(-120, 120, _delta, bytes32(uint256(1))), '');
   }
 
   /// @dev Writes a round 60 seconds before the day's grid time on every feed, with a new price each day, and samples

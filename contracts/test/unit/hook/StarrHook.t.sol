@@ -10,7 +10,7 @@ import {BalanceDelta} from '@uniswap/v4-core/src/types/BalanceDelta.sol';
 import {BeforeSwapDelta, BeforeSwapDeltaLibrary} from '@uniswap/v4-core/src/types/BeforeSwapDelta.sol';
 import {Currency} from '@uniswap/v4-core/src/types/Currency.sol';
 import {PoolKey} from '@uniswap/v4-core/src/types/PoolKey.sol';
-import {SwapParams} from '@uniswap/v4-core/src/types/PoolOperation.sol';
+import {ModifyLiquidityParams, SwapParams} from '@uniswap/v4-core/src/types/PoolOperation.sol';
 import {StarrBasketFactory} from 'contracts/StarrBasketFactory.sol';
 import {StarrHook} from 'contracts/StarrHook.sol';
 import {IRiskSampler} from 'interfaces/IRiskSampler.sol';
@@ -111,13 +111,13 @@ contract UnitStarrHook is StarrHarness {
   function test_WhenReadingPermissions() external view {
     Hooks.Permissions memory _p = _hook.getHookPermissions();
     assertTrue(_p.beforeInitialize);
+    assertTrue(_p.beforeAddLiquidity);
+    assertTrue(_p.beforeRemoveLiquidity);
     assertTrue(_p.beforeSwap);
     assertTrue(_p.afterSwap);
     assertTrue(_p.afterSwapReturnDelta);
     assertFalse(_p.afterInitialize);
-    assertFalse(_p.beforeAddLiquidity);
     assertFalse(_p.afterAddLiquidity);
-    assertFalse(_p.beforeRemoveLiquidity);
     assertFalse(_p.afterRemoveLiquidity);
     assertFalse(_p.beforeDonate);
     assertFalse(_p.afterDonate);
@@ -141,6 +141,10 @@ contract UnitStarrHook is StarrHarness {
     _hook.beforeSwap(address(this), _k, _params, '');
     vm.expectRevert(BaseHook.NotPoolManager.selector);
     _hook.afterSwap(address(this), _k, _params, BalanceDelta.wrap(0), '');
+    vm.expectRevert(BaseHook.NotPoolManager.selector);
+    _hook.beforeAddLiquidity(address(this), _k, _liquidity(1), '');
+    vm.expectRevert(BaseHook.NotPoolManager.selector);
+    _hook.beforeRemoveLiquidity(address(this), _k, _liquidity(-1), '');
   }
 
   function test_WhenTheKeyIsABasketsPoolKey() external {
@@ -265,6 +269,33 @@ contract UnitStarrHook is StarrHarness {
     assertEq(_delta, 0);
   }
 
+  function test_WhenASwapOrLiquidityChangeBegins() external {
+    PoolKey memory _k = _key(_c0, _c1, LPFeeLibrary.DYNAMIC_FEE_FLAG, _SPACING);
+    _reader.setRisk(_basket, 5, false);
+    bytes memory _accrue = abi.encodeCall(IStarrSeatAuction.accrue, (_basket));
+    vm.startPrank(_poolManager);
+    vm.expectCall(address(_hook.SEATS()), _accrue);
+    assertEq(_hook.beforeAddLiquidity(address(this), _k, _liquidity(1), ''), IHooks.beforeAddLiquidity.selector);
+    vm.expectCall(address(_hook.SEATS()), _accrue);
+    assertEq(_hook.beforeRemoveLiquidity(address(this), _k, _liquidity(-1), ''), IHooks.beforeRemoveLiquidity.selector);
+    vm.expectCall(address(_hook.SEATS()), _accrue);
+    _hook.beforeSwap(address(this), _k, _swap(), '');
+    vm.stopPrank();
+  }
+
+  function test_WhenTheAccrualReverts() external {
+    PoolKey memory _k = _key(_c0, _c1, LPFeeLibrary.DYNAMIC_FEE_FLAG, _SPACING);
+    _reader.setRisk(_basket, 5, false);
+    vm.mockCallRevert(address(_hook.SEATS()), abi.encodeWithSelector(IStarrSeatAuction.accrue.selector), 'any');
+    vm.startPrank(_poolManager);
+    assertEq(_hook.beforeAddLiquidity(address(this), _k, _liquidity(1), ''), IHooks.beforeAddLiquidity.selector);
+    assertEq(_hook.beforeRemoveLiquidity(address(this), _k, _liquidity(-1), ''), IHooks.beforeRemoveLiquidity.selector);
+    (bytes4 _selector,, uint24 _fee) = _hook.beforeSwap(address(this), _k, _swap(), '');
+    vm.stopPrank();
+    assertEq(_selector, IHooks.beforeSwap.selector);
+    assertEq(_fee, _fees()[5] | LPFeeLibrary.OVERRIDE_FEE_FLAG);
+  }
+
   function test_WhenTheFeesAreValid(uint24[12] memory _raw) external {
     uint24[12] memory _sorted;
     uint24 _previous;
@@ -318,6 +349,10 @@ contract UnitStarrHook is StarrHarness {
     vm.prank(_poolManager);
     vm.expectRevert(abi.encodeWithSelector(IStarrHook.StarrHook_InvalidFeed.selector, _feed));
     _hook.beforeInitialize(address(this), _k, 1 << 96);
+  }
+
+  function _liquidity(int256 _delta) internal pure returns (ModifyLiquidityParams memory) {
+    return ModifyLiquidityParams(-60, 60, _delta, 0);
   }
 
   function _swap() internal pure returns (SwapParams memory) {

@@ -78,8 +78,8 @@ contract UnitDeploy is PoolManagerHarness, Deploy {
     (, uint24[12] memory _fees, uint256[12] memory _minRent) = _loadParams('test/fixtures/missing.json');
     assertEq(
       _HOOK_FLAGS,
-      Hooks.BEFORE_INITIALIZE_FLAG | Hooks.BEFORE_SWAP_FLAG | Hooks.AFTER_SWAP_FLAG
-        | Hooks.AFTER_SWAP_RETURNS_DELTA_FLAG
+      Hooks.BEFORE_INITIALIZE_FLAG | Hooks.BEFORE_ADD_LIQUIDITY_FLAG | Hooks.BEFORE_REMOVE_LIQUIDITY_FLAG
+        | Hooks.BEFORE_SWAP_FLAG | Hooks.AFTER_SWAP_FLAG | Hooks.AFTER_SWAP_RETURNS_DELTA_FLAG
     );
     // BaseHook's constructor reverts unless the address flags match the permissions exactly
     deployCodeTo('StarrHook.sol:StarrHook', _hookArgs(_fees, _minRent), _hookAddress());

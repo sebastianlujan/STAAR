@@ -43,8 +43,8 @@ contract StarrHookSequenceHandler is StarrHarness {
   ///         swaps, and claims turned into tokens
   uint256[3] public feesCharged;
   uint256[3] public feesClaimed;
-  /// @notice Ghost sums per basket of winning bids settled, of rent sent to the PoolManager by drips and of the tips
-  ///         drips paid out of it
+  /// @notice Ghost sums per basket of winning bids settled, of rent sent to the PoolManager by accruals and drips,
+  ///         and of the tips drips paid out of it
   uint256[2] public rentPaid;
   uint256[2] public rentDonated;
   uint256[2] public tipsPaid;
@@ -91,6 +91,8 @@ contract StarrHookSequenceHandler is StarrHarness {
       _zeroForOne ? TickMath.MIN_SQRT_PRICE + 1 : TickMath.MAX_SQRT_PRICE - 1
     );
     (uint8 _notch, bool _frozen) = reader.riskOf(baskets[_b]);
+    (uint256 _due,) = _dueRent(_b);
+    uint256 _held = _escrow();
     if (_frozen) {
       vm.expectRevert(
         abi.encodeWithSelector(
@@ -105,6 +107,7 @@ contract StarrHookSequenceHandler is StarrHarness {
       return;
     }
     _swapAndCheck(_b, _params, hook.feeByNotch(_notch));
+    _accrued(_b, _held, _due);
   }
 
   /// @notice A bidder makes the seat its operator and turns part of its claims on a basket or the quote into tokens
@@ -163,11 +166,11 @@ contract StarrHookSequenceHandler is StarrHarness {
   function drip(uint256 _b) public isolated(_b) {
     _b %= 2;
     (uint256 _due, uint256 _tip) = _dueRent(_b);
-    uint256 _escrow = IERC20Minimal(_QUOTE).balanceOf(address(seat));
+    uint256 _held = _escrow();
     uint256 _tips = IERC20Minimal(_QUOTE).balanceOf(keeper);
     vm.prank(keeper);
     seat.drip(baskets[_b]);
-    assertEq(_escrow - IERC20Minimal(_QUOTE).balanceOf(address(seat)), _due, 'drip paid other than the basket due');
+    assertEq(_held - _escrow(), _due, 'drip paid other than the basket due');
     assertEq(IERC20Minimal(_QUOTE).balanceOf(keeper) - _tips, _tip, 'tip other than its window share, capped at due');
     rentDonated[_b] += _due - _tip;
     tipsPaid[_b] += _tip;
@@ -191,8 +194,28 @@ contract StarrHookSequenceHandler is StarrHarness {
     // add happens only on an empty position, since it also reverts an add whose collected fees exceed the deposit
     int256 _delta =
       _held == 0 ? int256(bound(_amount, 1e9, 1e18)) : -int256(_held <= 2e9 ? _held : bound(_amount, 1e9, _held - 1e9));
-    modifyLiquidityRouter.modifyLiquidity(_poolKeys[_b], ModifyLiquidityParams(-60, 60, _delta, 0), '');
+    _modify(_b, -60, 60, _delta, 0);
     _liquidity[_b] = uint256(int256(_held) + _delta);
+  }
+
+  /// @dev Adds or removes liquidity, which first accrues the basket's due rent, and books it
+  function _modify(uint256 _b, int24 _lower, int24 _upper, int256 _delta, bytes32 _positionSalt) internal {
+    (uint256 _due,) = _dueRent(_b);
+    uint256 _held = _escrow();
+    modifyLiquidityRouter.modifyLiquidity(
+      _poolKeys[_b], ModifyLiquidityParams(_lower, _upper, _delta, _positionSalt), ''
+    );
+    _accrued(_b, _held, _due);
+  }
+
+  /// @dev An accrual must donate exactly the basket's due rent, with no tip
+  function _accrued(uint256 _b, uint256 _escrowBefore, uint256 _due) internal {
+    assertEq(_escrowBefore - _escrow(), _due, 'accrual paid other than the basket due');
+    rentDonated[_b] += _due;
+  }
+
+  function _escrow() internal view returns (uint256) {
+    return IERC20Minimal(_QUOTE).balanceOf(address(seat));
   }
 
   /// @dev Swaps on an unfrozen basket and checks where its grade fee went, against the pool's own delta and LP fee
@@ -284,8 +307,9 @@ contract StarrHookSequenceHandler is StarrHarness {
 /// @notice Invariants of the hook and the seat auction over random sequences of swaps, bids, settles, refunds, fee
 ///         claims, drips, freezes, warps and LP exits on two baskets. Per-step properties live in the handler: a seated
 ///         swap pays the grade fee to the basket's manager with a zero LP fee, an unseated one pays it to LPs and
-///         mints no claims, claims burn only from the caller, swaps and bids revert while frozen, LP exits never
-///         revert, and no step on one basket moves the other's seat, pool or grade
+///         mints no claims, claims burn only from the caller, every swap and liquidity change first donates exactly
+///         the basket's due rent, swaps and bids revert while frozen, LP exits never revert, and no step on one basket
+///         moves the other's seat, pool or grade
 contract UnitStarrHookSequence is Test {
   StarrHookSequenceHandler internal _handler;
 

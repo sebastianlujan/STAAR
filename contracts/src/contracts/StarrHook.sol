@@ -11,7 +11,7 @@ import {BalanceDelta} from '@uniswap/v4-core/src/types/BalanceDelta.sol';
 import {BeforeSwapDelta, BeforeSwapDeltaLibrary} from '@uniswap/v4-core/src/types/BeforeSwapDelta.sol';
 import {Currency} from '@uniswap/v4-core/src/types/Currency.sol';
 import {PoolKey} from '@uniswap/v4-core/src/types/PoolKey.sol';
-import {SwapParams} from '@uniswap/v4-core/src/types/PoolOperation.sol';
+import {ModifyLiquidityParams, SwapParams} from '@uniswap/v4-core/src/types/PoolOperation.sol';
 import {StarrSeatAuction} from 'contracts/StarrSeatAuction.sol';
 import {IRiskReader} from 'interfaces/IRiskReader.sol';
 import {IRiskSampler} from 'interfaces/IRiskSampler.sol';
@@ -25,10 +25,11 @@ import {FixedPointMathLib} from 'solady/utils/FixedPointMathLib.sol';
 /// @title StarrHook
 /// @notice The one hook of every basket pool: charges each swap the fee of the basket's risk notch, and reverts while
 ///         the grade is frozen. The fee goes to LPs, or during a seat term to the seat holder, with the LP fee set to
-///         zero. Anyone can create a basket's pool, but only at the basket's NAV
-/// @dev Stateless: all configuration is immutable, and a pool's basket is its currency0. Both callbacks read the same
-///      seat and grade, which nothing can change inside one swap. Only `afterSwap` returns a delta, the seated fee,
-///      which it settles in the same callback by minting ERC-6909 claims to the manager
+///         zero. Before every swap and liquidity change it has the seat pay the rent accrued so far to the liquidity
+///         in range. Anyone can create a basket's pool, but only at the basket's NAV
+/// @dev Stateless: all configuration is immutable, and a pool's basket is its currency0. Both swap callbacks read the
+///      same seat and grade, which nothing can change inside one swap. Only `afterSwap` returns a delta, the seated
+///      fee, which it settles in the same callback by minting ERC-6909 claims to the manager
 contract StarrHook is BaseHook, IStarrHook {
   /// @notice Number of risk notches, 0 = A+ to 11 = D-
   uint256 internal constant _NOTCHES = 12;
@@ -124,6 +125,8 @@ contract StarrHook is BaseHook, IStarrHook {
   /// @inheritdoc BaseHook
   function getHookPermissions() public pure override returns (Hooks.Permissions memory _permissions) {
     _permissions.beforeInitialize = true;
+    _permissions.beforeAddLiquidity = true;
+    _permissions.beforeRemoveLiquidity = true;
     _permissions.beforeSwap = true;
     _permissions.afterSwap = true;
     _permissions.afterSwapReturnDelta = true;
@@ -181,18 +184,54 @@ contract StarrHook is BaseHook, IStarrHook {
   }
 
   /// @inheritdoc BaseHook
-  /// @dev Halts swaps while frozen (LP exits are not hooked); otherwise overrides the LP fee for this swap only: the
-  ///      notch fee, or zero while a manager is seated and `afterSwap` charges the fee instead
+  /// @dev Pays the rent accrued so far to the liquidity in range before the new position joins it
+  function _beforeAddLiquidity(
+    address,
+    PoolKey calldata _key,
+    ModifyLiquidityParams calldata,
+    bytes calldata
+  ) internal override returns (bytes4) {
+    _accrue(_key);
+    return this.beforeAddLiquidity.selector;
+  }
+
+  /// @inheritdoc BaseHook
+  /// @dev Pays the rent accrued so far to the liquidity in range, the leaving position included. Never reverts and
+  ///      reads no grade, so LP exits always work
+  function _beforeRemoveLiquidity(
+    address,
+    PoolKey calldata _key,
+    ModifyLiquidityParams calldata,
+    bytes calldata
+  ) internal override returns (bytes4) {
+    _accrue(_key);
+    return this.beforeRemoveLiquidity.selector;
+  }
+
+  /// @inheritdoc BaseHook
+  /// @dev Halts swaps while frozen (LP exits still work); otherwise pays the rent accrued so far to the liquidity in
+  ///      range before the price moves, and overrides the LP fee for this swap only: the notch fee, or zero while a
+  ///      manager is seated and `afterSwap` charges the fee instead
   function _beforeSwap(
     address,
     PoolKey calldata _key,
     SwapParams calldata,
     bytes calldata
-  ) internal view override returns (bytes4, BeforeSwapDelta, uint24) {
+  ) internal override returns (bytes4, BeforeSwapDelta, uint24) {
     address _basket = Currency.unwrap(_key.currency0);
     (uint8 _notch, bool _frozen) = RISK_READER.riskOf(_basket);
     if (_frozen) revert StarrHook_Frozen();
+    _accrue(_key);
     uint24 _fee = SEATS.manager(_basket) == address(0) ? feeByNotch(_notch) : 0;
     return (this.beforeSwap.selector, BeforeSwapDeltaLibrary.ZERO_DELTA, _fee | LPFeeLibrary.OVERRIDE_FEE_FLAG);
+  }
+
+  /// @notice Has the seat pay a basket's rent accrued since the last payout to its pool's liquidity in range
+  /// @dev A failing accrual (a paused or blocklisting quote, anything) leaves the rent due and never stops a swap or
+  ///      an LP. Running it out of gas cannot skip it on purpose: the 1/64 of the gas it leaves cannot finish the rest
+  ///      of a swap or liquidity change
+  /// @param _key The pool's key, whose currency0 is the basket
+  function _accrue(PoolKey calldata _key) internal {
+    try SEATS.accrue(Currency.unwrap(_key.currency0)) {} catch {}
   }
 }
