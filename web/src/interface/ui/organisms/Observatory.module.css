@@ -4,7 +4,7 @@
   max-width: 1456px;
   margin: 0 auto;
   padding: var(--space-7) var(--space-5);
-  scroll-margin-top: 72px;
+  scroll-margin-top: var(--nav-h);
 }
 
 .title {

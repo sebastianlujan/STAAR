@@ -11,7 +11,8 @@ export function useStoryPin(count: number, onStep: (step: number) => void): RefO
   });
   useEffect(() => {
     const target = ref.current;
-    if (!target || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (!target || !window.matchMedia('(min-width: 48rem) and (prefers-reduced-motion: no-preference)').matches) return;
+    const navHeight = getComputedStyle(document.documentElement).getPropertyValue('--nav-h').trim();
     let kill = () => {};
     let cancelled = false;
     const frame = requestAnimationFrame(() => {
@@ -20,7 +21,7 @@ export function useStoryPin(count: number, onStep: (step: number) => void): RefO
         let shown = 0;
         const trigger = ScrollTrigger.create({
           trigger: target,
-          start: 'top top',
+          start: `top ${navHeight}`,
           end: `+=${count * SCROLL_PER_STEP}%`,
           pin: true,
           onUpdate: ({ progress }) => {
