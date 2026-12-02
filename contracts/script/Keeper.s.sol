@@ -14,9 +14,10 @@ import {Deploy} from 'script/Deploy.sol';
 /// drips every factory basket, which pokes its grade and tips the caller out of any rent due. The hook comes from
 /// `STARR_HOOK`; the oracle, the seat and the factory are read from it.
 ///
-/// Live: run it hourly, since grades freeze 25 hours after their last poke (73 on weekends) and one drip moves at
-/// most one hour of rent. Use a Foundry keystore account (`cast wallet import keeper --interactive`) holding gas, and
-/// an archive RPC, because the round hints read feed rounds back to the last sampled day. A crontab line:
+/// Live: run it hourly, since grades freeze 25 hours after their last poke (73 on weekends) and one drip tips at most
+/// one hour since the last payout. Swaps and liquidity changes pay out the rent accrued before them, so the drip only
+/// flushes an idle pool's rent. Use a Foundry keystore account (`cast wallet import keeper --interactive`) holding
+/// gas, and an archive RPC, because the round hints read feed rounds back to the last sampled day. A crontab line:
 ///   0 * * * * cd /srv/starr/contracts && STARR_HOOK=0x... pnpm keeper --rpc-url "$ARCHIVE_RPC" --account keeper
 ///     --password-file /srv/starr/keeper.pass >> /var/log/starr-keeper.log 2>&1
 /// On the demo's fork: STARR_HOOK=$DEMO_HOOK pnpm keeper --rpc-url http://127.0.0.1:8545 --unlocked

@@ -45,7 +45,7 @@ It prints a summary of the addresses. A failed step exits non-zero with the end 
 
 `smoke()` never moves time. Its bid is simulated, not sent, so the shared fork's seat stays free; it needs an idle seat. To rerun it against a running fork, from `contracts/` with the demo's `DEMO_BASKET` and `DEMO_HOOK` (in `config.json`): `pnpm smoke:fork`.
 
-With `SMOKE_FULL=true`, the bid is sent; then `seated()` ends the auction, settles, swaps seated through the router and claims the fee (LPs earn nothing; the claims are `abs(unspecified delta) * feeByNotch(notch) / 1e6`), and `rent()` drips one hour of rent 12 hours into the term. Forge sends a run's transactions after the run ends, so each time move takes its own run. Use private ports and config so the public stack is untouched:
+With `SMOKE_FULL=true`, the bid is sent; then `seated()` ends the auction, settles, swaps seated through the router and claims the fee (LPs earn nothing; the claims are `abs(unspecified delta) * feeByNotch(notch) / 1e6`), and `rent()` drips 12 hours into the term, paying out the rent accrued since the seated swap, about half of it. Forge sends a run's transactions after the run ends, so each time move takes its own run. Use private ports and config so the public stack is untouched:
 
 ```sh
 STARR_ANVIL_PORT=8602 STARR_PORT=8603 STARR_CONFIG=/tmp/starr-private.json SMOKE_FULL=true pnpm fork:up
