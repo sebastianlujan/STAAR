@@ -5,23 +5,27 @@ import type { RiskView } from '../../application/use-cases/riskView';
 import type { Address } from '../../domain/types';
 import { RangeTabs } from '../ui/molecules/RangeTabs';
 import { TicketShell } from '../ui/organisms/TicketShell';
-import { LongTicketContainer } from './LongTicketContainer';
+import { TradeTicketContainer } from './TradeTicketContainer';
 import { isFrozen } from './ticketView';
+
+const TABS = ['Buy', 'Sell'] as const;
+type Tab = (typeof TABS)[number];
 
 export type TradePanelContainerProps = { address: Address; symbol: string; risk: RiskView };
 
 export function TradePanelContainer({ address, symbol, risk }: TradePanelContainerProps) {
+  const [tab, setTab] = useState<Tab>('Buy');
   const [open, setOpen] = useState(false);
   return (
     <TicketShell
-      side="long"
-      label={`Long ${symbol}`}
-      tabs={<RangeTabs ranges={['Long']} active="Long" onSelect={() => undefined} label="Trade side" />}
+      tone="ice"
+      label={`${tab} ${symbol}`}
+      tabs={<RangeTabs ranges={TABS} active={tab} onSelect={setTab} label="Trade side" />}
       frozen={isFrozen(risk.freeze)}
       open={open}
       onToggle={() => setOpen((value) => !value)}
     >
-      <LongTicketContainer address={address} symbol={symbol} risk={risk} />
+      <TradeTicketContainer key={tab} side={tab === 'Buy' ? 'buy' : 'sell'} address={address} symbol={symbol} risk={risk} />
     </TicketShell>
   );
 }
