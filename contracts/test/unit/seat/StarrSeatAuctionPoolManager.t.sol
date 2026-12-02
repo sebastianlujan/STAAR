@@ -45,7 +45,7 @@ contract UnitStarrSeatAuctionPoolManager is PoolManagerHarness, IUnlockCallback 
     _c.termDuration = _TERM;
     _c.keeperTip = _TIP;
     for (uint256 _n; _n < 12; ++_n) {
-      _c.minRent[_n] = 100;
+      _c.minRent[_n] = _RENT;
     }
     _seat = new StarrSeatAuction(manager, _reader, _NO_HOOK, currency1, 60, _c);
     // The seat derives a basket's pool key, so the basket is the pool's currency0

@@ -40,14 +40,18 @@ interface IStarrBasketFactory is IStarrBasketRegistry {
   /// @param _basket The basket address the salt produced
   error StarrBasketFactory_BasketAboveQuote(address _basket);
 
+  /// @notice Thrown when the factory is deployed over an oracle whose owner setters still work
+  error StarrBasketFactory_OracleNotLocked();
+
   /*///////////////////////////////////////////////////////////////
                               LOGIC
   //////////////////////////////////////////////////////////////*/
   /// @notice Deploys a basket token with CREATE2 and registers it
-  /// @dev Permissionless. The address depends only on the salt and the token arguments, never on the caller, so a
-  ///      front-run with the same salt only creates the identical ownerless basket and the caller then reverts. The
-  ///      basket must sort below the quote token so its pools hold it as currency0 and seat rent is paid in the quote;
-  ///      mine the salt off-chain with `basketInitCodeHash`. The predecessor link is the creator's claim, not a proof
+  /// @dev Permissionless. The CREATE2 salt is `keccak256(abi.encode(msg.sender, _predecessor, _salt))`, so a
+  ///      front-run with the same arguments lands at another address and cannot take this caller's basket or its
+  ///      predecessor link. The basket must sort below the quote token so its pools hold it as currency0 and seat rent
+  ///      is paid in the quote; mine the salt off-chain with `basketInitCodeHash`. The predecessor link is the
+  ///      creator's claim, not a proof, and `creatorOf` names who made it
   /// @param _name The token name, at most 32 bytes
   /// @param _symbol The token symbol, at most 32 bytes
   /// @param _legs The leg tokens, each registered in the oracle, non-zero and distinct
@@ -80,6 +84,11 @@ interface IStarrBasketFactory is IStarrBasketRegistry {
   /// @return _predecessor The predecessor, zero for none or for a token the factory did not create
   function predecessorOf(address _basket) external view returns (address _predecessor);
 
+  /// @notice Returns the account that created a basket, whose claim its predecessor link is
+  /// @param _basket The basket token
+  /// @return _creator The creator, zero for a token the factory did not create
+  function creatorOf(address _basket) external view returns (address _creator);
+
   /// @notice Returns the number of baskets created
   /// @return _count The count
   function basketCount() external view returns (uint256 _count);
@@ -91,6 +100,7 @@ interface IStarrBasketFactory is IStarrBasketRegistry {
   function basketAt(uint256 _index) external view returns (address _basket);
 
   /// @notice Returns the init code hash of a basket, for predicting its CREATE2 address off-chain
+  /// @dev The address is `computeCreate2Address(keccak256(abi.encode(creator, predecessor, salt)), hash, factory)`
   /// @param _name The token name
   /// @param _symbol The token symbol
   /// @param _legs The leg tokens

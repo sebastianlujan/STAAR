@@ -86,16 +86,19 @@ contract UnitStarrBasketVault is Test {
   }
 
   function test_WhenClaiming() external {
-    assertEq(_vault.claim(address(_legA)), 0);
+    assertEq(_vault.claim(address(_legA), address(this)), 0);
     vm.mockCall(address(_legB), abi.encodeWithSelector(TestERC20.transfer.selector), abi.encode(false));
     _redeemOwingLegB(_bob);
     vm.clearMockedCalls();
+    assertEq(_vault.claim(address(_legB), address(this)), 0, 'claimed for another account');
+    address _to = makeAddr('to');
     vm.expectEmit(address(_vault));
-    emit IStarrBasketVault.Claimed(address(_legB), _bob, _UNITS_B);
+    emit IStarrBasketVault.Claimed(address(_legB), _bob, _to, _UNITS_B);
     vm.startPrank(_bob);
-    assertEq(_vault.claim(address(_legB)), _UNITS_B);
-    assertEq(_vault.claim(address(_legB)), 0);
-    assertEq(_legB.balanceOf(_bob), _UNITS_B);
+    assertEq(_vault.claim(address(_legB), _to), _UNITS_B);
+    assertEq(_vault.claim(address(_legB), _bob), 0);
+    assertEq(_legB.balanceOf(_to), _UNITS_B);
+    assertEq(_legB.balanceOf(_bob), 0);
   }
 
   function test_WhenALegTokenReenters() external {
@@ -125,7 +128,7 @@ contract UnitStarrBasketVault is Test {
       uint256 _balance = _vault.balanceOf(address(this));
       if (_step & 1 != 0) {
         vm.prank(_bob);
-        _vault.claim(address(_legB));
+        _vault.claim(address(_legB), _bob);
       } else if (_step & 2 == 0 || _balance == 0) {
         _vault.mint(bound(_step >> 8, 1, 1e30), address(this));
       } else {
@@ -176,7 +179,7 @@ contract ReentrantLeg {
   fallback(bytes calldata) external returns (bytes memory) {
     seenSupply = StarrBasketVault(msg.sender).totalSupply();
     delete reentry;
-    try StarrBasketVault(msg.sender).claim(address(this)) {}
+    try StarrBasketVault(msg.sender).claim(address(this), address(this)) {}
     catch (bytes memory _reason) {
       reentry = _reason;
     }

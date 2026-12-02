@@ -83,7 +83,8 @@ interface IStarrSeatAuction {
   /*///////////////////////////////////////////////////////////////
                             ERRORS
   //////////////////////////////////////////////////////////////*/
-  /// @notice Thrown when an address is zero, a duration is 0 or above 365 days, or `minRent` starts at 0 or decreases
+  /// @notice Thrown when an address is zero, a duration is 0 or above 365 days, `minRent` starts at 0 or decreases, or
+  ///         a term's keeper tips, `keeperTip * termDuration / 1 hours`, are not below `minRent[0]`
   error StarrSeatAuction_InvalidConfig();
 
   /// @notice Thrown when the basket's grade is frozen, including a basket that was never poked

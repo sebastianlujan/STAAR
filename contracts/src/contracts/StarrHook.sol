@@ -153,8 +153,10 @@ contract StarrHook is BaseHook, IStarrHook {
 
   /// @inheritdoc BaseHook
   /// @dev Admits only `poolKeyOf` a factory basket, so every pool's currency0 is a graded basket; static-fee pools
-  ///      would silently ignore the override. The price check keeps anyone from opening a basket's only pool at a
-  ///      griefing price, and compares prices, not sqrt prices, with 512-bit products
+  ///      would silently ignore the override. The price check compares prices, not sqrt prices, with 512-bit products,
+  ///      against a NAV from fresh, positive feeds. It anchors only the opening price: until liquidity is added, a
+  ///      swap moves an empty pool's price anywhere for free, so LPs must compare the pool price with NAV before
+  ///      adding liquidity (the app shows both)
   function _beforeInitialize(
     address,
     PoolKey calldata _key,

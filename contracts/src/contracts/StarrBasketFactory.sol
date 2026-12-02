@@ -23,11 +23,15 @@ contract StarrBasketFactory is IStarrBasketFactory {
   mapping(address _token => bool _isBasket) public isBasket;
   /// @inheritdoc IStarrBasketFactory
   mapping(address _basket => address _predecessor) public predecessorOf;
+  /// @inheritdoc IStarrBasketFactory
+  mapping(address _basket => address _creator) public creatorOf;
 
   /// @notice Sets the oracle and the quote token once
+  /// @dev Reverts unless the oracle is locked, so no owner can repoint a leg's feed under live baskets
   /// @param _oracle The risk oracle every leg must be registered in
   /// @param _quote The quote token every basket must sort below, USDG
   constructor(IRiskSampler _oracle, address _quote) {
+    if (!_oracle.locked()) revert StarrBasketFactory_OracleNotLocked();
     ORACLE = _oracle;
     QUOTE = _quote;
   }
@@ -45,10 +49,13 @@ contract StarrBasketFactory is IStarrBasketFactory {
       if (ORACLE.feedOf(_legs[_i]) == address(0)) revert StarrBasketFactory_UnknownLeg(_legs[_i]);
     }
     if (_predecessor != address(0) && !isBasket[_predecessor]) revert StarrBasketFactory_UnknownPredecessor();
-    _basket = address(new StarrBasketVault{salt: _salt}(_name, _symbol, _legs, _units));
+    // Binding the caller and the predecessor gives a front-runner a different address, never this caller's basket
+    bytes32 _boundSalt = keccak256(abi.encode(msg.sender, _predecessor, _salt));
+    _basket = address(new StarrBasketVault{salt: _boundSalt}(_name, _symbol, _legs, _units));
     if (_basket >= QUOTE) revert StarrBasketFactory_BasketAboveQuote(_basket);
     isBasket[_basket] = true;
     predecessorOf[_basket] = _predecessor;
+    creatorOf[_basket] = msg.sender;
     _baskets.push(_basket);
     emit BasketCreated(_basket, _predecessor, _name, _symbol, _legs, _units);
   }

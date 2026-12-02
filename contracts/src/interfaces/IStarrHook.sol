@@ -23,6 +23,11 @@ interface IStarrHook {
   /// @notice Thrown when a pool is initialized at a price more than 1% away from the basket's NAV price
   error StarrHook_InvalidPrice();
 
+  /// @notice Thrown when a pool is initialized while a leg's feed answers zero or less, or is older than the oracle's
+  ///         freeze limit (25 hours, 73 hours on Saturday to Monday)
+  /// @param _feed The leg's feed
+  error StarrHook_InvalidFeed(address _feed);
+
   /// @notice Thrown when the fee schedule is not monotone non-decreasing or a fee exceeds 999,998 pips
   error StarrHook_InvalidFees();
 

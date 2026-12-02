@@ -3,6 +3,8 @@ UnitStarrSeatAuction
 │   └── it should revert with StarrSeatAuction_InvalidConfig
 ├── when min rent starts at zero or decreases
 │   └── it should revert with StarrSeatAuction_InvalidConfig
+├── when a term's keeper tips are not below the lowest floor
+│   └── it should revert with StarrSeatAuction_InvalidConfig
 ├── when the config is valid
 │   └── it should store the immutables and clamp min rent above notch 11
 ├── when the basket's pool is not initialized

@@ -15,7 +15,8 @@ UnitStarrBasketVault
 │   └── it should owe that leg and send the others
 ├── when claiming
 │   ├── it should return zero with nothing owed
-│   └── it should pay an owed leg once and clear it
+│   ├── it should pay nothing owed to another account
+│   └── it should pay the caller's owed leg once to the recipient and clear it
 ├── when a leg token reenters
 │   ├── it should revert the reentrant call with Reentrancy
 │   └── it should see the redeemed shares already burned

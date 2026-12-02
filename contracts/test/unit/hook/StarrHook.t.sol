@@ -16,6 +16,7 @@ import {StarrHook} from 'contracts/StarrHook.sol';
 import {IRiskSampler} from 'interfaces/IRiskSampler.sol';
 import {IStarrHook} from 'interfaces/IStarrHook.sol';
 import {IStarrSeatAuction} from 'interfaces/IStarrSeatAuction.sol';
+import {IBasket} from 'interfaces/external/IBasket.sol';
 import {NavLib} from 'libraries/NavLib.sol';
 import {StarrHarness} from 'test/utils/StarrHarness.sol';
 import {MockAggregator} from 'test/utils/mocks/MockAggregator.sol';
@@ -193,6 +194,30 @@ contract UnitStarrHook is StarrHarness {
     }
   }
 
+  function test_WhenALegsFeedIsNotPositiveOrStale() external {
+    PoolKey memory _k = _hook.poolKeyOf(_basket);
+    (address[] memory _legs,) = IBasket(_basket).legs();
+    MockAggregator _feed = MockAggregator(_legs[0]);
+    // Day 20_503 is a Thursday, when a feed may be 25 hours old
+    vm.warp(20_503 days + 12 hours);
+    _feed.setRound(2, 0, block.timestamp);
+    _expectInvalidFeed(_k, address(_feed));
+    _feed.setRound(3, -1, block.timestamp);
+    _expectInvalidFeed(_k, address(_feed));
+    _feed.setRound(4, 1e8, block.timestamp - 25 hours - 1);
+    _expectInvalidFeed(_k, address(_feed));
+    _feed.setRound(5, 1e8, block.timestamp - 25 hours);
+    vm.prank(_poolManager);
+    assertEq(_hook.beforeInitialize(address(this), _k, 1 << 96), IHooks.beforeInitialize.selector);
+    // Day 20_507 is a Monday, when it may be 73 hours old
+    vm.warp(20_507 days + 12 hours);
+    _feed.setRound(6, 1e8, block.timestamp - 73 hours - 1);
+    _expectInvalidFeed(_k, address(_feed));
+    _feed.setRound(7, 1e8, block.timestamp - 73 hours);
+    vm.prank(_poolManager);
+    assertEq(_hook.beforeInitialize(address(this), _k, 1 << 96), IHooks.beforeInitialize.selector);
+  }
+
   function test_WhenTheBasketIsFrozenOrNeverPoked() external {
     PoolKey memory _k = _key(_c0, _c1, LPFeeLibrary.DYNAMIC_FEE_FLAG, _SPACING);
     SwapParams memory _params;
@@ -287,6 +312,12 @@ contract UnitStarrHook is StarrHarness {
       _reader.setFeed(_legs[_i], address(_feed));
     }
     return _createBasket(_factory, _legs, _units);
+  }
+
+  function _expectInvalidFeed(PoolKey memory _k, address _feed) internal {
+    vm.prank(_poolManager);
+    vm.expectRevert(abi.encodeWithSelector(IStarrHook.StarrHook_InvalidFeed.selector, _feed));
+    _hook.beforeInitialize(address(this), _k, 1 << 96);
   }
 
   function _swap() internal pure returns (SwapParams memory) {

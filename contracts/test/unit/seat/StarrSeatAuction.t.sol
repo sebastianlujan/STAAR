@@ -19,8 +19,8 @@ contract UnitStarrSeatAuction is Test {
   uint40 internal constant _AUCTION = 15 minutes;
   uint40 internal constant _TERM = 1 days;
   uint256 internal constant _FUNDS = 1e9;
-  // One quote unit per second of the window, so a 1-hour window tips 3600
-  uint256 internal constant _TIP = 3600;
+  // 4 per 1-hour window, so a 1-day term's 24 tips, 96, stay below the lowest floor, 100
+  uint256 internal constant _TIP = 4;
   uint256 internal constant _RENT = 1_000_000;
 
   address internal _poolManager = makeAddr('poolManager');
@@ -70,6 +70,19 @@ contract UnitStarrSeatAuction is Test {
     _expectInvalid(_c);
     _c = _config();
     _c.minRent[7] = _c.minRent[6] - 1;
+    _expectInvalid(_c);
+  }
+
+  function test_WhenATermsKeeperTipsAreNotBelowTheLowestFloor() external {
+    IStarrSeatAuction.Config memory _c = _config();
+    // 24 tips of 4 in a 1-day term, 96, against the lowest floor
+    _c.minRent[0] = 96;
+    _expectInvalid(_c);
+    _c.minRent[0] = 97;
+    _deploy(_c);
+    // A 2-day term drains its rent in 48 windows, 192
+    _c = _config();
+    _c.termDuration = 2 days;
     _expectInvalid(_c);
   }
 
@@ -297,11 +310,11 @@ contract UnitStarrSeatAuction is Test {
     skip(1 hours);
     _expectDrip(41_666, _TIP);
     assertEq(_reader.pokedAt(_basket), block.timestamp, 'not poked');
-    // Ten minutes later: one 10-minute window of rent, 6945 rounded up, and a sixth of the tip
-    skip(10 minutes);
-    _expectDrip(6945, 600);
-    assertEq(_usdg.balanceOf(_keeper), _TIP + 600, 'tips');
-    assertEq(_seatSlot(_basket, 4), 41_666 + 6945, 'rent paid counts the tips');
+    // Half an hour later: one 30-minute window of rent, 20_834 rounded up, and half the tip
+    skip(30 minutes);
+    _expectDrip(20_834, 2);
+    assertEq(_usdg.balanceOf(_keeper), _TIP + 2, 'tips');
+    assertEq(_seatSlot(_basket, 4), 41_666 + 20_834, 'rent paid counts the tips');
   }
 
   function test_WhenTheTipCoversTheDueRent() external {

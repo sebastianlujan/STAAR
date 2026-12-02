@@ -47,6 +47,7 @@ contract UnitGasSnapshot is StarrHarness {
       _oracle.setAsset(_tokens[_i], address(_feeds[_i + 1]), false);
     }
     _quote = _deployQuote();
+    _oracle.lock();
     StarrBasketFactory _factory = new StarrBasketFactory(_oracle, _QUOTE);
     _basket = _createBasket(_factory, _tokens, _units);
     _sampleDay(_MON);

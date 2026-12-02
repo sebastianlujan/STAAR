@@ -31,9 +31,10 @@ interface IStarrBasketVault is IBasket {
 
   /// @notice Emitted when an owed leg is paid
   /// @param _token The leg token
-  /// @param _account The account paid
+  /// @param _account The account it was owed to
+  /// @param _to The recipient
   /// @param _amount The amount paid
-  event Claimed(address indexed _token, address indexed _account, uint256 _amount);
+  event Claimed(address indexed _token, address indexed _account, address indexed _to, uint256 _amount);
 
   /*///////////////////////////////////////////////////////////////
                             ERRORS
@@ -61,10 +62,12 @@ interface IStarrBasketVault is IBasket {
   /// @return _amounts The amount due of each leg, sent or owed, in leg order
   function redeem(uint256 _shares, address _receiver) external returns (uint256[] memory _amounts);
 
-  /// @notice Pays the caller everything owed of `_token`
+  /// @notice Sends `_to` everything the caller is owed of `_token`
+  /// @dev Lets a receiver that cannot take the leg itself, such as a blocklisted account or a contract, redirect it
   /// @param _token The leg token
+  /// @param _to The recipient
   /// @return _amount The amount paid, 0 when nothing is owed
-  function claim(address _token) external returns (uint256 _amount);
+  function claim(address _token, address _to) external returns (uint256 _amount);
 
   /// @notice Returns the amount of a leg owed to an account by redeems that could not send it
   /// @param _token The leg token
