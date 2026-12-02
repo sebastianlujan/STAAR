@@ -7,7 +7,7 @@ import { ChartOverlay } from '../molecules/ChartOverlay';
 import styles from './PriceChart.module.css';
 
 export type ChartSeriesPoint = { time: number; value: number };
-export type PaneSeries = { id: string; token: '--green' | '--copper'; points: readonly ChartSeriesPoint[]; step: boolean; format: (value: number) => string };
+export type PaneSeries = { id: string; group?: string; token: '--green' | '--copper' | '--ice'; points: readonly ChartSeriesPoint[]; step: boolean; format: (value: number) => string };
 export type PriceChartProps = {
   points: readonly ChartSeriesPoint[];
   step: boolean;
@@ -63,8 +63,9 @@ export function PriceChart({ points, step, format, onScrub, label, overlays, pan
     const api = chart.current;
     if (api === null || panes === undefined) return undefined;
     const css = getComputedStyle(host.current as HTMLElement);
-    const added = panes.map((pane, i) => {
-      const line = api.addSeries(LineSeries, { color: css.getPropertyValue(pane.token).trim(), lineWidth: 2, lineType: pane.step ? LineType.WithSteps : LineType.Simple, priceLineVisible: false, lastValueVisible: false, priceFormat: { type: 'custom', formatter: pane.format, minMove: 0.001 } }, i + 1);
+    const groups = [...new Set(panes.map((pane) => pane.group ?? pane.id))];
+    const added = panes.map((pane) => {
+      const line = api.addSeries(LineSeries, { color: css.getPropertyValue(pane.token).trim(), lineWidth: 2, lineType: pane.step ? LineType.WithSteps : LineType.Simple, priceLineVisible: false, lastValueVisible: false, priceFormat: { type: 'custom', formatter: pane.format, minMove: 0.001 } }, groups.indexOf(pane.group ?? pane.id) + 1);
       line.setData(pane.points.map((p) => ({ time: p.time as UTCTimestamp, value: p.value })));
       return line;
     });

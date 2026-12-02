@@ -1,4 +1,4 @@
-import { RANGE_SECONDS, type History, type HistoryOptions, type HistoryRange, type MarketDataPort, type NavSnapshot } from '../../application/ports/marketData';
+import { RANGE_SECONDS, type History, type HistoryOptions, type HistoryRange, type LegSeries, type MarketDataPort, type NavSnapshot } from '../../application/ports/marketData';
 import { navOf, navSeries, type LegHistory } from '../../domain/nav';
 import { isMarketOpen } from '../../domain/time';
 import type { Address, BasketRef, LegRef } from '../../domain/types';
@@ -68,6 +68,19 @@ export function createForkMarketData({ client, config, snapshot, ticker, rounds 
     return { points: navSeries(legsOf(walks), from, read.now), startsAt: from, truncated: walks.some((w) => w === null || w.truncated), step: true };
   }
 
+  async function legHistory(basket: Address, range: HistoryRange, { signal }: Pick<HistoryOptions, 'signal'> = {}): Promise<LegSeries[]> {
+    const read = await snapshot.read(basket);
+    const from = read.now - RANGE_SECONDS[range];
+    // same blocks and stride as history(), so the round cache serves every read
+    return Promise.all(
+      read.legs.map(async (leg) => {
+        if (leg.feed === null) return { symbol: leg.symbol, points: [] };
+        const walk = await walkRounds({ client, feed: leg.feed, from, blockNumber: read.block, cache: rounds, signal, stride: STRIDE[range] });
+        return { symbol: leg.symbol, points: walk.rounds };
+      }),
+    );
+  }
+
   return {
     capability: (feature) => (feature === 'shelf' ? (ZERO.test(config.factory) ? 'unavailable' : 'preview') : 'live'),
     async listBaskets() {
@@ -78,5 +91,6 @@ export function createForkMarketData({ client, config, snapshot, ticker, rounds 
     readNav,
     watchNav: (basket) => watchOnBlock(ticker, () => readNav(basket)),
     history,
+    legHistory,
   };
 }
