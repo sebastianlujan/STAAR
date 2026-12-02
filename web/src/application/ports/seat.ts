@@ -1,0 +1,26 @@
+import type { Address, Seconds } from '../../domain/types';
+import type { Capable, TxResult, Watch } from './capability';
+
+export type SeatSnapshot = {
+  basket: Address;
+  block: bigint | null;
+  now: Seconds;
+  manager: Address | null;
+  auction: { bidder: Address; end: Seconds; amount: bigint } | null;
+  term: { manager: Address; end: Seconds } | null;
+  rent: { amount: bigint; donated: bigint; carry: bigint; lastDrip: Seconds } | null;
+  minRent: readonly bigint[];
+  durations: { auction: Seconds; term: Seconds };
+};
+export type SeatAccount = { refund: bigint; claims: readonly [bigint, bigint]; operatorSet: boolean };
+export type SeatFeature = 'bid' | 'settle' | 'claim' | 'payOutRent' | 'keeperRewards';
+
+export interface SeatPort extends Capable<SeatFeature> {
+  readSeat(basket: Address): Promise<SeatSnapshot>;
+  watchSeat(basket: Address): Watch<SeatSnapshot>;
+  readAccount(basket: Address, owner: Address): Promise<SeatAccount>;
+  bid(basket: Address, amount: bigint): Promise<TxResult>;
+  settle(basket: Address): Promise<TxResult>;
+  payOutRent(basket: Address): Promise<TxResult>;
+  claimFees(basket: Address, currency: Address, amount: bigint): Promise<TxResult>;
+}

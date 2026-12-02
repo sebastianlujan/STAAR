@@ -1,0 +1,26 @@
+import type { Address, BasketRef, Seconds, Wad } from '../../domain/types';
+import type { Capable, Watch } from './capability';
+
+export type HistoryRange = '1D' | '1W' | '1M' | '3M' | '1Y' | 'ALL';
+export type LegPrice = { symbol: string; priceWad: Wad | null; updatedAt: Seconds | null };
+export type NavSnapshot = {
+  basket: Address;
+  block: bigint | null;
+  now: Seconds;
+  navWad: Wad | null;
+  legs: readonly LegPrice[];
+  marketOpen: boolean;
+};
+export type History = {
+  points: readonly { t: Seconds; navWad: Wad }[];
+  startsAt: Seconds;
+  truncated: boolean;
+  step: boolean;
+};
+
+export interface MarketDataPort extends Capable<'liveNav' | 'history' | 'shelf'> {
+  listBaskets(): Promise<readonly BasketRef[]>;
+  readNav(basket: Address): Promise<NavSnapshot>;
+  watchNav(basket: Address): Watch<NavSnapshot>;
+  history(basket: Address, range: HistoryRange): Promise<History>;
+}

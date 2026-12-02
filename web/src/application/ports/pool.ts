@@ -1,0 +1,19 @@
+import type { Address, Hex, TokenRef } from '../../domain/types';
+import type { Capable, TxResult } from './capability';
+
+export type PoolSnapshot = {
+  basket: Address;
+  poolId: Hex;
+  currencies: readonly [TokenRef, TokenRef];
+  tickSpacing: number;
+  sqrtPriceX96: bigint;
+  tick: number;
+  liquidity: bigint;
+};
+export type LiquidityOrder = { basket: Address; tickLower: number; tickUpper: number; amount0Max: bigint; amount1Max: bigint };
+
+export interface PoolPort extends Capable<'addRemove'> {
+  readPool(basket: Address): Promise<PoolSnapshot>;
+  addLiquidity(order: LiquidityOrder): Promise<TxResult>;
+  removeLiquidity(tokenId: bigint, liquidity: bigint): Promise<TxResult>;
+}
