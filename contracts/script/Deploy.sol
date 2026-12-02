@@ -207,11 +207,13 @@ contract Deploy is Script {
       .initialize(_d.hook.poolKeyOf(address(_d.basket)), _navSqrtPrice(_d.oracle, address(_d.basket), _p.quote));
   }
 
-  /// @dev Samples every ready day with hints found on the real feeds and returns how many
+  /// @dev Samples every ready day with hints found on the real feeds and returns how many. `STARR_SEED_MAX_DAYS` caps
+  ///      one run, since each day searches every registered feed; later runs (the keeper) sample the rest
   function _seed(StarrRiskOracle _oracle, DeploymentParams memory _p) internal returns (uint256 _days) {
     address[] memory _feeds = _hintFeeds(_oracle, _p.marketFeed);
     uint80[] memory _hints = new uint80[](_feeds.length);
-    while (true) {
+    uint256 _max = vm.envOr('STARR_SEED_MAX_DAYS', type(uint256).max);
+    while (_days < _max) {
       uint256 _time;
       try _oracle.nextDay() returns (uint40 _day) {
         _time = _oracle.gridTime(_day);

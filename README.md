@@ -33,7 +33,7 @@ Basket apps sell the story. STARR prices the risk: one onchain risk grade sets t
 | Basket grade and `riskOf` | Built, tested | [Grade.t.sol](contracts/test/unit/oracle/Grade.t.sol) |
 | Hysteresis and frozen flags | Built, tested | [Hysteresis.t.sol](contracts/test/unit/oracle/Hysteresis.t.sol), [Frozen.t.sol](contracts/test/unit/oracle/Frozen.t.sol) |
 | Stale-grade freeze: `riskOf` reads frozen 25h after the last poke (73h Sat to Mon) | Built, tested | [Frozen.t.sol](contracts/test/unit/oracle/Frozen.t.sol), [#65](https://github.com/sebastianlujan/STAAR/pull/65) |
-| Deploy script for Robinhood Chain (4663) | Built, dry-run on a fork; live deploy pending | [Deploy.sol](contracts/script/Deploy.sol) |
+| Deploy script for Robinhood Chain (4663) | Built, dry-run on 4663; live broadcast pending | [Deploy.sol](contracts/script/Deploy.sol), [Live.s.sol](contracts/script/Live.s.sol), [runbook](docs/live.md) |
 | End to end on a Robinhood Chain fork: deploy, seed real feeds, swap at the grade's fee, seat auction, 106-day replay | Fork-tested | [integration tests](contracts/test/integration), [Demo.s.sol](contracts/script/Demo.s.sol) |
 | Grade card page: grade, allocation against risk, fees, freeze reasons | Built, checked against a demo fork | [web/grade-card](web/grade-card) |
 | Seat auction: bids at the grade's rent floor, settle, pulled refunds | Built, tested | [StarrSeatAuction.t.sol](contracts/test/unit/seat/StarrSeatAuction.t.sol), [#59](https://github.com/sebastianlujan/STAAR/pull/59), [#60](https://github.com/sebastianlujan/STAAR/pull/60) |
@@ -146,6 +146,7 @@ ROBINHOOD_RPC=https://rpc.mainnet.chain.robinhood.com forge test --match-contrac
 - [Architecture](docs/architecture.md)
 - [Risk oracle: formulas, units, errors](docs/risk-oracle.md)
 - [Frontend integration contract](docs/frontend.md)
+- [Robinhood Chain mainnet deploy](docs/live.md)
 - [Robinhood Chain testnet deploy](docs/testnet.md)
 - [Architecture decision records](docs/adr/README.md)
 - [Pitch and demo video script](docs/pitch.md)
