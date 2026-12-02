@@ -1,0 +1,110 @@
+.section {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+}
+
+.field {
+  display: grid;
+  gap: var(--space-1);
+  color: var(--muted);
+  font: 600 0.75rem/1 var(--font-sans), system-ui, sans-serif;
+}
+
+.field input,
+.field select {
+  min-height: 44px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink);
+  font: 400 0.9375rem/1 var(--font-sans), system-ui, sans-serif;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.table th,
+.table td {
+  padding: var(--space-3) var(--space-2);
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  font-weight: 400;
+  vertical-align: middle;
+}
+
+.table thead th {
+  color: var(--muted);
+  font: 600 0.75rem/1 var(--font-sans), system-ui, sans-serif;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.sort {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  cursor: pointer;
+}
+
+th[aria-sort='ascending'] .sort::after {
+  content: ' \2191';
+}
+
+th[aria-sort='descending'] .sort::after {
+  content: ' \2193';
+}
+
+.name {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.symbol {
+  display: block;
+  font: 600 1rem/1.2 var(--font-sans), system-ui, sans-serif;
+}
+
+a.symbol {
+  min-height: 24px;
+}
+
+.legs {
+  display: block;
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+
+.num {
+  font-family: var(--font-mono);
+}
+
+.empty {
+  color: var(--muted);
+}
+
+@media (max-width: 719px) {
+  .wide,
+  .legs {
+    display: none;
+  }
+
+  .table th,
+  .table td {
+    padding: var(--space-3) var(--space-1);
+  }
+}
