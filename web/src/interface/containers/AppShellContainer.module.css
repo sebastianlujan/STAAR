@@ -15,3 +15,8 @@
     --tabs-height: 56px;
   }
 }
+
+.main > h1 {
+  margin-bottom: var(--space-5);
+  font-size: 2rem;
+}
