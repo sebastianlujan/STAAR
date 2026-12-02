@@ -2,7 +2,6 @@
 pragma solidity 0.8.39;
 
 import {BaseHook} from '@openzeppelin/uniswap-hooks/base/BaseHook.sol';
-import {IHooks} from '@uniswap/v4-core/src/interfaces/IHooks.sol';
 import {IPoolManager} from '@uniswap/v4-core/src/interfaces/IPoolManager.sol';
 import {Hooks} from '@uniswap/v4-core/src/libraries/Hooks.sol';
 import {LPFeeLibrary} from '@uniswap/v4-core/src/libraries/LPFeeLibrary.sol';
@@ -96,19 +95,7 @@ contract StarrHook is BaseHook, IStarrHook {
     TICK_SPACING = _tickSpacing;
     _FEES = _packed;
     // The auction is bound to this hook's pool at deploy, so the link has no owner and cannot change
-    SEAT = new StarrSeatAuction(
-      _poolManager,
-      _riskReader,
-      _basket,
-      PoolKey({
-        currency0: _currency0,
-        currency1: _currency1,
-        fee: LPFeeLibrary.DYNAMIC_FEE_FLAG,
-        tickSpacing: _tickSpacing,
-        hooks: IHooks(address(this))
-      }),
-      _seat
-    );
+    SEAT = new StarrSeatAuction(_poolManager, _riskReader, _basket, address(this), _currency1, _tickSpacing, _seat);
   }
 
   /// @inheritdoc IStarrHook

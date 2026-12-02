@@ -34,7 +34,7 @@ contract UnitStarrHookPoolManager is PoolManagerHarness {
   uint40 internal constant _AUCTION = 15 minutes;
   uint256 internal constant _RENT = 100;
 
-  address internal _basket = makeAddr('basket');
+  address internal _basket;
   address internal _manager = makeAddr('manager');
   MockRiskReader internal _reader = new MockRiskReader();
   StarrHook internal _hook;
@@ -43,6 +43,8 @@ contract UnitStarrHookPoolManager is PoolManagerHarness {
 
   function setUp() public {
     deployHarness();
+    // The seat finds the basket's pool by the basket, so the basket is the pool's currency0
+    _basket = Currency.unwrap(currency0);
     _deployHook(_reader);
   }
 

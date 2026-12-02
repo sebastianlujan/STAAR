@@ -29,7 +29,7 @@ contract UnitStarrSeatAuctionPoolManager is PoolManagerHarness, IUnlockCallback 
   // No flag bits, so the PoolManager never calls it; a non-zero hook needs the dynamic fee flag (base LP fee 0)
   address internal constant _NO_HOOK = address(uint160(0x5ea7) << 144);
 
-  address internal _basket = makeAddr('basket');
+  address internal _basket;
   MockRiskReader internal _reader = new MockRiskReader();
   StarrSeatAuction internal _seat;
   PoolKey internal _poolKey;
@@ -43,7 +43,9 @@ contract UnitStarrSeatAuctionPoolManager is PoolManagerHarness, IUnlockCallback 
     for (uint256 _n; _n < 12; ++_n) {
       _c.minRent[_n] = 100;
     }
-    _seat = new StarrSeatAuction(manager, _reader, _basket, _poolKey, _c);
+    // The seat derives the basket's pool key, so the basket is the pool's currency0
+    _basket = Currency.unwrap(currency0);
+    _seat = new StarrSeatAuction(manager, _reader, _basket, _NO_HOOK, currency1, 60, _c);
     _reader.setRisk(_basket, 0, false);
     manager.initialize(_poolKey, TickMath.getSqrtPriceAtTick(0));
     IERC20Minimal(Currency.unwrap(currency1)).approve(address(_seat), type(uint256).max);
