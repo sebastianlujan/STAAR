@@ -5,8 +5,8 @@ import {Currency} from '@uniswap/v4-core/src/types/Currency.sol';
 
 /// @title IStarrSeatAuction
 /// @notice English auctions for each basket pool's fee rights, floored at the rent for the basket's risk notch. A
-///         basket's seat holder earns its pool's whole grade-priced fee for a term; the rent it pays drips to that
-///         pool's in-range LPs. One contract runs every basket's auction, keyed by the basket
+///         basket's seat holder earns its pool's whole grade-priced fee for a term; the rent it pays accrues to that
+///         pool's in-range LPs over time. One contract runs every basket's auction, keyed by the basket
 interface IStarrSeatAuction {
   /*///////////////////////////////////////////////////////////////
                             STRUCTS
@@ -15,7 +15,8 @@ interface IStarrSeatAuction {
   /// @param auctionDuration How long an auction runs from its first bid, in seconds
   /// @param termDuration How long a winner holds the seat, in seconds
   /// @param minRent The bid floor per notch, in currency1 units, non-decreasing in notch
-  /// @param keeperTip The tip a drip pays its caller per 1-hour window out of the rent it moves, in currency1 units
+  /// @param keeperTip The tip a drip pays its caller per hour since the last payout, at most one hour's, out of the
+  ///        rent it moves, in currency1 units
   struct Config {
     uint40 auctionDuration;
     uint40 termDuration;
@@ -63,9 +64,9 @@ interface IStarrSeatAuction {
   /// @param _amount The refund, in currency1 units
   event RefundWithdrawn(address indexed _bidder, uint256 _amount);
 
-  /// @notice Emitted when a basket's vested rent is donated to its pool's in-range LPs
+  /// @notice Emitted when a basket's vested rent is donated to its pool's in-range LPs, by an accrual or a drip
   /// @param _basket The basket
-  /// @param _rent The rent donated, in currency1 units, after the keeper tip
+  /// @param _rent The rent donated, in currency1 units, after any keeper tip
   event Dripped(address indexed _basket, uint256 _rent);
 
   /// @notice Emitted when a drip pays its caller a tip out of the basket's rent
@@ -108,6 +109,12 @@ interface IStarrSeatAuction {
   /// @notice Thrown when bidding for a basket whose pool is not initialized
   error StarrSeatAuction_PoolNotInitialized();
 
+  /// @notice Thrown when anyone but the hook calls `accrue`
+  error StarrSeatAuction_NotHook();
+
+  /// @notice Thrown when the PoolManager credits less than the rent donated, which would leave the donation unpaid
+  error StarrSeatAuction_RentUnderpaid();
+
   /*///////////////////////////////////////////////////////////////
                               LOGIC
   //////////////////////////////////////////////////////////////*/
@@ -126,16 +133,25 @@ interface IStarrSeatAuction {
   /// @notice Pays the caller's refund
   function withdrawRefund() external;
 
-  /// @notice Pokes a basket's grade, then donates its vested rent to its pool's in-range LPs through
-  ///         `PoolManager.donate`, less a tip for the caller
-  /// @dev Anyone may call it, and a reverting poke never stops it. Rent vests linearly over the term, and undonated
-  ///      rent carries over to the next term. One call moves at most `(rent + carry) * min(time since the last drip,
-  ///      1 hour) / TERM_DURATION`, so liquidity added just before it captures at most one hour's share; the rest
-  ///      stays due. Of that, it pays the caller `KEEPER_TIP * min(time since the last drip, 1 hour) / 1 hour`, at
-  ///      most the rent it moves, so tips never exceed `KEEPER_TIP` per hour however often it runs. With nothing due
-  ///      or no liquidity in range it moves no rent and pays no tip, leaving the rent in escrow
+  /// @notice Pokes a basket's grade, then donates the rent accrued since the last payout to its pool's in-range LPs
+  ///         through `PoolManager.donate`, less a tip for the caller
+  /// @dev Anyone may call it, and a reverting poke never stops it. It moves what `accrue` would, for pools idle since
+  ///      their last swap or liquidity change. Of that, it pays the caller `KEEPER_TIP * min(time since the last
+  ///      payout, 1 hour) / 1 hour`, at most the rent it moves, so tips never exceed `KEEPER_TIP` per hour however
+  ///      often it runs. With nothing due it moves nothing and pays no tip; with no liquidity in range it moves the
+  ///      vested rent to the carry and pays no tip
   /// @param _basket The basket
   function drip(address _basket) external;
+
+  /// @notice Donates the rent a basket accrued since the last payout to its pool's in-range LPs, inside the caller's
+  ///         unlock, with no tip
+  /// @dev Only the hook calls it, before every swap and liquidity change, so rent always reaches the liquidity that
+  ///      was in range while it accrued. Rent vests linearly over the term, and rent left at the next settle carries
+  ///      over; the carry pays out its share of the time since the last payout, `carry * time / TERM_DURATION`,
+  ///      rounded up. Pays out at most once per block. With no liquidity in range the vested rent joins the carry
+  ///      instead, so the next liquidity in range earns it only over time
+  /// @param _basket The basket
+  function accrue(address _basket) external;
 
   /// @notice Burns the caller's ERC-6909 fee claims and pays the caller the tokens
   /// @dev The caller must first make this auction its operator with `PoolManager.setOperator`, or approve it for the
@@ -159,7 +175,7 @@ interface IStarrSeatAuction {
   /// @return _duration The duration, in seconds
   function TERM_DURATION() external view returns (uint40 _duration);
 
-  /// @notice Returns the tip a drip pays its caller per 1-hour window, out of the rent it moves
+  /// @notice Returns the tip a drip pays its caller per hour since the last payout, out of the rent it moves
   /// @return _tip The tip, in currency1 units
   function KEEPER_TIP() external view returns (uint256 _tip);
 

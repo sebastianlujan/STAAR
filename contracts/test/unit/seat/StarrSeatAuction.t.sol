@@ -343,6 +343,91 @@ contract UnitStarrSeatAuction is Test {
     _expectDrip(41_666, _TIP);
   }
 
+  function test_WhenADripComesAfterHoursIdle() external {
+    _seatAlice(_RENT);
+    _mockLiquidity();
+    // Twelve hours of rent, uncapped, and the tip of one hour, the most one drip pays
+    skip(12 hours);
+    _expectDrip(_RENT / 2, _TIP);
+    assertEq(_seatSlot(_basket, 4), _RENT / 2, 'rent paid');
+  }
+
+  function test_WhenTheCarryPaysOut() external {
+    _seatAlice(_RENT);
+    vm.warp(block.timestamp + _TERM);
+    _bid(_bob, _RENT);
+    vm.warp(block.timestamp + _AUCTION);
+    _seat.settle(_basket);
+    _mockLiquidity();
+    // An hour of the new rent, 41_666, and the carry's share of the time since the last payout: all of it, since
+    // nothing was ever paid out
+    skip(1 hours);
+    _expectDrip(41_666 + _RENT, _TIP);
+    assertEq(_seatSlot(_basket, 5), 0, 'carry');
+  }
+
+  function test_WhenAnyoneButTheHookAccrues() external {
+    vm.prank(_alice);
+    vm.expectRevert(IStarrSeatAuction.StarrSeatAuction_NotHook.selector);
+    _seat.accrue(_basket);
+  }
+
+  function test_WhenTheHookAccruesRentDue() external {
+    _seatAlice(_RENT);
+    _mockLiquidity();
+    skip(1 hours);
+    _mockSettle(41_666);
+    vm.expectEmit(address(_seat));
+    emit IStarrSeatAuction.Dripped(_basket, 41_666);
+    vm.expectCall(_poolManager, abi.encodeCall(IPoolManager.donate, (_key(_basket), 0, 41_666, '')));
+    vm.expectCall(_poolManager, abi.encodeCall(IPoolManager.sync, (Currency.wrap(address(_usdg)))));
+    vm.expectCall(_poolManager, abi.encodeCall(IPoolManager.unlock, (abi.encode(false, _basket, 41_666))), 0);
+    vm.prank(_hook);
+    _seat.accrue(_basket);
+    assertEq(_usdg.balanceOf(_poolManager), 41_666, 'rent not paid to the PoolManager');
+    assertEq(_usdg.balanceOf(_hook), 0, 'tipped');
+    assertEq(_seatSlot(_basket, 4), 41_666, 'rent paid');
+    assertEq(_seatSlot(_basket, 6), block.timestamp, 'last payout');
+  }
+
+  function test_WhenTheHookAccruesTwiceInOneBlock() external {
+    _seatAlice(_RENT);
+    _mockLiquidity();
+    skip(1 hours);
+    _mockSettle(41_666);
+    vm.startPrank(_hook);
+    _seat.accrue(_basket);
+    vm.recordLogs();
+    _seat.accrue(_basket);
+    vm.stopPrank();
+    assertEq(vm.getRecordedLogs().length, 0, 'paid out twice');
+    assertEq(_usdg.balanceOf(_poolManager), 41_666);
+  }
+
+  function test_WhenTheHookAccruesWithNoLiquidityInRange() external {
+    _seatAlice(_RENT);
+    vm.mockCall(_poolManager, abi.encodeWithSignature('extsload(bytes32)', _liquiditySlot()), abi.encode(0));
+    skip(1 hours);
+    vm.recordLogs();
+    vm.prank(_hook);
+    _seat.accrue(_basket);
+    assertEq(vm.getRecordedLogs().length, 0, 'donated');
+    assertEq(_seatSlot(_basket, 4), 41_666, 'rent paid');
+    assertEq(_seatSlot(_basket, 5), 41_666, 'carry');
+    assertEq(_seatSlot(_basket, 6), block.timestamp, 'last payout');
+    assertEq(_usdg.balanceOf(address(_seat)), _RENT, 'escrow');
+  }
+
+  function test_WhenThePoolManagerCreditsLessThanTheRent() external {
+    _seatAlice(_RENT);
+    _mockLiquidity();
+    skip(1 hours);
+    _mockSettle(41_665);
+    vm.prank(_hook);
+    vm.expectRevert(IStarrSeatAuction.StarrSeatAuction_RentUnderpaid.selector);
+    _seat.accrue(_basket);
+  }
+
   function _deploy(IStarrSeatAuction.Config memory _c) internal returns (StarrSeatAuction) {
     return new StarrSeatAuction(IPoolManager(_poolManager), _reader, _hook, Currency.wrap(address(_usdg)), 60, _c);
   }
@@ -379,10 +464,20 @@ contract UnitStarrSeatAuction is Test {
 
   /// @dev Answers the seat's liquidity read of the basket's pool and accepts its unlock, without the donate callback
   function _mockLiquidity() internal {
-    bytes32 _slot =
-      bytes32(uint256(StateLibrary._getPoolStateSlot(_key(_basket).toId())) + StateLibrary.LIQUIDITY_OFFSET);
-    vm.mockCall(_poolManager, abi.encodeWithSignature('extsload(bytes32)', _slot), abi.encode(uint256(1e18)));
+    vm.mockCall(_poolManager, abi.encodeWithSignature('extsload(bytes32)', _liquiditySlot()), abi.encode(uint256(1e18)));
     vm.mockCall(_poolManager, abi.encodeWithSelector(IPoolManager.unlock.selector), abi.encode(bytes('')));
+  }
+
+  /// @dev The PoolManager slot of the basket's pool liquidity
+  function _liquiditySlot() internal view returns (bytes32) {
+    return bytes32(uint256(StateLibrary._getPoolStateSlot(_key(_basket).toId())) + StateLibrary.LIQUIDITY_OFFSET);
+  }
+
+  /// @dev Accepts the seat's donate and sync, and answers its settle with `_paid`
+  function _mockSettle(uint256 _paid) internal {
+    vm.mockCall(_poolManager, abi.encodeWithSelector(IPoolManager.donate.selector), abi.encode(int256(0)));
+    vm.mockCall(_poolManager, abi.encodeWithSelector(IPoolManager.sync.selector), '');
+    vm.mockCall(_poolManager, abi.encodeWithSelector(IPoolManager.settle.selector), abi.encode(_paid));
   }
 
   /// @dev Drips as the keeper, expecting `_tip` of the `_due` rent paid to it and the rest donated
@@ -397,7 +492,8 @@ contract UnitStarrSeatAuction is Test {
     _seat.drip(_basket);
   }
 
-  /// @dev A word of a basket's seat: `_seats` is at slot 13, then auction (2 words), term, rent, rent paid, carry
+  /// @dev A word of a basket's seat: `_seats` is at slot 13, then auction (2 words), term, rent, rent paid, carry,
+  ///      last payout
   function _seatSlot(address _b, uint256 _offset) internal view returns (uint256) {
     return uint256(vm.load(address(_seat), bytes32(uint256(keccak256(abi.encode(_b, uint256(13)))) + _offset)));
   }
