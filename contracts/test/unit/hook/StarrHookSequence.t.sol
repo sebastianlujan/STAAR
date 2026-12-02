@@ -30,6 +30,14 @@ import {MockRiskReader} from 'test/utils/mocks/MockRiskReader.sol';
 ///         moved. Each step asserts its own outcome and that the other basket did not move, so any unexpected revert
 ///         fails the run (`fail-on-revert`)
 contract StarrHookSequenceHandler is StarrHarness {
+  /// @notice An LP position the handler added, keyed in the PoolManager by the router and its salt
+  struct Position {
+    int24 lower;
+    int24 upper;
+    uint128 liquidity;
+    bytes32 salt;
+  }
+
   uint256 internal constant _RENT = 100;
 
   MockRiskReader public reader = new MockRiskReader();
@@ -48,9 +56,15 @@ contract StarrHookSequenceHandler is StarrHarness {
   uint256[2] public rentPaid;
   uint256[2] public rentDonated;
   uint256[2] public tipsPaid;
+  /// @notice Ghost sum of quote fee growth times liquidity that just in time positions earned; seated or not, it can
+  ///         only be rent, since their swaps sell currency0 and charge the LP fee in currency0
+  uint256 public jitRent;
 
   PoolKey[2] internal _poolKeys;
   uint256[2] internal _liquidity;
+  Position[][2] internal _positions;
+  /// @notice The next fresh salt, so no add lands on a position holding fees, which the test router reverts
+  uint256 internal _salt = 2;
 
   /// @notice Asserts that a step on basket `_b % 2` leaves the other basket's seat, pool and grade unchanged
   modifier isolated(uint256 _b) {
@@ -198,6 +212,69 @@ contract StarrHookSequenceHandler is StarrHarness {
     _liquidity[_b] = uint256(int256(_held) + _delta);
   }
 
+  /// @notice Another LP adds a fresh position up to five tick spacings either side of the price, in range or not
+  function addLiquidity(uint256 _b, int256 _offset, uint256 _width, uint256 _amount) external isolated(_b) {
+    _b %= 2;
+    int24 _lower = _spacingBelow(_b) + int24(bound(_offset, -5, 5)) * _SPACING;
+    int24 _upper = _lower + int24(int256(bound(_width, 1, 4))) * _SPACING;
+    uint128 _added = uint128(bound(_amount, 1e9, 1e20));
+    bytes32 _fresh = bytes32(_salt++);
+    _modify(_b, _lower, _upper, int256(uint256(_added)), _fresh);
+    _positions[_b].push(Position(_lower, _upper, _added, _fresh));
+  }
+
+  /// @notice An LP removes half or all of one of the added positions, frozen or not; LP exits never revert
+  function removeLiquidity(uint256 _b, uint256 _index, bool _all) external isolated(_b) {
+    _b %= 2;
+    Position[] storage _held = _positions[_b];
+    if (_held.length == 0) return;
+    _index %= _held.length;
+    Position memory _p = _held[_index];
+    // Half stays at least 1e9, since the test router reverts a removal that returns no tokens
+    uint128 _removed = _all || _p.liquidity < 2e9 ? _p.liquidity : _p.liquidity / 2;
+    _modify(_b, _p.lower, _p.upper, -int256(uint256(_removed)), _p.salt);
+    if (_removed == _p.liquidity) {
+      _held[_index] = _held[_held.length - 1];
+      _held.pop();
+    } else {
+      _held[_index].liquidity = _p.liquidity - _removed;
+    }
+  }
+
+  /// @notice Adds a position one tick spacing wide around the price, up to 1e6 times the resting liquidity, swaps
+  ///         currency0 in, drips or adds another position in the same block, and removes it. It must earn no rent:
+  ///         the accrual before its add paid out everything due, and nothing accrues within a block
+  function jit(uint256 _b, uint256 _action, uint256 _amount, uint256 _swapIn) external isolated(_b) {
+    _b %= 2;
+    int24 _lower = _spacingBelow(_b);
+    int256 _added = int256(bound(_amount, 1e9, 1e24));
+    bytes32 _jit = bytes32(_salt++);
+    _modify(_b, _lower, _lower + _SPACING, _added, _jit);
+    uint256 _growth = _growth1Last(_b, _lower, _jit);
+    _jitAction(_b, _action % 3, _lower, _swapIn);
+    _modify(_b, _lower, _lower + _SPACING, -_added, _jit);
+    uint256 _earned = (_growth1Last(_b, _lower, _jit) - _growth) * uint256(_added) >> 128;
+    assertEq(_earned, 0, 'a just in time position earned rent accrued before it was added');
+    jitRent += _earned;
+  }
+
+  /// @dev The action a just in time position wraps: a swap selling currency0, a drip, which a frozen basket's swap
+  ///      becomes since it would revert, or another position added
+  function _jitAction(uint256 _b, uint256 _action, int24 _lower, uint256 _swapIn) internal {
+    (uint8 _notch, bool _frozen) = reader.riskOf(baskets[_b]);
+    if (_action == 0 && !_frozen) {
+      _swapAndCheck(
+        _b, SwapParams(true, -int256(bound(_swapIn, 1, 1e15)), TickMath.MIN_SQRT_PRICE + 1), hook.feeByNotch(_notch)
+      );
+    } else if (_action < 2) {
+      drip(_b);
+    } else {
+      bytes32 _other = bytes32(_salt++);
+      _modify(_b, _lower - _SPACING, _lower + 2 * _SPACING, 1e18, _other);
+      _positions[_b].push(Position(_lower - _SPACING, _lower + 2 * _SPACING, 1e18, _other));
+    }
+  }
+
   /// @dev Adds or removes liquidity, which first accrues the basket's due rent, and books it
   function _modify(uint256 _b, int24 _lower, int24 _upper, int256 _delta, bytes32 _positionSalt) internal {
     (uint256 _due,) = _dueRent(_b);
@@ -216,6 +293,20 @@ contract StarrHookSequenceHandler is StarrHarness {
 
   function _escrow() internal view returns (uint256) {
     return IERC20Minimal(_QUOTE).balanceOf(address(seat));
+  }
+
+  /// @dev The tick spacing multiple at or below the basket's price
+  function _spacingBelow(uint256 _b) internal view returns (int24 _lower) {
+    (, int24 _tick,,) = StateLibrary.getSlot0(manager, _poolKeys[_b].toId());
+    _lower = _tick / _SPACING * _SPACING;
+    if (_tick < _lower) _lower -= _SPACING;
+  }
+
+  /// @dev A position's quote fee growth inside as of its last change
+  function _growth1Last(uint256 _b, int24 _lower, bytes32 _positionSalt) internal view returns (uint256 _growth) {
+    (,, _growth) = StateLibrary.getPositionInfo(
+      manager, _poolKeys[_b].toId(), address(modifyLiquidityRouter), _lower, _lower + _SPACING, _positionSalt
+    );
   }
 
   /// @dev Swaps on an unfrozen basket and checks where its grade fee went, against the pool's own delta and LP fee
@@ -305,11 +396,12 @@ contract StarrHookSequenceHandler is StarrHarness {
 }
 
 /// @notice Invariants of the hook and the seat auction over random sequences of swaps, bids, settles, refunds, fee
-///         claims, drips, freezes, warps and LP exits on two baskets. Per-step properties live in the handler: a seated
-///         swap pays the grade fee to the basket's manager with a zero LP fee, an unseated one pays it to LPs and
-///         mints no claims, claims burn only from the caller, every swap and liquidity change first donates exactly
-///         the basket's due rent, swaps and bids revert while frozen, LP exits never revert, and no step on one basket
-///         moves the other's seat, pool or grade
+///         claims, drips, freezes, warps, LP adds and exits by several positions, and just in time positions, on two
+///         baskets. Per-step properties live in the handler: a seated swap pays the grade fee to the basket's manager
+///         with a zero LP fee, an unseated one pays it to LPs and mints no claims, claims burn only from the caller,
+///         every swap and liquidity change first donates exactly the basket's due rent, swaps and bids revert while
+///         frozen, LP exits never revert, a just in time position earns no rent, and no step on one basket moves the
+///         other's seat, pool or grade
 contract UnitStarrHookSequence is Test {
   StarrHookSequenceHandler internal _handler;
 
@@ -364,6 +456,7 @@ contract UnitStarrHookSequence is Test {
     assertEq(
       _currencies[2].balanceOf(address(_seat)), _escrow, 'escrow differs from the open bids, refunds and unpaid rent'
     );
+    assertEq(_handler.jitRent(), 0, 'a just in time position earned rent accrued before it was added');
   }
 
   /// @dev The rent a basket's drips paid out: donated to its LPs or tipped to the keeper
