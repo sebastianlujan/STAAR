@@ -1,0 +1,38 @@
+.layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.band {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: color-mix(in srgb, var(--grade-b) 8%, transparent);
+}
+
+.band[data-grade='A'] { background: color-mix(in srgb, var(--grade-a) 8%, transparent); }
+.band[data-grade='C'] { background: color-mix(in srgb, var(--grade-c) 8%, transparent); }
+.band[data-grade='D'] { background: color-mix(in srgb, var(--grade-d) 8%, transparent); }
+
+.frost {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: color-mix(in srgb, var(--ice) 14%, transparent);
+  backdrop-filter: blur(3px);
+}
+
+.marker {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-left: 1px dashed var(--copper);
+  color: var(--copper);
+  font-size: 0.6875rem;
+}
+
+.marker span {
+  margin-left: var(--space-1);
+}

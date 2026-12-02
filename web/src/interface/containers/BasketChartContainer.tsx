@@ -4,11 +4,14 @@ import dynamic from 'next/dynamic';
 import { useMemo, useState } from 'react';
 import type { HistoryRange } from '../../application/ports/marketData';
 import type { Address } from '../../domain/types';
+import { overlaysOf } from '../../domain/overlays';
 import { Button } from '../ui/atoms/Button';
 import { Skeleton } from '../ui/atoms/Skeleton';
+import { ComingSoon } from '../ui/atoms/ComingSoon';
 import { RangeTabs } from '../ui/molecules/RangeTabs';
 import type { Scrub } from './basketHeaderProps';
 import { formatOf, seriesOf, summaryOf, type ChartMode } from './chartData';
+import { useGradeEvents } from './useGradeEvents';
 import { useHistory } from './useHistory';
 import styles from './BasketChartContainer.module.css';
 
@@ -27,9 +30,16 @@ export function BasketChartContainer({ address, symbol, onScrub }: BasketChartCo
   const [mode, setMode] = useState<ChartMode>('USD');
   const [attempt, setAttempt] = useState(0);
   const history = useHistory(address, range, attempt);
+  const grades = useGradeEvents(address, range);
   const view = history.status === 'ready' ? history.view : null;
   const format = useMemo(() => formatOf(mode), [mode]);
   const points = useMemo(() => (view ? seriesOf(view, mode) : []), [view, mode]);
+
+  const overlays = useMemo(() => {
+    const start = view?.points[0]?.t;
+    const end = view?.points.at(-1)?.t;
+    return grades.status === 'ready' && start !== undefined && end !== undefined ? overlaysOf(grades.events, start, end) : undefined;
+  }, [grades, view]);
 
   const select = (next: HistoryRange) => {
     onScrub(null);
@@ -45,6 +55,7 @@ export function BasketChartContainer({ address, symbol, onScrub }: BasketChartCo
       <div className={styles.controls}>
         <RangeTabs ranges={RANGES} active={range} onSelect={select} />
         <RangeTabs ranges={MODES} active={mode} onSelect={setMode} label="Chart unit" />
+        {grades.status === 'unavailable' ? <ComingSoon capability="unavailable" note="Grade history" /> : null}
       </div>
       {history.status === 'loading' ? <Skeleton lines={1} label={`Loading ${range} history`} /> : null}
       {history.status === 'error' ? (
@@ -58,7 +69,7 @@ export function BasketChartContainer({ address, symbol, onScrub }: BasketChartCo
       {view && view.points.length === 0 ? <p className={styles.empty}>No history for {view.range} yet.</p> : null}
       {view && view.points.length > 0 ? (
         <figure className={styles.figure}>
-          <PriceChart points={points} step={view.step} format={format} onScrub={scrub} label={`${symbol} ${summaryOf(view, mode)}`} />
+          <PriceChart points={points} step={view.step} format={format} onScrub={scrub} overlays={overlays} label={`${symbol} ${summaryOf(view, mode)}`} />
           <figcaption>{summaryOf(view, mode)}</figcaption>
         </figure>
       ) : null}

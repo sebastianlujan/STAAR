@@ -1,7 +1,9 @@
 'use client';
 
 import { ColorType, CrosshairMode, LineSeries, LineType, createChart, type IChartApi, type ISeriesApi, type UTCTimestamp } from 'lightweight-charts';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import type { Overlays } from '../../../domain/overlays';
+import { ChartOverlay } from '../molecules/ChartOverlay';
 import styles from './PriceChart.module.css';
 
 export type ChartSeriesPoint = { time: number; value: number };
@@ -11,9 +13,11 @@ export type PriceChartProps = {
   format: (value: number) => string;
   onScrub: (time: number | null) => void;
   label: string;
+  overlays?: Overlays;
 };
 
-export function PriceChart({ points, step, format, onScrub, label }: PriceChartProps) {
+export function PriceChart({ points, step, format, onScrub, label, overlays }: PriceChartProps) {
+  const [api, setApi] = useState<IChartApi | null>(null);
   const host = useRef<HTMLDivElement>(null);
   const chart = useRef<IChartApi | null>(null);
   const series = useRef<ISeriesApi<'Line'> | null>(null);
@@ -38,10 +42,12 @@ export function PriceChart({ points, step, format, onScrub, label }: PriceChartP
     api.subscribeCrosshairMove((param) => scrub.current(param.time === undefined ? null : Number(param.time)));
     chart.current = api;
     series.current = line;
+    setApi(api);
     return () => {
       api.remove();
       chart.current = null;
       series.current = null;
+      setApi(null);
     };
   }, []);
 
@@ -51,5 +57,10 @@ export function PriceChart({ points, step, format, onScrub, label }: PriceChartP
     chart.current?.timeScale().fitContent();
   }, [points, step, format]);
 
-  return <div ref={host} className={styles.chart} role="img" aria-label={label} onPointerLeave={() => onScrub(null)} />;
+  return (
+    <div className={styles.frame}>
+      <div ref={host} className={styles.chart} role="img" aria-label={label} onPointerLeave={() => onScrub(null)} />
+      {overlays ? <ChartOverlay api={api} overlays={overlays} /> : null}
+    </div>
+  );
 }
