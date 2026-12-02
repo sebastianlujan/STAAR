@@ -8,7 +8,7 @@ describe('KeeperPanel', () => {
   it('offers the three keeper functions to anyone and marks rewards coming soon', () => {
     const html = renderToStaticMarkup(
       <KeeperPanel
-        rewards="unavailable"
+        rewards="comingSoon"
         busy={false}
         tx={{ icon: 'check', text: 'Confirmed', tone: 'good' }}
         actions={[

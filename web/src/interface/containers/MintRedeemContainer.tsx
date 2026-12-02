@@ -10,6 +10,7 @@ import { ctaOf } from './ticketView';
 import { useBasketLegs } from './useBasketLegs';
 import { useHoldings } from './useHoldings';
 import { useSubmit } from './useSubmit';
+import { gateStateOf } from './gateState';
 import { useWalletState } from './useWalletState';
 
 export type MintRedeemContainerProps = { mode: 'mint' | 'redeem'; address: Address; symbol: string };
@@ -58,7 +59,7 @@ export function MintRedeemContainer({ mode, address, symbol }: MintRedeemContain
       quoteNote={legs === null ? 'Loading the basket legs' : 'Enter a share amount to see the legs'}
       frozen={null}
       pending={null}
-      capability={capability}
+      capability={gateStateOf(capability, wallet, ready.source)}
       cta={{ ...cta, busy: submit.busy, onClick: send }}
       status={submit.status}
     />

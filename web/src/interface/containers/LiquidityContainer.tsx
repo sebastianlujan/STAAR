@@ -10,6 +10,7 @@ import { LiquidityForm } from '../ui/organisms/LiquidityForm';
 import { positionItemOf } from './positionView';
 import { usePositions } from './usePositions';
 import { RANGES, addOrderOf, positionIdOf, rangeNoteOf, type LiquidityDraft } from './liquidityView';
+import { useGateOf } from './useGateOf';
 import { useTxFlow } from './useTxFlow';
 
 async function settled(send: Promise<TxResult>, after: (hash: Hex) => unknown): Promise<TxResult> {
@@ -24,6 +25,7 @@ export function LiquidityContainer({ row }: { row: EarnRow }) {
   const services = useServices();
   const [draft, setDraft] = useState<LiquidityDraft>(INITIAL);
   const flow = useTxFlow();
+  const gateOf = useGateOf();
   const owned = usePositions(row.address);
   if (services.status !== 'ready') return null;
   const { pool } = services.services.ports;
@@ -37,7 +39,7 @@ export function LiquidityContainer({ row }: { row: EarnRow }) {
 
   return (
     <LiquidityForm
-      capability={pool.capability('addRemove')}
+      capability={gateOf(pool.capability('addRemove'))}
       symbols={[row.pool.currencies[0].symbol, row.pool.currencies[1].symbol]}
       ranges={RANGES}
       range={draft.range}

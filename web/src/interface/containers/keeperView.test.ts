@@ -7,12 +7,17 @@ const row = { address: '0x1' as const, symbol: 'TECH', health: healthOf({ now: 1
 describe('keeperActionsOf', () => {
   it('leaves sample as coming soon and gates poke and drip on live capability', () => {
     const poke = vi.fn();
-    const [sample, pokeRow, drip] = keeperActionsOf(row, { poke: 'live', drip: 'preview' }, { poke, drip: vi.fn() });
+    const [sample, pokeRow, drip] = keeperActionsOf(row, { poke: 'live', drip: 'connect' }, { poke, drip: vi.fn() });
     expect(sample?.button).toBeNull();
     expect(pokeRow?.button).toMatchObject({ label: 'Refresh grade', disabled: false });
     pokeRow?.button?.onClick();
     expect(poke).toHaveBeenCalledOnce();
     expect(drip?.button).toMatchObject({ label: 'Connect a wallet on the fork', disabled: true });
+  });
+
+  it('asks a wallet on the wrong chain to switch', () => {
+    const [, pokeRow] = keeperActionsOf(row, { poke: 'switch', drip: 'live' }, { poke: vi.fn(), drip: vi.fn() });
+    expect(pokeRow?.button).toMatchObject({ label: 'Switch to the fork', disabled: true });
   });
 
   it('flags a stored flag that differs from the live state', () => {

@@ -40,6 +40,6 @@ describe('TradeTicket', () => {
   });
 
   it('marks the preview capability', () => {
-    expect(renderToStaticMarkup(<TradeTicket {...props} capability="preview" />)).toContain('Coming soon');
+    expect(renderToStaticMarkup(<TradeTicket {...props} capability="demo" />)).toContain('Coming soon');
   });
 });

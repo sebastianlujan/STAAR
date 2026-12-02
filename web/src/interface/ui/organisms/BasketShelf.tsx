@@ -33,7 +33,7 @@ export function BasketShelf({ baskets }: { baskets: readonly ShelfBasket[] | nul
               <GradeBadge grade={{ kind: 'graded', notch, letter }} /> grade fee {feeText(feeOf(calibratedFeeSchedule, notch))}
             </span>
             <span className={styles.tags}>
-              <Label kind="Illustrative" /> <ComingSoon capability="unavailable" />
+              <Label kind="Illustrative" /> <ComingSoon capability="comingSoon" />
             </span>
           </li>
         ))}

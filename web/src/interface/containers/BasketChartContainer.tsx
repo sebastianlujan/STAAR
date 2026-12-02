@@ -81,7 +81,7 @@ export function BasketChartContainer({ address, symbol, onScrub }: BasketChartCo
       <div className={styles.controls}>
         <RangeTabs ranges={RANGES} active={range} onSelect={select} />
         <RangeTabs ranges={MODES} active={mode} onSelect={setMode} label="Chart unit" />
-        {grades.status === 'unavailable' ? <ComingSoon capability="unavailable" note="Grade history" /> : null}
+        {grades.status === 'unavailable' ? <ComingSoon capability="comingSoon" note="Grade history" /> : null}
       </div>
       <OverlayToggles toggles={toggles} onToggle={toggle} />
       {history.status === 'loading' ? <Skeleton lines={1} label={`Loading ${range} history`} /> : null}

@@ -1,5 +1,5 @@
 import { Button } from '../atoms/Button';
-import type { CapabilityValue } from '../atoms/ComingSoon';
+import type { GateState } from '../atoms/ComingSoon';
 import { AmountField } from '../molecules/AmountField';
 import { CapabilityGate } from '../molecules/CapabilityGate';
 import { PositionItem, type PositionItemProps } from '../molecules/PositionItem';
@@ -8,7 +8,7 @@ import styles from './LiquidityForm.module.css';
 
 export type RangeOption = { value: string; label: string };
 export type LiquidityFormProps = {
-  capability: CapabilityValue;
+  capability: GateState;
   symbols: readonly [string, string];
   ranges: readonly RangeOption[];
   range: string;

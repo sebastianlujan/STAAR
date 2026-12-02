@@ -1,5 +1,5 @@
 import { Button } from '../atoms/Button';
-import type { CapabilityValue } from '../atoms/ComingSoon';
+import type { GateState } from '../atoms/ComingSoon';
 import { ComingSoon } from '../atoms/ComingSoon';
 import { AmountField } from '../molecules/AmountField';
 import { FreezeBanner } from '../molecules/FreezeBanner';
@@ -21,7 +21,7 @@ export type TradeTicketProps = {
   quoteNote: string | null;
   frozen: { reason?: string } | null;
   pending: PendingUpgradeNoteProps | null;
-  capability: CapabilityValue;
+  capability: GateState;
   cta: { label: string; reason: string | null; disabled: boolean; busy: boolean; onClick: () => void };
   status: TxStatusProps | null;
 };
