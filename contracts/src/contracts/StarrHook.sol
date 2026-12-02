@@ -19,10 +19,11 @@ import {IStarrSeatAuction} from 'interfaces/IStarrSeatAuction.sol';
 import {FixedPointMathLib} from 'solady/utils/FixedPointMathLib.sol';
 
 /// @title StarrHook
-/// @notice Charges each swap the LP fee of the basket's risk notch and a capped manager fee, and reverts while the
-///         grade is frozen
-/// @dev Stateless: all configuration is immutable. Only `afterSwap` returns a delta, the manager fee, which it
-///      settles in the same callback by minting ERC-6909 claims to the seat's beneficiary
+/// @notice Charges each swap the fee of the basket's risk notch, and reverts while the grade is frozen. The fee goes to
+///         LPs, or during a seat term to the seat holder, with the LP fee set to zero
+/// @dev Stateless: all configuration is immutable. Both callbacks read the same seat and grade, which nothing can
+///      change inside one swap. Only `afterSwap` returns a delta, the seated fee, which it settles in the same
+///      callback by minting ERC-6909 claims to the manager
 contract StarrHook is BaseHook, IStarrHook {
   /// @notice Number of risk notches, 0 = A+ to 11 = D-
   uint256 internal constant _NOTCHES = 12;
@@ -126,9 +127,9 @@ contract StarrHook is BaseHook, IStarrHook {
   }
 
   /// @inheritdoc BaseHook
-  /// @dev Takes `abs(unspecified delta) * rate / 1e6`, rounded down, from the swapper on the unspecified currency.
-  ///      Minting the claims books the same amount against the hook, so its delta nets to zero, and the
-  ///      beneficiary's code never runs
+  /// @dev While seated, takes `abs(unspecified delta) * feeByNotch(notch) / 1e6`, rounded down, from the swapper on
+  ///      the unspecified currency. Minting the claims books the same amount against the hook, so its delta nets to
+  ///      zero, and the manager's code never runs
   function _afterSwap(
     address,
     PoolKey calldata _key,
@@ -136,11 +137,13 @@ contract StarrHook is BaseHook, IStarrHook {
     BalanceDelta _delta,
     bytes calldata
   ) internal override returns (bytes4, int128) {
+    address _manager = SEAT.manager();
+    if (_manager == address(0)) return (this.afterSwap.selector, 0);
+    (uint8 _notch,) = RISK_READER.riskOf(BASKET);
     bool _unspecified1 = (_params.amountSpecified < 0) == _params.zeroForOne;
     int256 _amount = _unspecified1 ? _delta.amount1() : _delta.amount0();
-    (address _beneficiary, uint24 _rate) = SEAT.seat();
-    uint256 _fee = FixedPointMathLib.abs(_amount) * _rate / 1e6;
-    if (_fee != 0) poolManager.mint(_beneficiary, (_unspecified1 ? _key.currency1 : _key.currency0).toId(), _fee);
+    uint256 _fee = FixedPointMathLib.abs(_amount) * feeByNotch(_notch) / 1e6;
+    if (_fee != 0) poolManager.mint(_manager, (_unspecified1 ? _key.currency1 : _key.currency0).toId(), _fee);
     return (this.afterSwap.selector, SafeCast.toInt128(_fee));
   }
 
@@ -156,7 +159,8 @@ contract StarrHook is BaseHook, IStarrHook {
   }
 
   /// @inheritdoc BaseHook
-  /// @dev Halts swaps while frozen (LP exits are not hooked); otherwise overrides the fee for this swap only
+  /// @dev Halts swaps while frozen (LP exits are not hooked); otherwise overrides the LP fee for this swap only: the
+  ///      notch fee, or zero while a manager is seated and `afterSwap` charges the fee instead
   function _beforeSwap(
     address,
     PoolKey calldata,
@@ -165,7 +169,7 @@ contract StarrHook is BaseHook, IStarrHook {
   ) internal view override returns (bytes4, BeforeSwapDelta, uint24) {
     (uint8 _notch, bool _frozen) = RISK_READER.riskOf(BASKET);
     if (_frozen) revert StarrHook_Frozen();
-    return
-      (this.beforeSwap.selector, BeforeSwapDeltaLibrary.ZERO_DELTA, feeByNotch(_notch) | LPFeeLibrary.OVERRIDE_FEE_FLAG);
+    uint24 _fee = SEAT.manager() == address(0) ? feeByNotch(_notch) : 0;
+    return (this.beforeSwap.selector, BeforeSwapDeltaLibrary.ZERO_DELTA, _fee | LPFeeLibrary.OVERRIDE_FEE_FLAG);
   }
 }

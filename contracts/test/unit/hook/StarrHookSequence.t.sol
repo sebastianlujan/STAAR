@@ -27,7 +27,6 @@ import {MockRiskReader} from 'test/utils/mocks/MockRiskReader.sol';
 ///         Each step asserts its own outcome, so any unexpected revert fails the run (`fail-on-revert`)
 contract StarrHookSequenceHandler is PoolManagerHarness {
   int24 internal constant _SPACING = 60;
-  uint24 internal constant _CAP = 500;
   uint40 internal constant _AUCTION = 15 minutes;
   uint256 internal constant _RENT = 100;
 
@@ -38,10 +37,8 @@ contract StarrHookSequenceHandler is PoolManagerHarness {
   IStarrSeatAuction public seat;
   PoolKey internal _poolKey;
 
-  /// @notice Ghost sums per currency: manager fees charged on swaps, fee claims donated by drips, and claims turned
-  ///         into tokens
+  /// @notice Ghost sums per currency: grade fees charged to managers on seated swaps, and claims turned into tokens
   uint256[2] public feesCharged;
-  uint256[2] public claimsDonated;
   uint256[2] public feesClaimed;
   /// @notice Ghost sums of winning bids settled and of rent sent to the PoolManager by drips
   uint256 public rentPaid;
@@ -80,7 +77,8 @@ contract StarrHookSequenceHandler is PoolManagerHarness {
     reader.setRisk(basket, 5, false);
   }
 
-  /// @notice Swaps either way, exact in or out: reverts while frozen, else charges the seated rate, within the cap
+  /// @notice Swaps either way, exact in or out: reverts while frozen; seated, the LP fee is zero and the manager earns
+  ///         the grade fee as claims; unseated, LPs earn the grade fee and no claims are minted
   function swap(bool _zeroForOne, bool _exactIn, uint256 _amount) external {
     _amount = bound(_amount, 1, 1e15);
     SwapParams memory _params = SwapParams(
@@ -88,7 +86,7 @@ contract StarrHookSequenceHandler is PoolManagerHarness {
       _exactIn ? -int256(_amount) : int256(_amount),
       _zeroForOne ? TickMath.MIN_SQRT_PRICE + 1 : TickMath.MAX_SQRT_PRICE - 1
     );
-    (, bool _frozen) = reader.riskOf(basket);
+    (uint8 _notch, bool _frozen) = reader.riskOf(basket);
     if (_frozen) {
       vm.expectRevert(
         abi.encodeWithSelector(
@@ -105,18 +103,20 @@ contract StarrHookSequenceHandler is PoolManagerHarness {
 
     bool _unspecified1 = _exactIn == _zeroForOne;
     uint256 _feeId = (_unspecified1 ? currency1 : currency0).toId();
-    (address _beneficiary, uint24 _rate) = seat.seat();
-    uint256 _claimsBefore = manager.balanceOf(_beneficiary, _feeId);
+    address _manager = seat.manager();
+    uint24 _gradeFee = hook.feeByNotch(_notch);
+    uint256 _claimsBefore = manager.balanceOf(_manager, _feeId);
     uint256 _totalBefore = _totalClaims(_feeId);
     vm.recordLogs();
     BalanceDelta _paid = swapRouter.swap(_poolKey, _params, PoolSwapTest.TestSettings(false, false), '');
-    (BalanceDelta _raw,) = _poolSwap();
+    (BalanceDelta _raw, uint24 _lpFee) = _poolSwap();
     int256 _rawUnspecified = _unspecified1 ? _raw.amount1() : _raw.amount0();
     // The hook delta is the gap between the pool's delta and what the swapper paid
     uint256 _fee = uint256(_rawUnspecified - (_unspecified1 ? _paid.amount1() : _paid.amount0()));
-    assertEq(_fee, FixedPointMathLib.abs(_rawUnspecified) * _rate / 1e6, 'fee not at the seated rate');
-    assertLe(_fee, FixedPointMathLib.abs(_rawUnspecified) * _CAP / 1e6, 'fee above the cap');
-    assertEq(manager.balanceOf(_beneficiary, _feeId) - _claimsBefore, _fee, 'fee not minted to the beneficiary');
+    bool _seated = _manager != address(0);
+    assertEq(_lpFee, _seated ? 0 : _gradeFee, 'LP fee');
+    assertEq(_fee, _seated ? FixedPointMathLib.abs(_rawUnspecified) * _gradeFee / 1e6 : 0, 'hook fee');
+    assertEq(manager.balanceOf(_manager, _feeId) - _claimsBefore, _fee, 'fee not minted to the manager');
     assertEq(_totalClaims(_feeId) - _totalBefore, _fee, 'claims minted to another account');
     feesCharged[_unspecified1 ? 1 : 0] += _fee;
   }
@@ -169,14 +169,10 @@ contract StarrHookSequenceHandler is PoolManagerHarness {
     seat.withdrawRefund();
   }
 
-  /// @notice Drips, booking the claims it burns and the rent it sends to the PoolManager
+  /// @notice Drips, booking the rent it sends to the PoolManager
   function drip() external {
-    uint256 _claim0 = manager.balanceOf(address(seat), currency0.toId());
-    uint256 _claim1 = manager.balanceOf(address(seat), currency1.toId());
     uint256 _escrow = currency1.balanceOf(address(seat));
     seat.drip();
-    claimsDonated[0] += _claim0 - manager.balanceOf(address(seat), currency0.toId());
-    claimsDonated[1] += _claim1 - manager.balanceOf(address(seat), currency1.toId());
     rentDonated += _escrow - currency1.balanceOf(address(seat));
   }
 
@@ -224,9 +220,9 @@ contract StarrHookSequenceHandler is PoolManagerHarness {
 }
 
 /// @notice Invariants of the hook and its seat auction over random sequences of swaps, bids, settles, refunds, fee
-///         claims, drips, freezes, warps and LP exits. Per-step properties live in the handler: the fee is at the
-///         seated rate and within the 5 bps cap, swaps revert while frozen and succeed while live, and LP exits
-///         never revert
+///         claims, drips, freezes, warps and LP exits. Per-step properties live in the handler: a seated swap pays
+///         the grade fee to the manager with a zero LP fee, an unseated one pays it to LPs and mints no claims, claims
+///         burn only from the caller, swaps and bids revert while frozen, and LP exits never revert
 contract UnitStarrHookSequence is Test {
   StarrHookSequenceHandler internal _handler;
 
@@ -261,16 +257,12 @@ contract UnitStarrHookSequence is Test {
       uint256 _id = _currencies[_i].toId();
       assertEq(_currencies[_i].balanceOf(_hook), 0, 'hook holds tokens');
       assertEq(_manager.balanceOf(_hook, _id), 0, 'hook holds claims');
-      uint256 _paidToManagers;
+      assertEq(_manager.balanceOf(address(_seat), _id), 0, 'seat holds claims');
+      uint256 _held;
       for (uint256 _b; _b < 3; ++_b) {
-        _paidToManagers += _manager.balanceOf(_handler.bidders(_b), _id);
+        _held += _manager.balanceOf(_handler.bidders(_b), _id);
       }
-      assertEq(
-        _manager.balanceOf(address(_seat), _id) + _paidToManagers + _handler.claimsDonated(_i)
-          + _handler.feesClaimed(_i),
-        _handler.feesCharged(_i),
-        'claims escrowed, paid, donated and claimed differ from the fees charged'
-      );
+      assertEq(_held + _handler.feesClaimed(_i), _handler.feesCharged(_i), 'claims held and claimed differ from fees');
     }
 
     uint256 _refunds;

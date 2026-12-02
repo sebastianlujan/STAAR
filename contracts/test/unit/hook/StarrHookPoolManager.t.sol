@@ -31,7 +31,6 @@ contract UnitStarrHookPoolManager is PoolManagerHarness {
   int24 internal constant _SPACING = 60;
   uint8 internal constant _NOTCH = 5;
   uint256 internal constant _AMOUNT_IN = 1e14;
-  uint24 internal constant _CAP = 500;
   uint40 internal constant _AUCTION = 15 minutes;
   uint256 internal constant _RENT = 100;
 
@@ -127,17 +126,21 @@ contract UnitStarrHookPoolManager is PoolManagerHarness {
     _initWithLiquidity();
     _reader.setRisk(_basket, _NOTCH, false);
 
-    uint256 _fee = _swapAndCheck(true, true, _AMOUNT_IN, address(_seat), _CAP);
-    // the cap on the output, which is the input less the 0.3% LP fee
-    assertApproxEqRel(_fee, _AMOUNT_IN * 997 / 1000 * _CAP / 1e6, 0.001e18);
+    assertEq(_swapAndCheck(true, true, _AMOUNT_IN), 0, 'no hook fee');
+    assertEq(_swapAndCheck(false, false, _AMOUNT_IN), 0, 'no hook fee');
   }
 
   function test_Swap_WhenAManagerIsSeated() external {
     _initWithLiquidity();
     _seatManager();
 
-    assertGt(_swapAndCheck(true, true, _AMOUNT_IN, _manager, _CAP), 0);
-    assertEq(manager.balanceOf(address(_seat), currency1.toId()), 0, 'nothing escrowed');
+    // the grade fee on the output, the whole input since the LP fee is zero
+    assertApproxEqRel(_swapAndCheck(true, true, _AMOUNT_IN), _AMOUNT_IN * _hook.feeByNotch(_NOTCH) / 1e6, 0.001e18);
+    _swapAndCheck(true, false, _AMOUNT_IN);
+    _swapAndCheck(false, true, _AMOUNT_IN);
+    _swapAndCheck(false, false, _AMOUNT_IN);
+    (uint256 _growth0, uint256 _growth1) = StateLibrary.getFeeGrowthGlobals(manager, _poolKey.toId());
+    assertEq(_growth0 + _growth1, 0, 'LPs earned a fee while seated');
   }
 
   function test_Swap_WhenTheManagerCodeReverts() external {
@@ -145,36 +148,23 @@ contract UnitStarrHookPoolManager is PoolManagerHarness {
     _seatManager();
     vm.etch(_manager, hex'fe');
 
-    assertGt(_swapAndCheck(false, true, _AMOUNT_IN, _manager, _CAP), 0);
+    assertGt(_swapAndCheck(false, true, _AMOUNT_IN), 0);
   }
 
   /// forge-config: default.fuzz.runs = 10000
-  function test_Swap_WhenFuzzed(bool _zeroForOne, bool _exactIn, uint256 _amount, bool _seated) external {
+  function test_Swap_WhenFuzzed(bool _zeroForOne, bool _exactIn, uint256 _amount, uint8 _notch, bool _seated) external {
     _initWithLiquidity();
     _amount = bound(_amount, 1, 1e15);
-    _reader.setRisk(_basket, _NOTCH, false);
     if (_seated) _seatManager();
+    _reader.setRisk(_basket, _notch, false);
 
-    _swapAndCheck(_zeroForOne, _exactIn, _amount, _seated ? _manager : address(_seat), _CAP);
-  }
-
-  function test_Drip_WhenTheUnseatedFeeIsEscrowed() external {
-    _initWithLiquidity();
-    _reader.setRisk(_basket, _NOTCH, false);
-    uint256 _fee = _swapAndCheck(true, true, _AMOUNT_IN, address(_seat), _CAP);
-    (, uint256 _growthBefore) = StateLibrary.getFeeGrowthGlobals(manager, _poolKey.toId());
-    assertEq(_growthBefore, 0, 'the LP fee is on currency0');
-
-    _seat.drip();
-    (, uint256 _growth1) = StateLibrary.getFeeGrowthGlobals(manager, _poolKey.toId());
-    assertApproxEqAbs((_growth1 * StateLibrary.getLiquidity(manager, _poolKey.toId())) >> 128, _fee, 1);
-    assertEq(manager.balanceOf(address(_seat), currency1.toId()), 0);
+    _swapAndCheck(_zeroForOne, _exactIn, _amount);
   }
 
   function test_ClaimFees_WhenTheManagerClaimsItsFees() external {
     _initWithLiquidity();
     _seatManager();
-    uint256 _fee = _swapAndCheck(true, true, _AMOUNT_IN, _manager, _CAP);
+    uint256 _fee = _swapAndCheck(true, true, _AMOUNT_IN);
 
     vm.startPrank(_manager);
     manager.setOperator(address(_seat), true);
@@ -208,26 +198,23 @@ contract UnitStarrHookPoolManager is PoolManagerHarness {
     _poolKey = PoolKey(currency0, currency1, LPFeeLibrary.DYNAMIC_FEE_FLAG, _SPACING, IHooks(_where));
   }
 
-  /// @dev Swaps and checks the fee against the pool's own delta, read from the Swap event before the hook delta
-  function _swapAndCheck(
-    bool _zeroForOne,
-    bool _exactIn,
-    uint256 _amount,
-    address _beneficiary,
-    uint24 _rate
-  ) internal returns (uint256 _fee) {
+  /// @dev Swaps and checks the fees against the pool's own delta and LP fee, read from the Swap event: seated, LP fee 0
+  ///      and the grade fee as the manager's claims; unseated, the grade fee as the LP fee and no claims
+  function _swapAndCheck(bool _zeroForOne, bool _exactIn, uint256 _amount) internal returns (uint256 _fee) {
     bool _unspecified1 = _exactIn == _zeroForOne;
     uint256 _feeId = (_unspecified1 ? currency1 : currency0).toId();
-    uint256 _claimsBefore = manager.balanceOf(_beneficiary, _feeId);
-    uint256 _totalBefore = _claimsOf(_beneficiary);
-    (BalanceDelta _paid, BalanceDelta _raw,) = _poolSwap(_zeroForOne, _exactIn, _amount);
+    uint256 _claimsBefore = manager.balanceOf(_manager, _feeId);
+    uint256 _totalBefore = _claimsOf(_manager);
+    (BalanceDelta _paid, BalanceDelta _raw, uint24 _lpFee) = _poolSwap(_zeroForOne, _exactIn, _amount);
 
+    (uint8 _notch,) = _reader.riskOf(_basket);
+    bool _seated = _seat.manager() != address(0);
     int256 _rawUnspecified = _unspecified1 ? _raw.amount1() : _raw.amount0();
-    _fee = FixedPointMathLib.abs(_rawUnspecified) * _rate / 1e6;
-    assertLe(_fee, FixedPointMathLib.abs(_rawUnspecified) * _CAP / 1e6, 'fee above the cap');
-    assertEq(manager.balanceOf(_beneficiary, _feeId) - _claimsBefore, _fee, 'fee on the unspecified currency');
-    assertEq(_claimsOf(_beneficiary) - _totalBefore, _fee, 'fee on the specified currency');
-    assertEq(_claimsOf(address(_hook)), 0, 'hook holds claims');
+    _fee = _seated ? FixedPointMathLib.abs(_rawUnspecified) * _hook.feeByNotch(_notch) / 1e6 : 0;
+    assertEq(_lpFee, _seated ? 0 : _hook.feeByNotch(_notch), 'LP fee');
+    assertEq(manager.balanceOf(_manager, _feeId) - _claimsBefore, _fee, 'fee on the unspecified currency');
+    assertEq(_claimsOf(_manager) - _totalBefore, _fee, 'fee on the specified currency');
+    assertEq(_claimsOf(address(_seat)) + _claimsOf(address(_hook)), 0, 'seat or hook holds claims');
     assertEq(_unspecified1 ? _paid.amount1() : _paid.amount0(), _rawUnspecified - int256(_fee), 'swapper pays the fee');
     assertEq(
       _unspecified1 ? _paid.amount0() : _paid.amount1(),

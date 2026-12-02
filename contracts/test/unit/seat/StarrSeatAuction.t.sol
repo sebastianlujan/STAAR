@@ -69,7 +69,6 @@ contract UnitStarrSeatAuction is Test {
   }
 
   function test_WhenTheConfigIsValid() external view {
-    assertEq(_seat.MANAGER_FEE_CAP(), 500);
     assertEq(_seat.HOOK(), _hook);
     assertEq(_seat.AUCTION_DURATION(), _AUCTION);
     assertEq(_seat.TERM_DURATION(), _TERM);
@@ -198,8 +197,10 @@ contract UnitStarrSeatAuction is Test {
   }
 
   function test_WhenCallingARemovedAdminSelector() external {
-    bytes[6] memory _calls = [
+    bytes[8] memory _calls = [
       abi.encodeWithSignature('setRate(uint24)', 0),
+      abi.encodeWithSignature('MANAGER_FEE_CAP()'),
+      abi.encodeWithSignature('seat()'),
       abi.encodeWithSignature('owner()'),
       abi.encodeWithSignature('transferOwnership(address)', _alice),
       abi.encodeWithSignature('setConfig(uint64,uint64,uint64,uint16)', 1, 1, 1, 1),
@@ -210,14 +211,6 @@ contract UnitStarrSeatAuction is Test {
       (bool _ok,) = address(_seat).call(_calls[_i]);
       assertFalse(_ok);
     }
-  }
-
-  function test_WhenNoTermIsActive() external {
-    _assertSeat(address(_seat), 500);
-    _seatAlice();
-    _assertSeat(_alice, 500);
-    vm.warp(block.timestamp + _TERM);
-    _assertSeat(address(_seat), 500);
   }
 
   function test_WhenReadingTheManager() external {
@@ -268,12 +261,6 @@ contract UnitStarrSeatAuction is Test {
     vm.prank(_who);
     vm.expectRevert(_error);
     _seat.bid(_amount);
-  }
-
-  function _assertSeat(address _beneficiary, uint24 _rate) internal view {
-    (address _who, uint24 _seated) = _seat.seat();
-    assertEq(_who, _beneficiary);
-    assertEq(_seated, _rate);
   }
 
   function _slot(uint256 _index) internal view returns (uint256) {

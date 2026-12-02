@@ -106,7 +106,7 @@ contract UnitGasSnapshot is PoolManagerHarness {
     manager.setOperator(address(_seat), true);
     _seat.claimFees(currency1, manager.balanceOf(address(this), currency1.toId()));
     vm.snapshotGasLastCall('claimFees');
-    // one hour of rent plus the claims the unseated swap escrowed
+    // one hour of rent
     skip(1 hours);
     _seat.drip();
     vm.snapshotGasLastCall('drip');

@@ -6,8 +6,8 @@ import {IRiskReader} from 'interfaces/IRiskReader.sol';
 import {IStarrSeatAuction} from 'interfaces/IStarrSeatAuction.sol';
 
 /// @title IStarrHook
-/// @notice Dynamic-fee hook that prices swaps by a basket's risk notch, pays the seat a capped manager fee and halts
-///         swaps while the grade is frozen
+/// @notice Dynamic-fee hook that prices swaps by a basket's risk notch, pays that fee to LPs or, during a seat term,
+///         to the seat holder instead, and halts swaps while the grade is frozen
 interface IStarrHook {
   /*///////////////////////////////////////////////////////////////
                             ERRORS
@@ -47,16 +47,16 @@ interface IStarrHook {
   /// @return _tickSpacing The tick spacing
   function TICK_SPACING() external view returns (int24 _tickSpacing);
 
-  /// @notice Returns the seat auction the hook deployed for its pool, which names the manager fee's beneficiary and rate
+  /// @notice Returns the seat auction the hook deployed for its pool, which names the manager
   /// @return _seat The seat auction
   function SEAT() external view returns (IStarrSeatAuction _seat);
 
   /*///////////////////////////////////////////////////////////////
                               LOGIC
   //////////////////////////////////////////////////////////////*/
-  /// @notice Returns the LP fee for a notch
+  /// @notice Returns the swap fee for a notch
   /// @dev Notches above 11 read as 11
   /// @param _notch The risk notch, from 0 = A+ to 11 = D-
-  /// @return _fee The LP fee in pips
+  /// @return _fee The fee in pips
   function feeByNotch(uint8 _notch) external view returns (uint24 _fee);
 }

@@ -13,10 +13,11 @@ import {FixedPointMathLib} from 'solady/utils/FixedPointMathLib.sol';
 import {SafeTransferLib} from 'solady/utils/SafeTransferLib.sol';
 
 /// @title StarrSeatAuction
-/// @notice Sells the pool's manager seat for a fixed term in an English auction paid in currency1
+/// @notice Sells the pool's fee rights for a fixed term in an English auction paid in currency1: the seat holder
+///         earns the whole grade fee, and LPs earn the rent instead
 /// @dev No owner and no setters. Outbid amounts are pulled through `withdrawRefund`, and a sitting manager is
 ///      never cut off: bidding reopens only after the term ends. The winning rent stays in escrow and `drip`
-///      donates it to in-range LPs as it vests, with the fee claims escrowed while no manager is seated
+///      donates it to in-range LPs as it vests
 contract StarrSeatAuction is SafeCallback, IStarrSeatAuction {
   /// @notice Number of risk notches, 0 = A+ to 11 = D-
   uint256 internal constant _NOTCHES = 12;
@@ -30,9 +31,6 @@ contract StarrSeatAuction is SafeCallback, IStarrSeatAuction {
   uint40 internal constant _MAX_DURATION = 365 days;
   /// @notice The longest time one `drip` pays rent for, so liquidity added just before it captures at most this
   uint40 internal constant _DRIP_WINDOW = 1 hours;
-
-  /// @inheritdoc IStarrSeatAuction
-  uint24 public constant MANAGER_FEE_CAP = 500;
 
   /// @inheritdoc IStarrSeatAuction
   address public immutable HOOK;
@@ -176,19 +174,17 @@ contract StarrSeatAuction is SafeCallback, IStarrSeatAuction {
     uint256 _due = FixedPointMathLib.min(
       _carried + _vested - _rentDonated, FixedPointMathLib.mulDivUp(_rent + _carried, _window, TERM_DURATION)
     );
-    uint256 _fee0 = poolManager.balanceOf(address(this), _CURRENCY0.toId());
-    uint256 _fee1 = poolManager.balanceOf(address(this), _CURRENCY1.toId());
-    // Pool.donate reverts with no liquidity in range, so everything stays in escrow for a later drip
-    if (_due + _fee0 + _fee1 == 0 || StateLibrary.getLiquidity(poolManager, _poolKey().toId()) == 0) return;
+    // Pool.donate reverts with no liquidity in range, so the rent stays in escrow for a later drip
+    if (_due == 0 || StateLibrary.getLiquidity(poolManager, _poolKey().toId()) == 0) return;
 
     // The carry drains first
     uint256 _fromCarry = FixedPointMathLib.min(_carried, _due);
     _carry = _carried - _fromCarry;
     _rentDonated += _due - _fromCarry;
     _lastDrip = uint40(block.timestamp);
-    emit Dripped(_fee0, _fee1 + _due);
+    emit Dripped(_due);
 
-    poolManager.unlock(abi.encode(false, _fee0, _fee1, _due));
+    poolManager.unlock(abi.encode(false, _due));
   }
 
   /// @inheritdoc IStarrSeatAuction
@@ -196,13 +192,6 @@ contract StarrSeatAuction is SafeCallback, IStarrSeatAuction {
     emit FeesClaimed(msg.sender, _currency, _amount);
     // The owner is always the caller, so the operator approval can never burn another account's claims
     poolManager.unlock(abi.encode(true, msg.sender, _currency, _amount));
-  }
-
-  /// @inheritdoc IStarrSeatAuction
-  function seat() external view returns (address _beneficiary, uint24 _rate) {
-    Term memory _current = _term;
-    if (block.timestamp < _current.end) return (_current.manager, MANAGER_FEE_CAP);
-    return (address(this), MANAGER_FEE_CAP);
   }
 
   /// @inheritdoc IStarrSeatAuction
@@ -226,10 +215,8 @@ contract StarrSeatAuction is SafeCallback, IStarrSeatAuction {
     _floor = _minRent[_notch >= _NOTCHES ? _NOTCHES - 1 : _notch];
   }
 
-  /// @notice A claim burns the owner's claims and pays it the tokens; a drip donates the escrowed claims and the due
-  ///         rent, burns the claims and settles the rent
-  /// @param _data Whether it is a claim, then the claim's owner, currency and amount, or the escrowed claims of
-  ///        currency0 and currency1 and the due rent
+  /// @notice A claim burns the owner's claims and pays it the tokens; a drip donates the due rent and settles it
+  /// @param _data Whether it is a claim, then the claim's owner, currency and amount, or the due rent
   /// @return Empty bytes
   function _unlockCallback(bytes calldata _data) internal override returns (bytes memory) {
     if (abi.decode(_data, (bool))) {
@@ -238,15 +225,11 @@ contract StarrSeatAuction is SafeCallback, IStarrSeatAuction {
       poolManager.take(_currency, _owner, _amount);
       return '';
     }
-    (, uint256 _fee0, uint256 _fee1, uint256 _due) = abi.decode(_data, (bool, uint256, uint256, uint256));
-    poolManager.donate(_poolKey(), _fee0, _fee1 + _due, '');
-    if (_fee0 != 0) poolManager.burn(address(this), _CURRENCY0.toId(), _fee0);
-    if (_fee1 != 0) poolManager.burn(address(this), _CURRENCY1.toId(), _fee1);
-    if (_due != 0) {
-      poolManager.sync(_CURRENCY1);
-      SafeTransferLib.safeTransfer(Currency.unwrap(_CURRENCY1), address(poolManager), _due);
-      poolManager.settle();
-    }
+    (, uint256 _due) = abi.decode(_data, (bool, uint256));
+    poolManager.donate(_poolKey(), 0, _due, '');
+    poolManager.sync(_CURRENCY1);
+    SafeTransferLib.safeTransfer(Currency.unwrap(_CURRENCY1), address(poolManager), _due);
+    poolManager.settle();
     return '';
   }
 
