@@ -1,6 +1,6 @@
 # StarrRiskOracle spec
 
-The oracle grades each basket with a risk notch, 0 (A+) to 11 (D−), plus a `frozen` flag. The hook and the seat auction read both through `riskOf()`. All math is in WAD (1e18) unless stated otherwise. `sim/lvr.py` calibrates the hook fees and seat rent floors; a Python reference model of this grade for parity checks is planned, not built.
+The oracle grades each basket with a risk notch, 0 (A+) to 11 (D−), plus a `frozen` flag. The hook and the seat auction read both through `riskOf()`. All math is in WAD (1e18) unless stated otherwise. `sim/lvr.py` calibrates the hook fees and seat rent floors; `sim/risk.py` is a Python reference model of this grade for parity checks.
 
 ## Inputs
 
