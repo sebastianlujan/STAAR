@@ -1,8 +1,9 @@
+import { BasketShelfContainer } from '@/interface/containers/BasketShelfContainer';
 import { StoryContainer } from '@/interface/containers/StoryContainer';
 import { HeroContainer } from '@/interface/containers/HeroContainer';
 import { HookLifecycle } from '@/interface/ui/organisms/HookLifecycle';
 import { ProtocolActions } from '@/interface/ui/organisms/ProtocolActions';
-import { PlateOne, PlateThree, PlateTwo } from '@/interface/ui/organisms/LandingPlates';
+import { PlateOne, PlateSeven, PlateThree, PlateTwo } from '@/interface/ui/organisms/LandingPlates';
 
 export default function LandingPage() {
   return (
@@ -15,6 +16,8 @@ export default function LandingPage() {
       </PlateThree>
       <HookLifecycle />
       <ProtocolActions />
+      <BasketShelfContainer />
+      <PlateSeven />
     </main>
   );
 }

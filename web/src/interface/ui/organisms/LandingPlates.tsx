@@ -60,3 +60,33 @@ export function PlateThree({ children }: { children: ReactNode }) {
     </Plate>
   );
 }
+
+export function PlateSeven() {
+  return (
+    <Plate index={7} numeral="VII" title="Seated or not, the grade fee has one owner.">
+      <p>Each basket has one seat at a time. A curator bids for it and holds it for one day.</p>
+      <table className={styles.table}>
+        <caption className={styles.caption}>Who earns what. Rent floors run from 10 to 150 USDG a day by grade.</caption>
+        <thead>
+          <tr>
+            <th scope="col">State</th>
+            <th scope="col">Grade fee goes to</th>
+            <th scope="col">LPs also earn</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th scope="row">Unseated</th>
+            <td>LPs</td>
+            <td>Nothing extra</td>
+          </tr>
+          <tr>
+            <th scope="row">Seated</th>
+            <td>The seat holder</td>
+            <td>The rent, streamed with every swap and liquidity change</td>
+          </tr>
+        </tbody>
+      </table>
+    </Plate>
+  );
+}
