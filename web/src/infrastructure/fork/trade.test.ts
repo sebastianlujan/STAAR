@@ -64,6 +64,14 @@ describe('fork trade', () => {
     expect(sent.map((tx) => tx.gasMargin)).toEqual([undefined, undefined, 120_000n]);
   });
 
+  it('forwards the state of every step, approvals included', async () => {
+    const { trade } = build({ wallet: CONNECTED });
+    const seen: string[] = [];
+    await trade.swap({ basket: BASKET, side: 'buy', amountIn: 100n }, 90n, (state) => seen.push(state.kind));
+    await trade.mint(BASKET, 3n, (state) => seen.push(state.kind));
+    expect(seen).toEqual(Array(6).fill('confirmed'));
+  });
+
   it('only swaps when the basket is sold with approvals in place', async () => {
     const { trade, sent } = build({ wallet: CONNECTED, approved: true });
     await trade.swap({ basket: BASKET, side: 'sell', amountIn: 100n }, 90n);

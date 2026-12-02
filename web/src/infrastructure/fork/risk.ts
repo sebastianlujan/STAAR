@@ -40,6 +40,6 @@ export function createForkRisk({ snapshot, storage, ticker, wallet, oracle }: Ri
     readRisk,
     watchRisk: (basket) => watchOnBlock(ticker, () => readRisk(basket)),
     gradeHistory: async () => [],
-    refresh: (basket) => guarded(wallet, async () => [encodePoke(oracle, basket)]),
+    refresh: (basket, onState) => guarded(wallet, async () => [encodePoke(oracle, basket)], onState),
   };
 }

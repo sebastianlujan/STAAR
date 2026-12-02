@@ -62,20 +62,20 @@ export function createForkSeat({ client, seat, poolManager, wallet, keys, storag
       return { refund, claims: [first, second], operatorSet };
     },
     // the seat pulls USDG with transferFrom, so approve it directly, not through Permit2
-    bid: (basket, amount) =>
+    bid: (basket, amount, onState) =>
       guarded(wallet, async (user) => {
         const { number: blockNumber } = await client.getBlock({ blockTag: 'latest' });
         const { key } = await keys(basket, blockNumber);
         const allowed = await client.readContract({ address: key.currency1, abi: tokenAbi, functionName: 'allowance', args: [user, seat], blockNumber });
         return [...(allowed < amount ? [erc20Approve(key.currency1, seat, amount)] : []), encodeBid(seat, basket, amount)];
-      }),
-    settle: (basket) => guarded(wallet, async () => [encodeSettle(seat, basket)]),
-    payOutRent: (basket) => guarded(wallet, async () => [encodeDrip(seat, basket)]),
-    claimFees: (currency, amount) =>
+      }, onState),
+    settle: (basket, onState) => guarded(wallet, async () => [encodeSettle(seat, basket)], onState),
+    payOutRent: (basket, onState) => guarded(wallet, async () => [encodeDrip(seat, basket)], onState),
+    claimFees: (currency, amount, onState) =>
       guarded(wallet, async (user) => {
         const operator = await client.readContract({ address: poolManager, abi: poolManagerAbi, functionName: 'isOperator', args: [user, seat] });
         return [...(operator ? [] : [encodeSetOperator(poolManager, seat)]), encodeClaimFees(seat, currency, amount)];
-      }),
-    withdrawRefund: () => guarded(wallet, async () => [encodeWithdrawRefund(seat)]),
+      }, onState),
+    withdrawRefund: (onState) => guarded(wallet, async () => [encodeWithdrawRefund(seat)], onState),
   };
 }

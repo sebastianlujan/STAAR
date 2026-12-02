@@ -1,4 +1,5 @@
 import type { FreezeLeg } from '../../domain/freeze';
+import type { TxProgress } from './wallet';
 import type { Hysteresis, StoredRisk } from '../../domain/grade';
 import type { RiskLeg } from '../../domain/risk';
 import type { Address, FeeSchedule, Notch, Seconds, Wad } from '../../domain/types';
@@ -27,5 +28,5 @@ export interface RiskPort extends Capable<RiskFeature> {
   readRisk(basket: Address): Promise<RiskSnapshot>;
   watchRisk(basket: Address): Watch<RiskSnapshot>;
   gradeHistory(basket: Address, range: HistoryRange): Promise<readonly GradeEvent[]>;
-  refresh(basket: Address): Promise<TxResult>;
+  refresh(basket: Address, onState?: TxProgress): Promise<TxResult>;
 }

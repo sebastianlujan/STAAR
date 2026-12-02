@@ -14,6 +14,8 @@ export type TxState =
   | { kind: 'confirmed'; hash: Hex }
   | { kind: 'reverted'; reason: string };
 
+export type TxProgress = (state: TxState) => void;
+
 export type FaucetResult = { kind: 'sent'; hashes: readonly Hex[] } | { kind: 'cooldown'; message: string } | { kind: 'failed'; message: string };
 
 export interface WalletPort {
@@ -21,6 +23,6 @@ export interface WalletPort {
   watch(onState: (state: WalletState) => void): Unsubscribe;
   connect(): Promise<WalletState>;
   switchToFork(): Promise<WalletState>;
-  send(tx: TxRequest, onState?: (state: TxState) => void): Promise<TxState>;
+  send(tx: TxRequest, onState?: TxProgress): Promise<TxState>;
   claimFaucet(): Promise<FaucetResult>;
 }

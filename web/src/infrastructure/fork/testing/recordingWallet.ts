@@ -12,9 +12,11 @@ export function createRecordingWallet(state: WalletState = { kind: 'disconnected
     connect: async () => state,
     switchToFork: async () => state,
     claimFaucet: async () => ({ kind: 'failed', message: '' }),
-    async send(tx): Promise<TxState> {
+    async send(tx, onState): Promise<TxState> {
       sent.push(tx);
-      return sent.length - 1 === failAt ? { kind: 'reverted', reason: 'Nope.' } : { kind: 'confirmed', hash: TX_HASH };
+      const state: TxState = sent.length - 1 === failAt ? { kind: 'reverted', reason: 'Nope.' } : { kind: 'confirmed', hash: TX_HASH };
+      onState?.(state);
+      return state;
     },
   };
   return { wallet, sent };
