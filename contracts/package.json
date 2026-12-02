@@ -15,6 +15,7 @@
     "lint:check": "forge fmt --check && solhint 'src/**/*.sol' 'script/**/*.sol' 'test/**/*.sol'",
     "lint:fix": "forge fmt && solhint --fix 'src/**/*.sol' 'script/**/*.sol' 'test/**/*.sol'",
     "lint:natspec": "lintspec",
+    "smoke:fork": "forge script script/Smoke.s.sol:Smoke --sig 'smoke()' --rpc-url http://127.0.0.1:8545 --broadcast --skip-simulation --slow --offline",
     "test:bulloak": "find test/unit -name '*.tree' | xargs -r bulloak check",
     "test:gas": "forge test --match-contract UnitGasSnapshot --isolate --gas-snapshot-emit=true",
     "test:integration": "forge test --match-contract Integration -vvv",
