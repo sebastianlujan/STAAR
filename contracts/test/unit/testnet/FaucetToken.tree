@@ -1,0 +1,6 @@
+UnitFaucetToken
+├── when the amount is above the cap
+│   └── it should revert with FaucetToken_AboveCap
+└── when the amount is within the cap
+    ├── it should mint the amount to the recipient
+    └── it should keep the decimals and read as never paused
