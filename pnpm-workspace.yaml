@@ -9,6 +9,10 @@ trustPolicy: no-downgrade # reject a version with weaker provenance than earlier
 strictDepBuilds: true # fail instead of silently skipping a new dependency install script
 blockExoticSubdeps: true # transitive deps must come from the registry
 
+# viem pins ws 8.21.0, which GHSA-37g9-w4hg-h9qr (unbounded pong replies, memory DoS) affects below 8.23.0
+overrides:
+  ws: 8.23.0
+
 # Dependency build scripts stay off unless a slice proves it needs one
 ignoredBuiltDependencies:
   - esbuild # vite bundler; the prebuilt binary is already installed
