@@ -148,6 +148,7 @@ ROBINHOOD_RPC=https://rpc.mainnet.chain.robinhood.com forge test --match-contrac
 - [Frontend integration contract](docs/frontend.md)
 - [Robinhood Chain testnet deploy](docs/testnet.md)
 - [Architecture decision records](docs/adr/README.md)
+- [Pitch and demo video script](docs/pitch.md)
 
 ## Partner integrations
 
