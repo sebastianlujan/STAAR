@@ -7,3 +7,8 @@ minimumReleaseAge: 10080 # minutes; hold new versions 7 days so worm releases ge
 trustPolicy: no-downgrade # reject a version with weaker provenance than earlier releases
 strictDepBuilds: true # fail instead of silently skipping a new dependency install script
 blockExoticSubdeps: true # transitive deps must come from the registry
+
+# Dependency build scripts stay off unless a slice proves it needs one
+ignoredBuiltDependencies:
+  - esbuild # vite bundler; the prebuilt binary is already installed
+  - sharp # optional native image optimizer; next/image is not used yet
