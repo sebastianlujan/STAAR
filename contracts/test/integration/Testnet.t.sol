@@ -1,0 +1,90 @@
+// SPDX-License-Identifier: MIT
+pragma solidity 0.8.39;
+
+import {Test, console} from 'forge-std/Test.sol';
+import {IERC20} from 'forge-std/interfaces/IERC20.sol';
+
+import {IPoolManager} from '@uniswap/v4-core/src/interfaces/IPoolManager.sol';
+import {StateLibrary} from '@uniswap/v4-core/src/libraries/StateLibrary.sol';
+import {IFaucetToken} from 'interfaces/IFaucetToken.sol';
+import {IMirrorAggregator} from 'interfaces/IMirrorAggregator.sol';
+import {IStarrRiskOracle} from 'interfaces/IStarrRiskOracle.sol';
+import {Testnet} from 'script/Testnet.s.sol';
+
+/// @notice Forks Robinhood Chain testnet (46630) and runs both testnet phases end to end: the stand-ins, a synthetic
+/// 151-day history written into the mirrors in place of the keeper's `mirror`, then the deploy, seeding and a grade.
+/// Reads mainnet metadata through `ROBINHOOD_RPC`, like the other integration tests
+contract IntegrationTestnet is Test, Testnet {
+  /// @notice One round every 12 hours for 151 days, the last one now
+  uint256 internal constant _ROUNDS = 302;
+
+  function setUp() public override {
+    super.setUp();
+    vm.createSelectFork(vm.rpcUrl('robinhood_testnet'));
+  }
+
+  function test_Testnet_DeploysOnStandInsAndGrades() external {
+    (DeploymentParams memory _p, string[] memory _sources) = _standIns(address(this));
+    assertEq(_sources[0], 'robinhood:SPY');
+    assertEq(IMirrorAggregator(_p.marketFeed).description(), 'RHSPY / USD');
+    assertEq(IERC20(_p.quote).decimals(), 6);
+    _writeHistory(_p);
+
+    (IStarrRiskOracle.Params memory _oracleParams, uint24[12] memory _fees, uint256[12] memory _minRent) = _loadParams();
+    // The oracle owner is the caller and the hook is mined for this contract's CREATE2 address
+    vm.startPrank(address(this));
+    Deployment memory _d = _deploy(_p, _oracleParams, _fees, _seatConfig(_minRent));
+    vm.stopPrank();
+    (uint160 _sqrtPrice,,,) =
+      StateLibrary.getSlot0(IPoolManager(_p.poolManager), _d.hook.poolKeyOf(address(_d.basket)).toId());
+    assertGt(_sqrtPrice, 0, 'pool not initialized');
+
+    uint256 _days = _seed(_d.oracle, _p);
+    assertGe(_days, 100, 'sampled days');
+    _d.oracle.poke(address(_d.basket));
+    (uint8 _notch, bool _frozen) = _d.oracle.riskOf(address(_d.basket));
+    console.log('days sampled / notch', _days, _notch);
+    assertFalse(_frozen, 'basket frozen');
+
+    // Anyone mints the legs from the faucets and the basket from the legs
+    for (uint256 _i; _i < _p.tokens.length; ++_i) {
+      IFaucetToken(_p.tokens[_i]).mint(address(this), 1e18);
+      IERC20(_p.tokens[_i]).approve(address(_d.basket), 1e18);
+    }
+    _d.basket.mint(1e18, address(this));
+    assertEq(_d.basket.balanceOf(address(this)), 1e18);
+  }
+
+  function _create2Deployer() internal view override returns (address) {
+    return address(this);
+  }
+
+  /// @dev A correlated random walk: each leg moves with the market times (1 + i/10), plus its own noise
+  function _writeHistory(DeploymentParams memory _p) internal {
+    address[] memory _feeds = new address[](_p.feeds.length + 1);
+    _feeds[0] = _p.marketFeed;
+    for (uint256 _i; _i < _p.feeds.length; ++_i) {
+      _feeds[_i + 1] = _p.feeds[_i];
+    }
+    uint80[] memory _ids = new uint80[](_ROUNDS);
+    uint256[] memory _times = new uint256[](_ROUNDS);
+    int256[][] memory _answers = new int256[][](_feeds.length);
+    for (uint256 _f; _f < _feeds.length; ++_f) {
+      _answers[_f] = new int256[](_ROUNDS);
+    }
+    for (uint256 _k; _k < _ROUNDS; ++_k) {
+      _ids[_k] = uint80((1 << 64) | (_k + 1));
+      _times[_k] = block.timestamp - (_ROUNDS - 1 - _k) * 12 hours;
+      int256 _market = int256(uint256(keccak256(abi.encode(_k))) % 301) - 150;
+      for (uint256 _f; _f < _feeds.length; ++_f) {
+        int256 _last = _k == 0 ? int256(100e8 * (_f + 1)) : _answers[_f][_k - 1];
+        int256 _own = _f == 0 ? int256(0) : int256(uint256(keccak256(abi.encode(_k, _f))) % 201) - 100;
+        int256 _move = _market * int256(10 + _f) / 10 + _own;
+        _answers[_f][_k] = _last * (10_000 + _move) / 10_000;
+      }
+    }
+    for (uint256 _f; _f < _feeds.length; ++_f) {
+      IMirrorAggregator(_feeds[_f]).setRounds(_ids, _answers[_f], _times);
+    }
+  }
+}

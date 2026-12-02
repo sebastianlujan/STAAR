@@ -12,7 +12,9 @@ sort_imports = true
 fs_permissions = [
   {access = 'read', path = './out-v4'},
   {access = 'read', path = '../sim/out'},
-  {access = 'read', path = './test/fixtures'}
+  {access = 'read', path = './test/fixtures'},
+  {access = 'read-write', path = './deployments'},
+  {access = 'read-write', path = '../infra/keeper/deployments'}
 ]
 # PoolManager (pragma 0.8.26) is built separately under [profile.v4]; routers and tokens compile here
 solc_version = '0.8.39'
@@ -52,6 +54,7 @@ depth = 256
 
 [rpc_endpoints]
 robinhood = '${ROBINHOOD_RPC}'
+robinhood_testnet = 'https://rpc.testnet.chain.robinhood.com'
 
 # Only builds v4-core PoolManager (exact pragma 0.8.26); tests load it via deployCode. See `build:v4`.
 [profile.v4]
