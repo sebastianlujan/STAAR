@@ -248,6 +248,32 @@ contract UnitStarrSeatAuction is Test {
     assertEq(_seatSlot(_basket, 5), 100, 'carry');
   }
 
+  function test_WhenTwoBasketsRunSideBySide() external {
+    address _other = makeAddr('other');
+    _initPool(_other, 1 << 96);
+    _reader.setRisk(_other, 11, false);
+    _seatAlice();
+    uint40 _termEnd = _seat.term(_basket).end;
+
+    // The other basket's auction opens during the first one's term, at its own notch floor
+    vm.prank(_bob);
+    vm.expectRevert(IStarrSeatAuction.StarrSeatAuction_BidTooLow.selector);
+    _seat.bid(_other, 1199);
+    vm.prank(_bob);
+    _seat.bid(_other, 1200);
+    assertEq(_seat.auction(_basket).bidder, address(0), 'auction of the basket');
+    assertEq(_seat.manager(_other), address(0), 'manager of the other basket');
+
+    vm.warp(block.timestamp + _AUCTION);
+    _seat.settle(_other);
+    assertEq(_seat.manager(_basket), _alice);
+    assertEq(_seat.manager(_other), _bob);
+    assertEq(_seat.term(_basket).end, _termEnd, 'term of the basket');
+    assertEq(_seat.term(_other).end, block.timestamp + _TERM);
+    assertEq(_seatSlot(_basket, 3), 100, 'rent of the basket');
+    assertEq(_seatSlot(_other, 3), 1200, 'rent of the other basket');
+  }
+
   function _deploy(IStarrSeatAuction.Config memory _c) internal returns (StarrSeatAuction) {
     return new StarrSeatAuction(IPoolManager(_poolManager), _reader, _hook, Currency.wrap(address(_usdg)), 60, _c);
   }

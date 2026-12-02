@@ -37,5 +37,7 @@ UnitStarrSeatAuction
 │   └── it should fail
 ├── when reading the manager
 │   └── it should return the winner only during its term
-└── when a term is settled after undonated rent
-    └── it should carry the undonated rent over
+├── when a term is settled after undonated rent
+│   └── it should carry the undonated rent over
+└── when two baskets run side by side
+    └── it should keep each basket's auction, term and rent apart

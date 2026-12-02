@@ -9,10 +9,12 @@ import {IPoolManager} from '@uniswap/v4-core/src/interfaces/IPoolManager.sol';
 import {IERC20Minimal} from '@uniswap/v4-core/src/interfaces/external/IERC20Minimal.sol';
 import {CustomRevert} from '@uniswap/v4-core/src/libraries/CustomRevert.sol';
 import {Hooks} from '@uniswap/v4-core/src/libraries/Hooks.sol';
+import {StateLibrary} from '@uniswap/v4-core/src/libraries/StateLibrary.sol';
 import {TickMath} from '@uniswap/v4-core/src/libraries/TickMath.sol';
 import {PoolSwapTest} from '@uniswap/v4-core/src/test/PoolSwapTest.sol';
 import {BalanceDelta, toBalanceDelta} from '@uniswap/v4-core/src/types/BalanceDelta.sol';
 import {Currency} from '@uniswap/v4-core/src/types/Currency.sol';
+import {PoolId} from '@uniswap/v4-core/src/types/PoolId.sol';
 import {PoolKey} from '@uniswap/v4-core/src/types/PoolKey.sol';
 import {ModifyLiquidityParams, SwapParams} from '@uniswap/v4-core/src/types/PoolOperation.sol';
 import {StarrBasketFactory} from 'contracts/StarrBasketFactory.sol';
@@ -24,56 +26,68 @@ import {FixedPointMathLib} from 'solady/utils/FixedPointMathLib.sol';
 import {StarrHarness} from 'test/utils/StarrHarness.sol';
 import {MockRiskReader} from 'test/utils/mocks/MockRiskReader.sol';
 
-/// @notice Drives the hook, its pool and its seat auction through random steps and keeps ghost sums of what moved.
-///         Each step asserts its own outcome, so any unexpected revert fails the run (`fail-on-revert`)
+/// @notice Drives the hook, two basket pools and the seat auction through random steps and keeps ghost sums of what
+///         moved. Each step asserts its own outcome and that the other basket did not move, so any unexpected revert
+///         fails the run (`fail-on-revert`)
 contract StarrHookSequenceHandler is StarrHarness {
   uint256 internal constant _RENT = 100;
 
-  address public basket;
   MockRiskReader public reader = new MockRiskReader();
+  address[2] public baskets;
   address[3] public bidders = [makeAddr('bidder0'), makeAddr('bidder1'), makeAddr('bidder2')];
   StarrHook public hook;
   IStarrSeatAuction public seat;
-  PoolKey internal _poolKey;
 
-  /// @notice Ghost sums per currency: grade fees charged to managers on seated swaps, and claims turned into tokens
-  uint256[2] public feesCharged;
-  uint256[2] public feesClaimed;
-  /// @notice Ghost sums of winning bids settled and of rent sent to the PoolManager by drips
-  uint256 public rentPaid;
-  uint256 public rentDonated;
+  /// @notice Ghost sums per currency, basket 0, basket 1 and the quote: grade fees charged to managers on seated
+  ///         swaps, and claims turned into tokens
+  uint256[3] public feesCharged;
+  uint256[3] public feesClaimed;
+  /// @notice Ghost sums per basket of winning bids settled and of rent sent to the PoolManager by drips
+  uint256[2] public rentPaid;
+  uint256[2] public rentDonated;
 
-  uint256 internal _liquidity;
+  PoolKey[2] internal _poolKeys;
+  uint256[2] internal _liquidity;
+
+  /// @notice Asserts that a step on basket `_b % 2` leaves the other basket's seat, pool and grade unchanged
+  modifier isolated(uint256 _b) {
+    bytes32 _other = _snapshot(1 - _b % 2);
+    _;
+    assertEq(_snapshot(1 - _b % 2), _other, 'a step on one basket moved the other');
+  }
 
   constructor() {
     deployHarness();
-    // The basket's pool is (basket, quote), so the handler trades currency0 for currency1 as before
-    currency1 = _deployQuote();
+    _deployQuote();
     StarrBasketFactory _factory = new StarrBasketFactory(IRiskSampler(address(reader)), _QUOTE);
-    basket = _createBasket(_factory, reader);
-    currency0 = Currency.wrap(basket);
     hook = _deployHook(address(_factory), reader, _RENT);
     seat = hook.SEATS();
-    _poolKey = hook.poolKeyOf(basket);
-    manager.initialize(_poolKey, TickMath.getSqrtPriceAtTick(0));
-    // A full-range position that never exits keeps every bounded swap inside the price limits
     int24 _max = TickMath.maxUsableTick(_SPACING);
-    modifyLiquidityRouter.modifyLiquidity(_poolKey, ModifyLiquidityParams(-_max, _max, 1e18, bytes32(uint256(1))), '');
-    modifyLiquidityRouter.modifyLiquidity(_poolKey, ModifyLiquidityParams(-60, 60, 1e18, 0), '');
-    _liquidity = 1e18;
-    reader.setRisk(basket, 5, false);
+    for (uint256 _b; _b < 2; ++_b) {
+      baskets[_b] = _createBasket(_factory, reader);
+      _poolKeys[_b] = hook.poolKeyOf(baskets[_b]);
+      manager.initialize(_poolKeys[_b], TickMath.getSqrtPriceAtTick(0));
+      // A full-range position that never exits keeps every bounded swap inside the price limits
+      modifyLiquidityRouter.modifyLiquidity(
+        _poolKeys[_b], ModifyLiquidityParams(-_max, _max, 1e18, bytes32(uint256(1))), ''
+      );
+      modifyLiquidityRouter.modifyLiquidity(_poolKeys[_b], ModifyLiquidityParams(-60, 60, 1e18, 0), '');
+      _liquidity[_b] = 1e18;
+      reader.setRisk(baskets[_b], uint8(5 + _b), false);
+    }
   }
 
-  /// @notice Swaps either way, exact in or out: reverts while frozen; seated, the LP fee is zero and the manager earns
-  ///         the grade fee as claims; unseated, LPs earn the grade fee and no claims are minted
-  function swap(bool _zeroForOne, bool _exactIn, uint256 _amount) external {
+  /// @notice Swaps either way, exact in or out: reverts while frozen; seated, the LP fee is zero and the basket's
+  ///         manager earns the grade fee as claims; unseated, LPs earn the grade fee and no claims are minted
+  function swap(uint256 _b, bool _zeroForOne, bool _exactIn, uint256 _amount) external isolated(_b) {
+    _b %= 2;
     _amount = bound(_amount, 1, 1e15);
     SwapParams memory _params = SwapParams(
       _zeroForOne,
       _exactIn ? -int256(_amount) : int256(_amount),
       _zeroForOne ? TickMath.MIN_SQRT_PRICE + 1 : TickMath.MAX_SQRT_PRICE - 1
     );
-    (uint8 _notch, bool _frozen) = reader.riskOf(basket);
+    (uint8 _notch, bool _frozen) = reader.riskOf(baskets[_b]);
     if (_frozen) {
       vm.expectRevert(
         abi.encodeWithSelector(
@@ -84,18 +98,106 @@ contract StarrHookSequenceHandler is StarrHarness {
           abi.encodeWithSelector(Hooks.HookCallFailed.selector)
         )
       );
-      swapRouter.swap(_poolKey, _params, PoolSwapTest.TestSettings(false, false), '');
+      swapRouter.swap(_poolKeys[_b], _params, PoolSwapTest.TestSettings(false, false), '');
       return;
     }
+    _swapAndCheck(_b, _params, hook.feeByNotch(_notch));
+  }
 
-    bool _unspecified1 = _exactIn == _zeroForOne;
-    uint256 _feeId = (_unspecified1 ? currency1 : currency0).toId();
-    address _manager = seat.manager(basket);
-    uint24 _gradeFee = hook.feeByNotch(_notch);
+  /// @notice A bidder makes the seat its operator and turns part of its claims on a basket or the quote into tokens
+  function claimFees(uint256 _who, uint256 _currency, uint256 _amount) external {
+    address _owner = bidders[_who % 3];
+    _currency %= 3;
+    Currency _claimed = _currency == 2 ? Currency.wrap(_QUOTE) : _poolKeys[_currency].currency0;
+    uint256 _held = manager.balanceOf(_owner, _claimed.toId());
+    uint256 _tokens = _claimed.balanceOf(_owner);
+    _amount = bound(_amount, 0, _held);
+    vm.startPrank(_owner);
+    manager.setOperator(address(seat), true);
+    seat.claimFees(_claimed, _amount);
+    vm.stopPrank();
+    assertEq(manager.balanceOf(_owner, _claimed.toId()), _held - _amount, 'claims not burned from the caller');
+    assertEq(_claimed.balanceOf(_owner) - _tokens, _amount, 'tokens not paid to the caller');
+    feesClaimed[_currency] += _amount;
+  }
+
+  /// @notice Bids at or above the basket's floor from a funded bidder, which reverts while the basket is frozen
+  function bid(uint256 _b, uint256 _who, uint256 _amount) external isolated(_b) {
+    address _basket = baskets[_b % 2];
+    IStarrSeatAuction.Auction memory _open = seat.auction(_basket);
+    if (block.timestamp < seat.term(_basket).end || (_open.end != 0 && block.timestamp >= _open.end)) return;
+    (uint8 _notch, bool _frozen) = reader.riskOf(_basket);
+    uint256 _floor =
+      FixedPointMathLib.max(seat.minRent(_notch), _open.amount + FixedPointMathLib.mulDivUp(_open.amount, 500, 10_000));
+    _amount = bound(_amount, _floor, _floor + 1e12);
+    address _bidder = bidders[_who % 3];
+    IERC20Minimal(_QUOTE).transfer(_bidder, _amount);
+    vm.startPrank(_bidder);
+    IERC20Minimal(_QUOTE).approve(address(seat), _amount);
+    if (_frozen) vm.expectRevert(IStarrSeatAuction.StarrSeatAuction_Frozen.selector);
+    seat.bid(_basket, _amount);
+    vm.stopPrank();
+  }
+
+  /// @notice Settles the basket's open auction after warping past its end
+  function settle(uint256 _b) external isolated(_b) {
+    _b %= 2;
+    IStarrSeatAuction.Auction memory _open = seat.auction(baskets[_b]);
+    if (_open.bidder == address(0)) return;
+    if (block.timestamp < _open.end) vm.warp(_open.end);
+    seat.settle(baskets[_b]);
+    rentPaid[_b] += _open.amount;
+  }
+
+  /// @notice Pays a bidder's refund
+  function withdrawRefund(uint256 _who) external {
+    vm.prank(bidders[_who % 3]);
+    seat.withdrawRefund();
+  }
+
+  /// @notice Drips the basket's rent, which must send the PoolManager exactly the basket's due rent, or nothing
+  ///         with no liquidity in range, and books it
+  function drip(uint256 _b) public isolated(_b) {
+    _b %= 2;
+    uint256 _due = StateLibrary.getLiquidity(manager, _poolKeys[_b].toId()) == 0 ? 0 : _dueRent(_b);
+    uint256 _escrow = IERC20Minimal(_QUOTE).balanceOf(address(seat));
+    seat.drip(baskets[_b]);
+    uint256 _donated = _escrow - IERC20Minimal(_QUOTE).balanceOf(address(seat));
+    assertEq(_donated, _due, 'drip paid other than the basket due');
+    rentDonated[_b] += _donated;
+  }
+
+  /// @notice Regrades, freezes or unfreezes a basket; notches above 11 read as 11
+  function setRisk(uint256 _b, uint8 _notch, bool _frozen) external isolated(_b) {
+    reader.setRisk(baskets[_b % 2], _notch, _frozen);
+  }
+
+  /// @notice Moves the clock forward; the fuzzer keeps a handler's warps across calls
+  function warp(uint256 _seconds) external {
+    vm.warp(block.timestamp + bound(_seconds, 1, 12 hours));
+  }
+
+  /// @notice Removes part or all of a basket's LP position, frozen or not, or re-adds it once empty
+  function modifyLiquidity(uint256 _b, uint256 _amount) external isolated(_b) {
+    _b %= 2;
+    uint256 _held = _liquidity[_b];
+    // Liquidity stays 0 or at least 1e9, since the test router reverts a removal that returns no tokens, and an
+    // add happens only on an empty position, since it also reverts an add whose collected fees exceed the deposit
+    int256 _delta =
+      _held == 0 ? int256(bound(_amount, 1e9, 1e18)) : -int256(_held <= 2e9 ? _held : bound(_amount, 1e9, _held - 1e9));
+    modifyLiquidityRouter.modifyLiquidity(_poolKeys[_b], ModifyLiquidityParams(-60, 60, _delta, 0), '');
+    _liquidity[_b] = uint256(int256(_held) + _delta);
+  }
+
+  /// @dev Swaps on an unfrozen basket and checks where its grade fee went, against the pool's own delta and LP fee
+  function _swapAndCheck(uint256 _b, SwapParams memory _params, uint24 _gradeFee) internal {
+    bool _unspecified1 = (_params.amountSpecified < 0) == _params.zeroForOne;
+    uint256 _feeId = (_unspecified1 ? Currency.wrap(_QUOTE) : _poolKeys[_b].currency0).toId();
+    address _manager = seat.manager(baskets[_b]);
     uint256 _claimsBefore = manager.balanceOf(_manager, _feeId);
     uint256 _totalBefore = _totalClaims(_feeId);
     vm.recordLogs();
-    BalanceDelta _paid = swapRouter.swap(_poolKey, _params, PoolSwapTest.TestSettings(false, false), '');
+    BalanceDelta _paid = swapRouter.swap(_poolKeys[_b], _params, PoolSwapTest.TestSettings(false, false), '');
     (BalanceDelta _raw, uint24 _lpFee) = _poolSwap();
     int256 _rawUnspecified = _unspecified1 ? _raw.amount1() : _raw.amount0();
     // The hook delta is the gap between the pool's delta and what the swapper paid
@@ -105,90 +207,55 @@ contract StarrHookSequenceHandler is StarrHarness {
     assertEq(_fee, _seated ? FixedPointMathLib.abs(_rawUnspecified) * _gradeFee / 1e6 : 0, 'hook fee');
     assertEq(manager.balanceOf(_manager, _feeId) - _claimsBefore, _fee, 'fee not minted to the manager');
     assertEq(_totalClaims(_feeId) - _totalBefore, _fee, 'claims minted to another account');
-    feesCharged[_unspecified1 ? 1 : 0] += _fee;
+    feesCharged[_unspecified1 ? 2 : _b] += _fee;
   }
 
-  /// @notice A bidder makes the seat its operator and turns part of its claims into tokens
-  function claimFees(uint256 _who, bool _one, uint256 _amount) external {
-    address _owner = bidders[_who % 3];
-    Currency _currency = _one ? currency1 : currency0;
-    uint256 _held = manager.balanceOf(_owner, _currency.toId());
-    uint256 _tokens = _currency.balanceOf(_owner);
-    _amount = bound(_amount, 0, _held);
-    vm.startPrank(_owner);
-    manager.setOperator(address(seat), true);
-    seat.claimFees(_currency, _amount);
-    vm.stopPrank();
-    assertEq(manager.balanceOf(_owner, _currency.toId()), _held - _amount, 'claims not burned from the caller');
-    assertEq(_currency.balanceOf(_owner) - _tokens, _amount, 'tokens not paid to the caller');
-    feesClaimed[_one ? 1 : 0] += _amount;
+  /// @dev The rent a drip of basket `_b` owes now, from its own seat words: the vested rent and the carry not yet
+  ///      donated, capped at one 1-hour window of the rent and the carry
+  function _dueRent(uint256 _b) internal view returns (uint256) {
+    uint256 _slot = uint256(keccak256(abi.encode(baskets[_b], uint256(13))));
+    uint256[5] memory _w;
+    for (uint256 _i; _i < 5; ++_i) {
+      _w[_i] = uint256(vm.load(address(seat), bytes32(_slot + 2 + _i)));
+    }
+    // term end, rent, rent donated, carry and last drip; the term packs its end above the manager's 160 bits
+    (uint256 _end, uint256 _rent, uint256 _donated, uint256 _carry) = (uint40(_w[0] >> 160), _w[1], _w[2], _w[3]);
+    uint256 _term = seat.TERM_DURATION();
+    uint256 _vested = _end == 0 ? 0 : _rent * FixedPointMathLib.min(block.timestamp + _term - _end, _term) / _term;
+    uint256 _window = FixedPointMathLib.min(block.timestamp - _w[4], 1 hours);
+    return
+      FixedPointMathLib.min(_carry + _vested - _donated, FixedPointMathLib.mulDivUp(_rent + _carry, _window, _term));
   }
 
-  /// @notice Bids at or above the floor from a funded bidder, which reverts while frozen
-  function bid(uint256 _who, uint256 _amount) external {
-    IStarrSeatAuction.Auction memory _open = seat.auction(basket);
-    if (block.timestamp < seat.term(basket).end || (_open.end != 0 && block.timestamp >= _open.end)) return;
-    (uint8 _notch, bool _frozen) = reader.riskOf(basket);
-    uint256 _floor =
-      FixedPointMathLib.max(seat.minRent(_notch), _open.amount + FixedPointMathLib.mulDivUp(_open.amount, 500, 10_000));
-    _amount = bound(_amount, _floor, _floor + 1e12);
-    address _bidder = bidders[_who % 3];
-    currency1.transfer(_bidder, _amount);
-    vm.startPrank(_bidder);
-    IERC20Minimal(Currency.unwrap(currency1)).approve(address(seat), _amount);
-    if (_frozen) vm.expectRevert(IStarrSeatAuction.StarrSeatAuction_Frozen.selector);
-    seat.bid(basket, _amount);
-    vm.stopPrank();
-  }
-
-  /// @notice Settles the open auction after warping past its end
-  function settle() external {
-    IStarrSeatAuction.Auction memory _open = seat.auction(basket);
-    if (_open.bidder == address(0)) return;
-    if (block.timestamp < _open.end) vm.warp(_open.end);
-    seat.settle(basket);
-    rentPaid += _open.amount;
-  }
-
-  /// @notice Pays a bidder's refund
-  function withdrawRefund(uint256 _who) external {
-    vm.prank(bidders[_who % 3]);
-    seat.withdrawRefund();
-  }
-
-  /// @notice Drips, booking the rent it sends to the PoolManager
-  function drip() external {
-    uint256 _escrow = currency1.balanceOf(address(seat));
-    seat.drip(basket);
-    rentDonated += _escrow - currency1.balanceOf(address(seat));
-  }
-
-  /// @notice Regrades, freezes or unfreezes the basket; notches above 11 read as 11
-  function setRisk(uint8 _notch, bool _frozen) external {
-    reader.setRisk(basket, _notch, _frozen);
-  }
-
-  /// @notice Moves the clock forward; the fuzzer keeps a handler's warps across calls
-  function warp(uint256 _seconds) external {
-    vm.warp(block.timestamp + bound(_seconds, 1, 12 hours));
-  }
-
-  /// @notice Removes part or all of the LP position, frozen or not, or re-adds it once empty
-  function modifyLiquidity(uint256 _amount) external {
-    // Liquidity stays 0 or at least 1e9, since the test router reverts a removal that returns no tokens, and an
-    // add happens only on an empty position, since it also reverts an add whose collected fees exceed the deposit
-    int256 _delta = _liquidity == 0
-      ? int256(bound(_amount, 1e9, 1e18))
-      : -int256(_liquidity <= 2e9 ? _liquidity : bound(_amount, 1e9, _liquidity - 1e9));
-    modifyLiquidityRouter.modifyLiquidity(_poolKey, ModifyLiquidityParams(-60, 60, _delta, 0), '');
-    _liquidity = uint256(int256(_liquidity) + _delta);
+  /// @dev Hashes a basket's seat words (auction, term, rent, rent donated, carry, last drip), its pool's price,
+  ///      liquidity and fee growth, and its grade
+  function _snapshot(uint256 _b) internal view returns (bytes32) {
+    uint256 _slot = uint256(keccak256(abi.encode(baskets[_b], uint256(13))));
+    bytes32[7] memory _seat;
+    for (uint256 _i; _i < 7; ++_i) {
+      _seat[_i] = vm.load(address(seat), bytes32(_slot + _i));
+    }
+    PoolId _id = _poolKeys[_b].toId();
+    (uint256 _growth0, uint256 _growth1) = StateLibrary.getFeeGrowthGlobals(manager, _id);
+    (uint8 _notch, bool _frozen) = reader.riskOf(baskets[_b]);
+    return keccak256(
+      abi.encode(
+        _seat,
+        manager.extsload(StateLibrary._getPoolStateSlot(_id)),
+        StateLibrary.getLiquidity(manager, _id),
+        _growth0,
+        _growth1,
+        _notch,
+        _frozen
+      )
+    );
   }
 
   /// @dev Every claim the seat or a bidder, the only possible manager, holds for one currency id
   function _totalClaims(uint256 _id) internal view returns (uint256 _total) {
     _total = manager.balanceOf(address(seat), _id);
-    for (uint256 _b; _b < 3; ++_b) {
-      _total += manager.balanceOf(bidders[_b], _id);
+    for (uint256 _w; _w < 3; ++_w) {
+      _total += manager.balanceOf(bidders[_w], _id);
     }
   }
 
@@ -206,10 +273,11 @@ contract StarrHookSequenceHandler is StarrHarness {
   }
 }
 
-/// @notice Invariants of the hook and its seat auction over random sequences of swaps, bids, settles, refunds, fee
-///         claims, drips, freezes, warps and LP exits. Per-step properties live in the handler: a seated swap pays
-///         the grade fee to the manager with a zero LP fee, an unseated one pays it to LPs and mints no claims, claims
-///         burn only from the caller, swaps and bids revert while frozen, and LP exits never revert
+/// @notice Invariants of the hook and the seat auction over random sequences of swaps, bids, settles, refunds, fee
+///         claims, drips, freezes, warps and LP exits on two baskets. Per-step properties live in the handler: a seated
+///         swap pays the grade fee to the basket's manager with a zero LP fee, an unseated one pays it to LPs and
+///         mints no claims, claims burn only from the caller, swaps and bids revert while frozen, LP exits never
+///         revert, and no step on one basket moves the other's seat, pool or grade
 contract UnitStarrHookSequence is Test {
   StarrHookSequenceHandler internal _handler;
 
@@ -221,16 +289,20 @@ contract UnitStarrHookSequence is Test {
     excludeSelector(FuzzSelector(address(_handler), _excluded));
   }
 
-  /// @notice After each run, hourly drips until one donates no rent have donated exactly the rent paid in. Each drip
-  ///         pays at most 1/24 of the rent and the carry left, so a large carry drains geometrically, over days
+  /// @notice After each run, hourly drips until neither basket's drip donates rent have donated exactly each basket's
+  ///         rent paid in. Each drip pays at most 1/24 of the rent and the carry left, so a large carry drains
+  ///         geometrically, over days
   function afterInvariant() external {
     for (uint256 _i; _i < 1000; ++_i) {
-      uint256 _donated = _handler.rentDonated();
+      uint256 _donated = _handler.rentDonated(0) + _handler.rentDonated(1);
       vm.warp(block.timestamp + 1 hours);
-      _handler.drip();
-      if (_handler.rentDonated() == _donated) break;
+      _handler.drip(0);
+      _handler.drip(1);
+      if (_handler.rentDonated(0) + _handler.rentDonated(1) == _donated) break;
     }
-    assertEq(_handler.rentDonated(), _handler.rentPaid(), 'rent left in escrow or overpaid');
+    for (uint256 _b; _b < 2; ++_b) {
+      assertEq(_handler.rentDonated(_b), _handler.rentPaid(_b), 'rent left in escrow or overpaid');
+    }
   }
 
   /// forge-config: default.invariant.fail-on-revert = true
@@ -239,28 +311,31 @@ contract UnitStarrHookSequence is Test {
     IPoolManager _manager = _handler.manager();
     IStarrSeatAuction _seat = _handler.seat();
     address _hook = address(_handler.hook());
-    Currency[2] memory _currencies = [_handler.currency0(), _handler.currency1()];
-    for (uint256 _i; _i < 2; ++_i) {
-      uint256 _id = _currencies[_i].toId();
-      assertEq(_currencies[_i].balanceOf(_hook), 0, 'hook holds tokens');
+    Currency[3] memory _currencies = [
+      Currency.wrap(_handler.baskets(0)), Currency.wrap(_handler.baskets(1)), Currency.wrap(address(type(uint160).max))
+    ];
+    for (uint256 _c; _c < 3; ++_c) {
+      uint256 _id = _currencies[_c].toId();
+      assertEq(_currencies[_c].balanceOf(_hook), 0, 'hook holds tokens');
       assertEq(_manager.balanceOf(_hook, _id), 0, 'hook holds claims');
       assertEq(_manager.balanceOf(address(_seat), _id), 0, 'seat holds claims');
       uint256 _held;
-      for (uint256 _b; _b < 3; ++_b) {
-        _held += _manager.balanceOf(_handler.bidders(_b), _id);
+      for (uint256 _w; _w < 3; ++_w) {
+        _held += _manager.balanceOf(_handler.bidders(_w), _id);
       }
-      assertEq(_held + _handler.feesClaimed(_i), _handler.feesCharged(_i), 'claims held and claimed differ from fees');
+      assertEq(_held + _handler.feesClaimed(_c), _handler.feesCharged(_c), 'claims held and claimed differ from fees');
     }
 
-    uint256 _refunds;
-    for (uint256 _b; _b < 3; ++_b) {
-      _refunds += _seat.refunds(_handler.bidders(_b));
+    uint256 _escrow;
+    for (uint256 _w; _w < 3; ++_w) {
+      _escrow += _seat.refunds(_handler.bidders(_w));
     }
-    assertLe(_handler.rentDonated(), _handler.rentPaid(), 'more rent donated than paid in');
+    for (uint256 _b; _b < 2; ++_b) {
+      assertLe(_handler.rentDonated(_b), _handler.rentPaid(_b), 'more rent donated than paid in');
+      _escrow += _seat.auction(_handler.baskets(_b)).amount + _handler.rentPaid(_b) - _handler.rentDonated(_b);
+    }
     assertEq(
-      _currencies[1].balanceOf(address(_seat)),
-      _seat.auction(_handler.basket()).amount + _refunds + _handler.rentPaid() - _handler.rentDonated(),
-      'escrow differs from the open bid, refunds and undonated rent'
+      _currencies[2].balanceOf(address(_seat)), _escrow, 'escrow differs from the open bids, refunds and undonated rent'
     );
   }
 }

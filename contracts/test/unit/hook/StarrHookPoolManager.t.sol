@@ -165,6 +165,33 @@ contract UnitStarrHookPoolManager is StarrHarness {
     assertEq(_growth0 + _growth1, 0, 'LPs earned a fee while seated');
   }
 
+  function test_Swap_WhenTwoBasketsRunSideBySide() external {
+    _initWithLiquidity();
+    address _other = _createBasket(_factory, _reader);
+    PoolKey memory _otherKey = _hook.poolKeyOf(_other);
+    manager.initialize(_otherKey, TickMath.getSqrtPriceAtTick(0));
+    modifyLiquidityRouter.modifyLiquidity(_otherKey, ModifyLiquidityParams(-60, 60, 1e18, 0), '');
+    _reader.setRisk(_other, 8, false);
+    _seatManager();
+    uint256 _claims = _claimsOf(_manager);
+
+    // The other basket is unseated: its LPs earn its own grade fee and nobody earns claims
+    swapRouter.swap(
+      _otherKey,
+      SwapParams(true, -int256(_AMOUNT_IN), TickMath.MIN_SQRT_PRICE + 1),
+      PoolSwapTest.TestSettings(false, false),
+      ''
+    );
+    (uint256 _growth0,) = StateLibrary.getFeeGrowthGlobals(manager, _otherKey.toId());
+    uint256 _lpFee = (_growth0 * StateLibrary.getLiquidity(manager, _otherKey.toId())) >> 128;
+    assertApproxEqAbs(_lpFee, _AMOUNT_IN * _hook.feeByNotch(8) / 1e6, 2, 'LP fee of the other basket');
+    assertEq(_seat.manager(_other), address(0), 'manager of the other basket');
+    assertEq(_claimsOf(_manager), _claims, 'claims from the other basket');
+
+    // The seated basket still pays its manager at its own grade
+    assertGt(_swapAndCheck(true, true, _AMOUNT_IN), 0);
+  }
+
   function test_Swap_WhenTheManagerCodeReverts() external {
     _initWithLiquidity();
     _seatManager();
