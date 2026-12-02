@@ -22,8 +22,8 @@ contract UnitStarrSeatAuctionPoolManager is PoolManagerHarness, IUnlockCallback 
   uint40 internal constant _TERM = 1 days;
   // odd, so half a term rounds down
   uint256 internal constant _RENT = 1_000_001;
-  // One hour of the 1-day term's rent, the most one drip donates, rounded up
-  uint256 internal constant _WINDOW_RENT = 41_667;
+  // The rent vested over half the term
+  uint256 internal constant _HALF_RENT = 500_000;
   // The keeper tip of a 1-hour window, paid out of the rent each drip moves
   uint256 internal constant _TIP = 1000;
   uint256 internal constant _CLAIM0 = 300_000;
@@ -55,18 +55,17 @@ contract UnitStarrSeatAuctionPoolManager is PoolManagerHarness, IUnlockCallback 
     IERC20Minimal(Currency.unwrap(currency1)).approve(address(_seat), type(uint256).max);
   }
 
-  function test_Drip_WhenJustInTimeLiquidityIsAdded() external {
+  function test_Drip_WhenIdleForHalfATerm() external {
     _addLiquidity(-60, 60);
     _seatTerm(_RENT);
     vm.warp(block.timestamp + _TERM / 2);
 
-    // A position 99 times the resting one, added right before the drip, shares one window, not half the rent
-    modifyLiquidityRouter.modifyLiquidity(_poolKey, ModifyLiquidityParams(-60, 60, 99e18, 0), '');
+    // Uncapped: every swap and liquidity change accrues first, so the liquidity in range now was in range all along
     vm.expectEmit(address(_seat));
-    emit IStarrSeatAuction.Dripped(_basket, _WINDOW_RENT - _TIP);
+    emit IStarrSeatAuction.Dripped(_basket, _HALF_RENT - _TIP);
     _drip();
-    assertEq(_escrow(), _RENT - _WINDOW_RENT, 'the rest of the vested rent stays due');
-    _assertPaid(_WINDOW_RENT, _TIP);
+    assertEq(_escrow(), _RENT - _HALF_RENT, 'the rest of the rent vests later');
+    _assertPaid(_HALF_RENT, _TIP);
   }
 
   function test_Drip_WhenCalledTwiceInOneBlock() external {
@@ -78,8 +77,8 @@ contract UnitStarrSeatAuctionPoolManager is PoolManagerHarness, IUnlockCallback 
     vm.recordLogs();
     _drip();
     assertEq(vm.getRecordedLogs().length, 0, 'no second donate');
-    assertEq(_escrow(), _RENT - _WINDOW_RENT);
-    _assertPaid(_WINDOW_RENT, _TIP);
+    assertEq(_escrow(), _RENT - _HALF_RENT);
+    _assertPaid(_HALF_RENT, _TIP);
   }
 
   function test_Drip_WhenAKeeperDripsEveryWindow() external {
@@ -104,11 +103,15 @@ contract UnitStarrSeatAuctionPoolManager is PoolManagerHarness, IUnlockCallback 
     (, uint256 _growth1) = StateLibrary.getFeeGrowthGlobals(manager, _poolKey.toId());
     assertEq(_growth1, 0);
 
-    // The empty drip did not start a window, so this one in the same block still donates one
+    // Nobody was in range, so the vested half moved to the carry: liquidity added now earns none of it at once
     _addLiquidity(-60, 60);
     _drip();
-    assertEq(_escrow(), _RENT - _WINDOW_RENT);
-    _assertPaid(_WINDOW_RENT, _TIP);
+    assertEq(_escrow(), _RENT, 'paid out twice in one block');
+    // An hour later: that hour of the rent, 41_667, and the carry's share of the hour, 20_834 rounded up
+    vm.warp(block.timestamp + 1 hours);
+    _drip();
+    assertEq(_escrow(), _RENT - 62_501);
+    _assertPaid(62_501, _TIP);
   }
 
   function test_Drip_WhenTheSeatHoldsClaims() external {
@@ -165,18 +168,17 @@ contract UnitStarrSeatAuctionPoolManager is PoolManagerHarness, IUnlockCallback 
     vm.warp(block.timestamp + _TERM / 2);
     _seatTerm(2 * _RENT);
 
-    // One window of the new rent and the carry: (2 * _RENT + _RENT - _WINDOW_RENT) / 24
+    // An hour of the new rent, 83_333, and the carry's share of the 47_700 s since the last payout, of 500_001,
+    // 276_043 rounded up
     vm.warp(block.timestamp + 1 hours);
     vm.expectEmit(address(_seat));
-    emit IStarrSeatAuction.Dripped(_basket, 123_264 - _TIP);
+    emit IStarrSeatAuction.Dripped(_basket, 83_333 + 276_043 - _TIP);
     _drip();
-    for (uint256 _i = 1; _i < 2 * _TERM / 1 hours; ++_i) {
-      vm.warp(block.timestamp + 1 hours);
-      _drip();
-    }
-    assertEq(_escrow(), 0, 'hourly drips drain the carry and the second rent');
-    // 35 drips moved rent, each tipping a full window; the later ones found nothing due and tipped nothing
-    _assertPaid(3 * _RENT, 35 * _TIP);
+    // A term later the rent has vested and the carry's share is all of it
+    vm.warp(block.timestamp + _TERM);
+    _drip();
+    assertEq(_escrow(), 0, 'the carry and the second rent are paid out');
+    _assertPaid(3 * _RENT, 3 * _TIP);
   }
 
   function test_UnlockCallback_WhenTheCallerIsNotThePoolManager() external {

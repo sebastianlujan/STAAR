@@ -162,9 +162,7 @@ contract StarrHookSequenceHandler is StarrHarness {
   ///         in range: the keeper's tip, and the rest to the PoolManager. Books both
   function drip(uint256 _b) public isolated(_b) {
     _b %= 2;
-    uint256 _due;
-    uint256 _tip;
-    if (StateLibrary.getLiquidity(manager, _poolKeys[_b].toId()) != 0) (_due, _tip) = _dueRent(_b);
+    (uint256 _due, uint256 _tip) = _dueRent(_b);
     uint256 _escrow = IERC20Minimal(_QUOTE).balanceOf(address(seat));
     uint256 _tips = IERC20Minimal(_QUOTE).balanceOf(keeper);
     vm.prank(keeper);
@@ -218,22 +216,23 @@ contract StarrHookSequenceHandler is StarrHarness {
     feesCharged[_unspecified1 ? 2 : _b] += _fee;
   }
 
-  /// @dev The rent a drip of basket `_b` owes now, from its own seat words: the vested rent and the carry not yet
-  ///      paid out, capped at one 1-hour window of the rent and the carry; and the keeper's tip out of it, the
-  ///      window's share of the hourly tip
+  /// @dev The rent a payout of basket `_b` moves now, from its own seat words: the rent vested since the last payout
+  ///      and the carry's share of that time, rounded up, or nothing with no liquidity in range; and a drip's tip out
+  ///      of it, the hourly tip prorated to that time, counting at most one hour
   function _dueRent(uint256 _b) internal view returns (uint256 _due, uint256 _tip) {
+    if (StateLibrary.getLiquidity(manager, _poolKeys[_b].toId()) == 0) return (0, 0);
     uint256 _slot = uint256(keccak256(abi.encode(baskets[_b], uint256(13))));
     uint256[5] memory _w;
     for (uint256 _i; _i < 5; ++_i) {
       _w[_i] = uint256(vm.load(address(seat), bytes32(_slot + 2 + _i)));
     }
-    // term end, rent, rent paid, carry and last drip; the term packs its end above the manager's 160 bits
+    // term end, rent, rent paid, carry and last payout; the term packs its end above the manager's 160 bits
     (uint256 _end, uint256 _rent, uint256 _paid, uint256 _carry) = (uint40(_w[0] >> 160), _w[1], _w[2], _w[3]);
     uint256 _term = seat.TERM_DURATION();
     uint256 _vested = _end == 0 ? 0 : _rent * FixedPointMathLib.min(block.timestamp + _term - _end, _term) / _term;
-    uint256 _window = FixedPointMathLib.min(block.timestamp - _w[4], 1 hours);
-    _due = FixedPointMathLib.min(_carry + _vested - _paid, FixedPointMathLib.mulDivUp(_rent + _carry, _window, _term));
-    _tip = FixedPointMathLib.min(seat.KEEPER_TIP() * _window / 1 hours, _due);
+    uint256 _elapsed = block.timestamp - _w[4];
+    _due = _vested - _paid + FixedPointMathLib.min(_carry, FixedPointMathLib.mulDivUp(_carry, _elapsed, _term));
+    _tip = FixedPointMathLib.min(seat.KEEPER_TIP() * FixedPointMathLib.min(_elapsed, 1 hours) / 1 hours, _due);
   }
 
   /// @dev Hashes a basket's seat words (auction, term, rent, rent paid, carry, last drip), its pool's price,
@@ -298,17 +297,12 @@ contract UnitStarrHookSequence is Test {
     excludeSelector(FuzzSelector(address(_handler), _excluded));
   }
 
-  /// @notice After each run, hourly drips until neither basket's drip moves rent have paid out exactly each basket's
-  ///         rent paid in, as donations plus tips. Each drip pays at most 1/24 of the rent and the carry left, so a
-  ///         large carry drains geometrically, over days
+  /// @notice After each run, one drip a term later has paid out exactly each basket's rent paid in, as donations plus
+  ///         tips: every term has ended, so its rent has vested, and the carry's share of a term is all of it
   function afterInvariant() external {
-    for (uint256 _i; _i < 1000; ++_i) {
-      uint256 _out = _paidOut(0) + _paidOut(1);
-      vm.warp(block.timestamp + 1 hours);
-      _handler.drip(0);
-      _handler.drip(1);
-      if (_paidOut(0) + _paidOut(1) == _out) break;
-    }
+    vm.warp(block.timestamp + _handler.seat().TERM_DURATION());
+    _handler.drip(0);
+    _handler.drip(1);
     for (uint256 _b; _b < 2; ++_b) {
       assertEq(_paidOut(_b), _handler.rentPaid(_b), 'rent left in escrow or overpaid');
     }

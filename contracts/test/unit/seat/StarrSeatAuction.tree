@@ -47,12 +47,27 @@ UnitStarrSeatAuction
 │   └── it should poke the grade and pay no tip
 ├── when a drip finds rent due
 │   ├── it should poke the grade
-│   ├── it should pay the caller the tip prorated to the window since the last drip
+│   ├── it should pay the caller the tip prorated to the time since the last payout
 │   ├── it should donate the rest
 │   └── it should count the tip as rent paid
 ├── when the tip covers the due rent
 │   └── it should pay all of it as the tip and donate nothing
 ├── when dripping on a frozen grade
 │   └── it should still poke the grade, tip and donate
-└── when the poke reverts
-    └── it should still tip and donate
+├── when the poke reverts
+│   └── it should still tip and donate
+├── when a drip comes after hours idle
+│   └── it should donate all the rent vested since the last payout and tip at most one hour
+├── when the carry pays out
+│   └── it should pay the carry's share of the time since the last payout, all of it after a term or more
+├── when anyone but the hook accrues
+│   └── it should revert with StarrSeatAuction_NotHook
+├── when the hook accrues rent due
+│   ├── it should donate the rent vested since the last payout without a tip
+│   └── it should pay the PoolManager inside the caller's unlock
+├── when the hook accrues twice in one block
+│   └── it should pay out once
+├── when the hook accrues with no liquidity in range
+│   └── it should move the vested rent to the carry and donate nothing
+└── when the pool manager credits less than the rent
+    └── it should revert with StarrSeatAuction_RentUnderpaid
