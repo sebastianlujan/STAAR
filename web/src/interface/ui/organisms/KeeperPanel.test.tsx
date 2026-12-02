@@ -12,7 +12,7 @@ describe('KeeperPanel', () => {
         busy={false}
         tx={{ icon: 'check', text: 'Confirmed', tone: 'good' }}
         actions={[
-          { name: 'sample', title: 'Record prices', status: 's', button: null, hint: 'Run by a keeper for now' },
+          { name: 'sample', title: 'Record prices', status: 's', button: null, hint: 'Run by the keeper each weekday after 21:05 UTC with verified round hints; one-click sampling is coming soon.' },
           { name: 'poke', title: 'Refresh grade', status: 's', button: { label: 'Refresh grade', onClick: noop, disabled: false } },
           { name: 'drip', title: 'Pay out rent', status: 's', button: { label: 'Pay out rent', onClick: noop, disabled: true } },
         ]}
@@ -20,7 +20,7 @@ describe('KeeperPanel', () => {
     );
     expect(html).toContain('Anyone can call these');
     expect(['sample', 'poke', 'drip'].every((name) => html.includes(`<code>${name}</code>`))).toBe(true);
-    expect(html.match(/Coming soon/g)).toHaveLength(2);
+    expect(html.match(/Coming soon/g)).toHaveLength(1);
     expect(html).toContain('Confirmed');
   });
 });

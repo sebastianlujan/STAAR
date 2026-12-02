@@ -23,7 +23,7 @@ export function KeeperPanel({ actions, rewards, busy, tx }: KeeperPanelProps) {
                 {button.label}
               </Button>
             ) : (
-              <ComingSoon capability="unavailable" note={hint} />
+              <span className={styles.status}>{hint}</span>
             )}
           </li>
         ))}

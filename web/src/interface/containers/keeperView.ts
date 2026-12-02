@@ -13,7 +13,7 @@ export function keeperActionsOf({ health }: ProtocolRow, caps: Caps, calls: Call
       title: 'Record prices',
       status: `Last sampled ${health.lastSampled}, ${health.marketSamples} market samples`,
       button: null,
-      hint: 'Run by a keeper for now',
+      hint: 'Run by the keeper each weekday after 21:05 UTC with verified round hints; one-click sampling is coming soon.',
     },
     {
       name: 'poke',

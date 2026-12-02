@@ -1,7 +1,8 @@
 import type { ChartPoint } from '../../application/use-cases/getBasketHistory';
 import type { NavView } from '../../application/use-cases/watchBasketNav';
 import type { RiskView } from '../../application/use-cases/riskView';
-import { directionOf, formatChange, formatFee, formatRemaining, formatUsd } from '../format';
+import { feeText } from '../../domain/fee';
+import { directionOf, formatChange, formatRemaining, formatUsd } from '../format';
 import type { BasketHeaderProps } from '../ui/organisms/BasketHeader';
 
 export type Scrub = { point: ChartPoint; range: string };
@@ -22,7 +23,7 @@ export const basketHeaderProps = (nav: NavView, risk: RiskView, scrub: Scrub | n
     marketOpen: nav.marketOpen,
     pending: risk.pending && {
       letter: risk.pending.letter,
-      percent: formatFee(risk.pending.feePips),
+      percent: feeText(risk.pending.feePips),
       remaining: formatRemaining(risk.pending.remaining),
       estimate: risk.pending.estimate,
     },
