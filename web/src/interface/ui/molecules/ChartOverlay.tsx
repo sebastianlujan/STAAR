@@ -1,6 +1,6 @@
 'use client';
 
-import type { IChartApi, UTCTimestamp } from 'lightweight-charts';
+import type { IChartApi, Logical, UTCTimestamp } from 'lightweight-charts';
 import { useEffect, useState } from 'react';
 import type { Overlays } from '../../../domain/overlays';
 import styles from './ChartOverlay.module.css';
@@ -21,7 +21,11 @@ export function ChartOverlay({ api, overlays }: { api: IChartApi | null; overlay
   }, [api]);
 
   if (api === null) return null;
-  const x = (t: number) => api.timeScale().timeToCoordinate(t as UTCTimestamp);
+  // events fall between bars, so snap to the nearest bar index
+  const x = (t: number) => {
+    const index = api.timeScale().timeToIndex(t as UTCTimestamp, true);
+    return index === null ? null : api.timeScale().logicalToCoordinate(Number(index) as Logical);
+  };
   const span = (from: number, to: number) => {
     const left = x(from);
     const right = x(to);

@@ -1,5 +1,6 @@
+import { feeOf, feePercent } from './fee';
 import { letterOf } from './grade';
-import type { Notch, Seconds } from './types';
+import type { FeeSchedule, Notch, Seconds } from './types';
 
 export type GradeChange = { t: Seconds; notch: Notch; frozen: boolean };
 
@@ -24,4 +25,13 @@ export function overlaysOf(events: readonly GradeChange[], start: Seconds, end: 
   });
   const markers = bands.slice(1).map((band) => ({ t: band.from, grade: band.grade }));
   return { bands, markers, frozen };
+}
+
+export function feeSeriesOf(events: readonly GradeChange[], start: Seconds, end: Seconds, schedule: FeeSchedule): { time: Seconds; value: number }[] {
+  const ordered = events.toSorted((a, b) => a.t - b.t);
+  const first = ordered.filter((e) => e.t <= start).at(-1) ?? ordered[0];
+  if (first === undefined || end <= start) return [];
+  const inside = ordered.filter((e) => e.t > start && e.t < end);
+  const steps = [{ t: start, notch: first.notch }, ...inside, { t: end, notch: (inside.at(-1) ?? first).notch }];
+  return steps.map((e) => ({ time: e.t, value: feePercent(feeOf(schedule, e.notch)) }));
 }
