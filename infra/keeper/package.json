@@ -4,7 +4,10 @@
   "license": "MIT",
   "type": "module",
   "scripts": {
+    "check-feeds": "node src/interface/cli/main.ts check-feeds",
+    "mirror": "node src/interface/cli/main.ts mirror",
     "test": "node --test 'test/**/*.test.ts'",
+    "tick": "node src/interface/cli/main.ts tick",
     "typecheck": "tsc"
   },
   "dependencies": {

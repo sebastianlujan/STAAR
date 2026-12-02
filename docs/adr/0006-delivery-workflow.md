@@ -8,7 +8,7 @@ One maintainer delivers the project in many small units before the hookathon dea
 
 ## Decision
 
-- Gitflow: `main` holds releases, `develop` is the integration branch and PR target, and work happens on `feature/<issue>-<slug>`, with `release/*` and `hotfix/*` as needed. Merging a release into `main` needs the maintainer's explicit approval.
+- Gitflow: `main` holds releases, `develop` is the integration branch and PR target, and work happens on `feature/<slug>` (chained PRs share `feature/<stem>-<slice>`; the issue is linked from the PR body, not the branch name), with `release/*` and `hotfix/*` as needed. Merging a release into `main` needs the maintainer's explicit approval.
 - Every unit goes issue → PR (`Closes #n`, test evidence, line count) → green CI → squash merge into `develop`.
 - Commits follow Conventional Commits, checked by commitlint in CI.
 - At most 400 changed lines per PR and per commit. Generated lockfiles (`pnpm-lock.yaml`, `uv.lock`, `foundry.lock`) do not count. The CI `size` job enforces both limits.

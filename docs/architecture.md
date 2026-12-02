@@ -14,7 +14,7 @@ Design rules:
 - Inputs are verified, not trusted. Chainlink round hints are checked on-chain. A fundamentals reporter, trusted to move a grade by at most one notch, is planned, not built.
 - It fails closed: an unset grade, a frozen leg or a grade not poked for 25h (73h Sat to Mon) halts swaps and bids; LP exits still work.
 
-Legend: green nodes are built; amber nodes are built for one pool and become singletons keyed by basket in #106; dashed nodes are planned. Uniswap, Chainlink, anvil and the stock tokens come from others. Planned, not built: the keeper (#86), the web API and the reporter. Until #85 the deploy script grades a fixed basket and trades a SPY/USDG stand-in pool.
+Legend: green nodes are built; amber nodes are built for one pool and become singletons keyed by basket in #106; dashed nodes are planned. Uniswap, Chainlink, anvil and the stock tokens come from others. The keeper runs as `contracts/script/Keeper.s.sol` (one-shot) and as the scheduled service in `infra/keeper`. Planned, not built: the web API and the reporter. Until #85 the deploy script grades a fixed basket and trades a SPY/USDG stand-in pool.
 
 ## 1. System
 
