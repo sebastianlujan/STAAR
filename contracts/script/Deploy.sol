@@ -33,8 +33,9 @@ contract Deploy is Script {
   /// @notice Where the sim writes its calibrated parameters, relative to the project root (not under it, so no leading slash)
   string internal constant _PARAMS_PATH = '../sim/out/params.json';
   address internal constant _CREATE2_DEPLOYER = 0x4e59b44847b379578588920cA78FbF26c0B4956C;
-  uint160 internal constant _HOOK_FLAGS =
-    Hooks.BEFORE_INITIALIZE_FLAG | Hooks.BEFORE_SWAP_FLAG | Hooks.AFTER_SWAP_FLAG | Hooks.AFTER_SWAP_RETURNS_DELTA_FLAG;
+  uint160 internal constant _HOOK_FLAGS = Hooks.BEFORE_INITIALIZE_FLAG | Hooks.BEFORE_ADD_LIQUIDITY_FLAG
+    | Hooks.BEFORE_REMOVE_LIQUIDITY_FLAG | Hooks.BEFORE_SWAP_FLAG | Hooks.AFTER_SWAP_FLAG
+    | Hooks.AFTER_SWAP_RETURNS_DELTA_FLAG;
   uint40 internal constant _AUCTION_DURATION = 15 minutes;
   uint40 internal constant _TERM_DURATION = 1 days;
   /// @notice 0.05 USDG per hourly drip, above the cost of a 370k-gas drip at the chain's 0.02 gwei (7.4e-6 ETH): at

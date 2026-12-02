@@ -15,7 +15,7 @@ UnitStarrHook
 ├── when reading a basket's pool key
 │   └── it should return the basket, the quote, the dynamic fee flag, the tick spacing and the hook
 ├── when reading permissions
-│   └── it should enable only beforeInitialize, beforeSwap, afterSwap and afterSwapReturnDelta
+│   └── it should enable only beforeInitialize, the two before-liquidity callbacks, beforeSwap, afterSwap and afterSwapReturnDelta
 ├── when the notch is above 11
 │   └── it should clamp the fee to notch 11
 ├── when the caller is not the pool manager
@@ -41,6 +41,10 @@ UnitStarrHook
 │   └── it should return a zero LP fee with the override flag
 ├── when no manager is seated after a swap
 │   └── it should return a zero delta without minting
+├── when a swap or liquidity change begins
+│   └── it should have the seat accrue the basket's rent first
+├── when the accrual reverts
+│   └── it should still return the selector, so no swap or LP is blocked
 ├── when the fees are valid
 │   └── it should keep every fee at most the ceiling and monotone
 └── when calling an admin selector

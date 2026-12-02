@@ -107,6 +107,8 @@ contract Demo is Deploy {
     vm.startBroadcast();
     (, address _sender,) = vm.readCallers();
     _seat.settle(vm.envAddress('DEMO_BASKET'));
+    // The chain mines the swap after the settle, so its accrual pays out rent; a later second sizes its gas for that
+    vm.warp(block.timestamp + 1);
     vm.recordLogs();
     PoolSwapTest(payable(vm.envAddress('DEMO_SWAP_ROUTER')))
       .swap(

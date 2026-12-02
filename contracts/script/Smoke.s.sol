@@ -146,6 +146,8 @@ contract Smoke is Demo {
     vm.assertEq(_seat.manager(_c.basket), _c.user, 'settle did not seat the smoke account');
 
     uint256 _growth = _feeGrowth(_c, true);
+    // The chain mines the swap after the settle, so its accrual pays out rent; a later second sizes its gas for that
+    vm.warp(block.timestamp + 1);
     vm.recordLogs();
     _swap(_c, true, SafeCastLib.toUint128(_AMOUNT_IN));
     vm.assertEq(_feeGrowth(_c, true), _growth, 'LPs earned a fee while seated');
