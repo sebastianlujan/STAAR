@@ -1,4 +1,5 @@
 export const SLIPPAGE_BPS = 50;
+export const BASKET_DECIMALS = 18;
 
 export function parseAmount(text: string, decimals: number): bigint | null {
   const match = /^(\d+)(?:\.(\d*))?$/.exec(text.trim());

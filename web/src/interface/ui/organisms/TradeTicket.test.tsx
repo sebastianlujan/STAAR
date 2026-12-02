@@ -24,6 +24,13 @@ describe('TradeTicket', () => {
     expect(html).not.toContain('disabled=""');
   });
 
+  it('lists the legs and the balance for a mint', () => {
+    const html = renderToStaticMarkup(<TradeTicket {...props} rows={null} balance="Balance 2" label="Shares to mint" listing={[['SPY you deposit', '1.5']]} />);
+    expect(html).toContain('SPY you deposit');
+    expect(html).toContain('Balance 2');
+    expect(html).toContain('Shares to mint');
+  });
+
   it('frosts the ticket and disables the action when paused', () => {
     const html = renderToStaticMarkup(<TradeTicket {...props} frozen={{ reason: 'TSLA is paused.' }} rows={null} quoteNote="Quotes resume" cta={{ ...props.cta, disabled: true, label: 'Buy paused', reason: 'Swaps are paused for safety. LP exits stay open.' }} />);
     expect(html).toContain('data-frozen="true"');

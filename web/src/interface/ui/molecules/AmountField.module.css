@@ -31,3 +31,9 @@
   font-size: 1.25rem;
   outline: none;
 }
+
+.label {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+}

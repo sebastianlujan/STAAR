@@ -153,6 +153,7 @@ export const createFakeTrade = (capabilities: Capabilities<'long' | 'mintRedeem'
   mint: async () => tx,
   redeem: async () => tx,
   claimOwed: async () => tx,
+  balanceOf: async () => null,
 });
 
 export const createFakeShortMarket = (capabilities: Capabilities<'short'> = {}, tx: TxResult = unavailable): ShortMarketPort => ({
