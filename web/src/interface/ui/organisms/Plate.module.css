@@ -1,0 +1,32 @@
+.plate {
+  display: grid;
+  gap: var(--space-4);
+  max-width: 72rem;
+  margin: 0 auto;
+  padding: var(--space-8) var(--space-5);
+  scroll-margin-top: var(--space-8);
+}
+
+.numeral {
+  margin: 0;
+  color: var(--copper);
+  font: 600 0.75rem/1 var(--font-mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.title {
+  max-width: 24ch;
+  font-size: clamp(1.75rem, 4vw, 2.75rem);
+}
+
+.body {
+  display: grid;
+  gap: var(--space-4);
+  max-width: 44rem;
+  color: var(--muted);
+}
+
+.body p {
+  margin: 0;
+}
