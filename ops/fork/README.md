@@ -5,18 +5,61 @@ One Node process (built-ins only) that lets reviewers use STARR on the local anv
 ## Run
 
 ```sh
-anvil --fork-url <robinhood-chain-rpc> --chain-id 466399   # binds 127.0.0.1:8545
-cp ops/fork/config.example.json ops/fork/config.json       # then fill in the deployed addresses
-node ops/fork/serve.mjs
-cloudflared tunnel --url http://127.0.0.1:8095             # the only public path
+pnpm fork:up                                    # anvil, deployment, smoke run, config.json and server
+cloudflared tunnel --url http://127.0.0.1:8095  # the only public path
 ```
+
+Settings come from `.env` at the repo root (copy `.env.example`). Set `STARR_FORK_URL` to an archive RPC so the fork stays readable for hours; empty falls back to the keyless drpc endpoint.
+
+`ops/fork/up.mjs` needs Node, anvil and forge, and runs from any directory:
+
+1. Stops the anvil and server that its last run on the same anvil port started (pids in `ops/fork/.run/`, checked against their command lines), and refuses a port that anything else holds.
+2. Starts anvil from `STARR_FORK_URL` with chain id 466399 and `--block-time 5 --mixed-mining`, so `latest` keeps a current timestamp while transactions confirm at once. Retried up to 3 times.
+3. Clears the EIP-7702 delegation code that anvil accounts #0 (deployer) and #9 (faucet) carry on 4663.
+4. Runs `Demo.demo()` with `DEMO_BID=false`, so the seat is free for reviewers, then the smoke run below. Each script run is retried up to 3 times: the archive RPC sometimes routes a read to a pruned upstream, and forge sends nothing until a run's simulation passes.
+5. Writes `STARR_CONFIG` from `config.example.json` and the deployment, reading USDG, the legs and their symbols on chain.
+6. Starts `serve.mjs` and checks through it that `/config.json` is the new file, `/rpc` answers chain id `0x71ddf` and a fresh address holds 0 USDG.
+
+It prints a summary of the addresses. A failed step exits non-zero with the end of its log; logs are in `ops/fork/.run/`, and rerunning is the retry. The tunnel keeps working across rebuilds because the server comes back on the same port.
 
 | Env | Default | Meaning |
 | --- | --- | --- |
-| `STARR_PORT` | `8095` | Port on 127.0.0.1 |
-| `STARR_ANVIL` | `http://127.0.0.1:8545` | anvil JSON-RPC URL |
+| `STARR_FORK_URL` | `https://robinhood.drpc.org` | Archive RPC to fork; keyless and flaky at times |
+| `STARR_ANVIL_PORT` | `8545` | anvil port on 127.0.0.1 |
+| `STARR_PORT` | `8095` | Server port on 127.0.0.1 |
+| `STARR_ANVIL` | `http://127.0.0.1:8545` | anvil JSON-RPC URL for `serve.mjs` run alone; `fork:up` sets it |
 | `STARR_WEB_ROOT` | `web/grade-card` | Static files, relative to the repo root or absolute |
-| `STARR_CONFIG` | `ops/fork/config.json` | Deployment config (gitignored) |
+| `STARR_CONFIG` | `ops/fork/config.json` | Deployment config `fork:up` writes and the server reads (gitignored) |
+| `SMOKE_FULL` | unset | `true` adds the smoke steps that move time; private forks only |
+
+`https://rpc.mainnet.chain.robinhood.com` also works as `STARR_FORK_URL`, but it prunes state after about 10 minutes: use it only for a private run that finishes fast, never for the fork reviewers use.
+
+## Smoke run
+
+`contracts/script/Smoke.s.sol` proves every user flow against the deployed Uniswap periphery, from a fresh account that signs its own transactions:
+
+- Mints shares; each leg pulls `ceil(shares * units / 1e18)`.
+- Adds liquidity through the PositionManager, paying with Permit2.
+- Quotes USDG to BASKET and back with the V4Quoter and swaps through the UniversalRouter with Permit2: each output equals its quote, and LPs earn `feeByNotch(notch)` on the input.
+- Burns the position, redeems (never more than the mint pulled) and bids the rent floor.
+
+`smoke()` never moves time. Its bid is simulated, not sent, so the shared fork's seat stays free; it needs an idle seat. To rerun it against a running fork, from `contracts/` with the demo's `DEMO_BASKET` and `DEMO_HOOK` (in `config.json`): `pnpm smoke:fork`.
+
+With `SMOKE_FULL=true`, the bid is sent; then `seated()` ends the auction, settles, swaps seated through the router and claims the fee (LPs earn nothing; the claims are `abs(unspecified delta) * feeByNotch(notch) / 1e6`), and `rent()` drips one hour of rent 12 hours into the term. Forge sends a run's transactions after the run ends, so each time move takes its own run. Use private ports and config so the public stack is untouched:
+
+```sh
+STARR_ANVIL_PORT=8602 STARR_PORT=8603 STARR_CONFIG=/tmp/starr-private.json SMOKE_FULL=true pnpm fork:up
+```
+
+## Daily rebuild
+
+Fork feeds are static, so grades freeze 25 hours after the last market-feed update (73 hours from Saturday to Monday). Rebuild on weekdays after the US close, around 21:30 UTC. Each rebuild is a new fork: balances, positions and faucet limits reset, and addresses can change, so the app reads them from `/config.json`.
+
+Nothing is installed for you. A crontab line, retried because the archive RPC is flaky (cron uses the machine's local time, so shift `21` off UTC hosts; put anvil, forge, node and pnpm on `PATH`):
+
+```sh
+30 21 * * 1-5  cd /path/to/STAAR && mkdir -p ops/fork/.run && for i in 1 2 3; do pnpm fork:up && break; sleep 60; done >> ops/fork/.run/cron.log 2>&1
+```
 
 ## Routes
 

@@ -4,6 +4,7 @@
   "license": "MIT",
   "description": "STARR: risk-graded, auction-managed tokenized-stock baskets on Uniswap v4",
   "scripts": {
+    "fork:up": "node --env-file-if-exists=.env ops/fork/up.mjs",
     "prepare": "husky",
     "test:web": "node --test web/grade-card/*.test.mjs ops/fork/*.test.mjs"
   },
