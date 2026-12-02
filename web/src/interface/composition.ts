@@ -1,8 +1,10 @@
 import type { Ports } from '../application/ports/ports';
 import type { ScenarioPort } from '../application/ports/scenario';
+import type { PositionStore } from '../application/ports/positionStore';
 import type { WalletPort } from '../application/ports/wallet';
 import type { Watch } from '../application/ports/capability';
 import type { Address } from '../domain/types';
+import { createMemoryStorage, createPositionStore } from '../infrastructure/browser/positionStore';
 import { chainMismatch, isAllowedRpcUrl, isComplete, parseConfig, type ForkConfig } from '../infrastructure/config';
 import type { Eip1193 } from '../infrastructure/fork/wallet';
 import { createPreviewShortMarket } from '../infrastructure/preview/shortMarket';
@@ -18,8 +20,8 @@ export type DataSource =
   | { kind: 'fork'; chainId: number; chainName: string; watchHealth: Watch<'live' | 'offline'> }
   | { kind: 'demo'; reason: DemoReason; seed: number };
 export type ContractEntry = { label: string; address: Address };
-export type AppServices = { source: DataSource; ports: Ports; wallet: WalletPort; scenario: ScenarioPort | null; contracts: readonly ContractEntry[]; dispose: () => void };
-export type ComposeEnv = { origin: string; fetch: typeof fetch; seed: number; ethereum?: Eip1193 };
+export type AppServices = { source: DataSource; ports: Ports; wallet: WalletPort; positions: PositionStore; scenario: ScenarioPort | null; contracts: readonly ContractEntry[]; dispose: () => void };
+export type ComposeEnv = { origin: string; fetch: typeof fetch; seed: number; ethereum?: Eip1193; storage?: Pick<Storage, 'getItem' | 'setItem'> };
 export type Detection = { kind: 'fork'; config: ForkConfig } | { kind: 'demo'; reason: DemoReason };
 
 const DEFAULT_SEED = 42;
@@ -76,6 +78,7 @@ export async function detectSource(env: ComposeEnv): Promise<Detection> {
 
 export async function compose(env: ComposeEnv): Promise<AppServices> {
   const detection = await detectSource(env);
+  const positions = createPositionStore(env.storage ?? createMemoryStorage());
   if (detection.kind === 'fork') {
     const { config } = detection;
     const { createForkAdapters } = await import('../infrastructure/fork/index');
@@ -84,6 +87,7 @@ export async function compose(env: ComposeEnv): Promise<AppServices> {
       source: { kind: 'fork', chainId: config.chainId, chainName: config.chainName, watchHealth: fork.watchHealth },
       ports: { ...fork.ports, shortMarket: createPreviewShortMarket(fork.ports) },
       wallet: fork.wallet,
+      positions,
       scenario: null,
       contracts: contractsOf(config),
       dispose: fork.dispose,
@@ -96,6 +100,7 @@ export async function compose(env: ComposeEnv): Promise<AppServices> {
     source: { kind: 'demo', reason: detection.reason, seed: env.seed },
     ports: { ...adapters, shortMarket: createPreviewShortMarket(adapters) },
     wallet: createDemoWallet(),
+    positions,
     scenario,
     contracts: [],
     dispose: () => undefined,

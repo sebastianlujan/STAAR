@@ -14,7 +14,7 @@ export function ServicesProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     let mounted = true;
     let dispose = () => undefined as void;
-    void compose({ origin: window.location.origin, fetch: window.fetch.bind(window), seed: seedOf(window.location.search), ethereum: (window as Window & { ethereum?: Eip1193 }).ethereum }).then((services) => {
+    void compose({ origin: window.location.origin, fetch: window.fetch.bind(window), seed: seedOf(window.location.search), ethereum: (window as Window & { ethereum?: Eip1193 }).ethereum, storage: window.localStorage }).then((services) => {
       if (!mounted) return services.dispose();
       dispose = services.dispose;
       setState({ status: 'ready', services });

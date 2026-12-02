@@ -52,3 +52,18 @@ export function rangeAround(tick: number, spacing: number, width: number | null)
   const centre = Math.floor(tick / spacing) * spacing;
   return { tickLower: centre - width * spacing, tickUpper: centre + (width + 1) * spacing };
 }
+
+const TRANSFER_TOPIC = '0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef';
+const ZERO_TOPIC = `0x${'0'.repeat(64)}`;
+export type ReceiptLog = { address: string; topics: readonly string[] };
+
+// a mint is the position manager's ERC-721 Transfer from the zero address; ERC-20 Transfers have 3 topics
+export function mintedTokenId(logs: readonly ReceiptLog[], positionManager: string): bigint | null {
+  const mint = logs.find(({ address, topics }) => address.toLowerCase() === positionManager.toLowerCase() && topics.length === 4 && topics[0] === TRANSFER_TOPIC && topics[1] === ZERO_TOPIC);
+  return mint?.topics[3] === undefined ? null : BigInt(mint.topics[3]);
+}
+
+const signed24 = (value: bigint): number => Number(BigInt.asIntN(24, value));
+
+// PositionInfo packs poolId (200 bits), tickUpper, tickLower and the subscriber flag, high to low
+export const positionRange = (info: bigint): { tickLower: number; tickUpper: number } => ({ tickLower: signed24(info >> 8n), tickUpper: signed24(info >> 32n) });

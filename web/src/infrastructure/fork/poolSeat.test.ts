@@ -50,6 +50,11 @@ describe('fork pool', () => {
     expect(error).toBeInstanceOf(PortFailure);
     expect(error).toMatchObject({ error: { kind: 'invalid', detail: 'pool id mismatch' } });
   });
+
+  it('lists the positions of the basket pool with liquidity and range', async () => {
+    expect(await build().pool.readPositions(BASKET, [5n])).toEqual([{ tokenId: 5n, liquidity: 1000n, tickLower: 0, tickUpper: 0 }]);
+    expect(await build().pool.readPositions(BASKET, [])).toEqual([]);
+  });
 });
 
 describe('fork seat', () => {

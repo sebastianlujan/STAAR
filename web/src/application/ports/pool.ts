@@ -13,8 +13,13 @@ export type PoolSnapshot = {
 };
 export type LiquidityOrder = { basket: Address; tickLower: number; tickUpper: number; amount0Max: bigint; amount1Max: bigint };
 
+export type Position = { tokenId: bigint; liquidity: bigint; tickLower: number; tickUpper: number };
+
 export interface PoolPort extends Capable<'addRemove'> {
   readPool(basket: Address): Promise<PoolSnapshot>;
   addLiquidity(order: LiquidityOrder, onState?: TxProgress): Promise<TxResult>;
   removeLiquidity(tokenId: bigint, liquidity: bigint, onState?: TxProgress): Promise<TxResult>;
+  mintedPosition(hash: Hex): Promise<bigint | null>;
+  // ids that are burned or belong to another pool are left out
+  readPositions(basket: Address, tokenIds: readonly bigint[]): Promise<readonly Position[]>;
 }

@@ -46,3 +46,9 @@
 .range[data-in-range='false'] {
   color: var(--copper);
 }
+
+.positions {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
