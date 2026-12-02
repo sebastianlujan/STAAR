@@ -13,6 +13,7 @@ import { ctaOf, freezeReasonOf, isFrozen, quoteRowsOf } from './ticketView';
 import { useHoldings } from './useHoldings';
 import { useQuote } from './useQuote';
 import { useSubmit } from './useSubmit';
+import { gateStateOf } from './gateState';
 import { useWalletState } from './useWalletState';
 
 const USDG_DECIMALS = 6;
@@ -63,7 +64,7 @@ export function TradeTicketContainer({ side, address, symbol, risk }: TradeTicke
       quoteNote={frozen ? 'Quotes resume when swaps reopen' : quoteNote}
       frozen={frozen ? { reason: freezeReasonOf(risk.freeze) } : null}
       pending={risk.pending && { letter: risk.pending.letter, percent: feeText(risk.pending.feePips), remaining: formatRemaining(risk.pending.remaining), estimate: risk.pending.estimate }}
-      capability={ready.ports.trade.capability('long')}
+      capability={gateStateOf(ready.ports.trade.capability('long'), wallet, ready.source)}
       cta={{ ...cta, busy: submit.busy, onClick: send }}
       status={submit.status}
     />

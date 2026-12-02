@@ -3,6 +3,6 @@
   gap: var(--space-2);
 }
 
-.gate[data-capability='preview'] .body {
+.gate:not([data-capability='live']) .body {
   opacity: 0.6;
 }

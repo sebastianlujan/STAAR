@@ -25,7 +25,7 @@ export function ProtocolActions() {
                 {action.app.label}
               </a>
             ) : (
-              <ComingSoon capability="unavailable" />
+              <ComingSoon capability="comingSoon" />
             )}
           </li>
         ))}

@@ -1,10 +1,10 @@
 import { Button } from '../atoms/Button';
-import { ComingSoon, type CapabilityValue } from '../atoms/ComingSoon';
+import { ComingSoon, type GateState } from '../atoms/ComingSoon';
 import { TxStatus, type TxStatusProps } from '../molecules/TxStatus';
 import styles from './KeeperPanel.module.css';
 
 export type KeeperAction = { name: 'sample' | 'poke' | 'drip'; title: string; status: string; button: { label: string; onClick: () => void; disabled: boolean } | null; hint?: string };
-export type KeeperPanelProps = { actions: readonly KeeperAction[]; rewards: CapabilityValue; busy: boolean; tx: TxStatusProps | null };
+export type KeeperPanelProps = { actions: readonly KeeperAction[]; rewards: GateState; busy: boolean; tx: TxStatusProps | null };
 
 export function KeeperPanel({ actions, rewards, busy, tx }: KeeperPanelProps) {
   return (

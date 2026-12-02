@@ -28,7 +28,8 @@ describe('bidViewOf', () => {
   });
 
   it('needs a live seat capability', () => {
-    expect(bidViewOf(row({ kind: 'idle' }), '50', 'preview').cta.disabled).toBe(true);
+    expect(bidViewOf(row({ kind: 'idle' }), '50', 'connect').cta).toMatchObject({ disabled: true, reason: 'Connect a wallet on the fork to bid' });
+    expect(bidViewOf(row({ kind: 'idle' }), '50', 'switch').cta.reason).toBe('Switch to the fork to bid');
   });
 });
 

@@ -57,7 +57,7 @@ function RowCells({ row }: { row: MarketsTableRow }) {
           <span className={styles.symbol}>{row.symbol}</span>
         </th>
         <td colSpan={5}>
-          <Label kind="Illustrative" /> <ComingSoon capability="unavailable" />
+          <Label kind="Illustrative" /> <ComingSoon capability="comingSoon" />
         </td>
       </>
     );

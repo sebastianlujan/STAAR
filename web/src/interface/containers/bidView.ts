@@ -1,8 +1,8 @@
-import type { Capability } from '../../application/ports/capability';
 import type { CurateRow } from '../../application/use-cases/listCurate';
 import { formatAmount, parseAmount } from '../../domain/amount';
 import { feeText } from '../../domain/fee';
 import { bidCheck, breakEvenVolume, curatorPnl, minNextBid } from '../../domain/seat';
+import type { GateState } from '../ui/atoms/ComingSoon';
 import type { BreakEvenProps } from '../ui/molecules/BreakEven';
 
 const REASONS = {
@@ -11,9 +11,16 @@ const REASONS = {
   'auction-ended': 'The auction has ended. Settle it first.',
 } as const;
 
+const GATE_REASONS = {
+  connect: 'Connect a wallet on the fork to bid',
+  switch: 'Switch to the fork to bid',
+  comingSoon: 'Bidding is coming soon',
+  demo: 'Bidding needs a wallet on the fork',
+} as const;
+
 export type BidView = { amount: bigint | null; minimum: string; cta: { label: string; reason: string | null; disabled: boolean }; preview: string | null; rent: bigint };
 
-export function bidViewOf(row: CurateRow, text: string, capability: Capability): BidView {
+export function bidViewOf(row: CurateRow, text: string, gate: GateState): BidView {
   const usdg = row.currencies[1];
   const money = (value: bigint) => `${formatAmount(value, usdg.decimals, 2)} ${usdg.symbol}`;
   const high = row.epoch.kind === 'open' ? row.epoch.high : 0n;
@@ -23,7 +30,7 @@ export function bidViewOf(row: CurateRow, text: string, capability: Capability):
   const blocked = (reason: string) => ({ label: 'Place bid', reason, disabled: true });
   const cta =
     check !== null && !check.ok && check.reason !== 'below-minimum' ? blocked(REASONS[check.reason])
-    : capability !== 'live' ? blocked('Connect a wallet on the fork to bid')
+    : gate !== 'live' ? blocked(GATE_REASONS[gate])
     : check === null ? blocked('Enter an amount')
     : !check.ok ? blocked(`Bid at least ${money(min)}`)
     : { label: 'Place bid', reason: null, disabled: false };

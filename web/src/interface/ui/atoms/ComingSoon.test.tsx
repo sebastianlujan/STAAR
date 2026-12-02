@@ -8,13 +8,13 @@ describe('ComingSoon', () => {
   });
 
   it('renders the chip for preview without the note', () => {
-    const html = renderToStaticMarkup(<ComingSoon capability="preview" note="Opens a short" />);
+    const html = renderToStaticMarkup(<ComingSoon capability="demo" note="Opens a short" />);
     expect(html).toContain('Coming soon');
     expect(html).not.toContain('Opens a short');
   });
 
   it('renders the chip, the line and the link for unavailable', () => {
-    const html = renderToStaticMarkup(<ComingSoon capability="unavailable" note="Short selling" href="/adr" />);
+    const html = renderToStaticMarkup(<ComingSoon capability="comingSoon" note="Short selling" href="/adr" />);
     expect(html).toContain('Coming soon');
     expect(html).toContain('<a href="/adr">Short selling</a>');
   });

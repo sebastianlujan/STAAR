@@ -6,6 +6,7 @@ import { useServices } from '../ServicesProvider';
 import { BreakEven } from '../ui/molecules/BreakEven';
 import { BidForm } from '../ui/organisms/BidForm';
 import { bidViewOf, breakEvenOf } from './bidView';
+import { useGateOf } from './useGateOf';
 import { useTxFlow } from './useTxFlow';
 import styles from './BidContainer.module.css';
 
@@ -14,9 +15,10 @@ export function BidContainer({ row }: { row: CurateRow }) {
   const [amount, setAmount] = useState('');
   const [percent, setPercent] = useState(100);
   const flow = useTxFlow();
+  const gateOf = useGateOf();
   if (services.status !== 'ready') return null;
   const { seat } = services.services.ports;
-  const view = bidViewOf(row, amount, seat.capability('bid'));
+  const view = bidViewOf(row, amount, gateOf(seat.capability('bid')));
   const bid = view.amount;
   return (
     <div className={styles.grid}>
