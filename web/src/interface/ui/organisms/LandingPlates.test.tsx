@@ -1,9 +1,10 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { PlateOne, PlateTwo } from './LandingPlates';
+import { PlateOne, PlateThree, PlateTwo } from './LandingPlates';
 
 describe('landing plates', () => {
   it('anchors each plate for the hero link', () => {
+    expect(renderToStaticMarkup(<PlateThree>story</PlateThree>)).toContain('id="plate-3"');
     expect(renderToStaticMarkup(<PlateOne />)).toContain('id="plate-1"');
     expect(renderToStaticMarkup(<PlateTwo />)).toContain('id="plate-2"');
   });
