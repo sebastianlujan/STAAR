@@ -18,7 +18,7 @@ describe('landing plates', () => {
     const html = renderToStaticMarkup(<PlateTwo />);
     for (const letter of ['A', 'B', 'C', 'D']) expect(html).toContain(`>${letter}</span>`);
     expect(html).toContain('under 12%');
-    expect(html).toContain('0.031%');
+    for (const fee of ['0.010%', '0.013%', '0.031%', '0.100%']) expect(html).toContain(`>${fee}<`);
     expect(html).toContain('Calibrated (LVR study)');
     expect(html).not.toMatch(/notch/i);
   });

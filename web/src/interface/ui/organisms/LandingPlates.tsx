@@ -1,5 +1,5 @@
 import { bandOf } from '../../../domain/grade';
-import { calibratedFeeSchedule, feeOf, feePercent } from '../../../domain/fee';
+import { calibratedFeeSchedule, feeOf, feeText } from '../../../domain/fee';
 import { GradeBadge } from '../atoms/GradeBadge';
 import { Plate } from './Plate';
 import styles from './LandingPlates.module.css';
@@ -11,7 +11,7 @@ const SAMPLES = [
   { sigma: 35n * 10n ** 16n, notch: 10, letter: 'D' },
 ] as const;
 
-const percent = (notch: (typeof SAMPLES)[number]['notch']) => `${Number(feePercent(feeOf(calibratedFeeSchedule, notch)).toFixed(3))}%`;
+const percent = (notch: (typeof SAMPLES)[number]['notch']) => feeText(feeOf(calibratedFeeSchedule, notch));
 
 export function PlateOne() {
   return (

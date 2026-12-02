@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 // @ts-expect-error the prototype module ships no types
 import * as model from '../../grade-card/model.mjs';
-import { feeCurrencyOf, feeOf, feeOn, feePercent, feeRecipientOf, lpFeeOf, calibratedFeeSchedule } from './fee';
+import { feeCurrencyOf, feeOf, feeOn, feePercent, feeText, feeRecipientOf, lpFeeOf, calibratedFeeSchedule } from './fee';
 
 const SEAT = '0x00000000000000000000000000000000000000a1';
 const NONE = '0x0000000000000000000000000000000000000000';
@@ -27,5 +27,9 @@ describe('fee', () => {
     expect([feeRecipientOf(NONE), feeRecipientOf(SEAT)]).toEqual(['lps', 'seatHolder']);
     expect([lpFeeOf(4000, false), lpFeeOf(4000, true)]).toEqual([4000, 0]);
     expect([feeCurrencyOf(false), feeCurrencyOf(true)]).toEqual(['input', 'output']);
+  });
+
+  it('prints every fee with three decimals', () => {
+    expect([100, 130, 310, 1004].map((pips) => feeText(pips))).toEqual(['0.010%', '0.013%', '0.031%', '0.100%']);
   });
 });
