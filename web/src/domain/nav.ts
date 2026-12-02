@@ -47,3 +47,9 @@ export function priceImpactBps(out: bigint, spotOut: bigint, pips: Pips): number
   const expected = (spotOut * (PIPS_ONE - BigInt(pips))) / PIPS_ONE;
   return expected <= 0n || out >= expected ? 0 : Number(((expected - out) * 10_000n) / expected);
 }
+
+export function weightsOf(legs: readonly LegPrice[]): number[] {
+  const values = legs.map((leg) => leg.units * leg.priceWad);
+  const total = values.reduce((sum, value) => sum + value, 0n);
+  return values.map((value) => (total === 0n ? 0 : Number((value * 1_000_000n) / total) / 1e6));
+}

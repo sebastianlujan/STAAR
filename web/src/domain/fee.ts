@@ -16,6 +16,6 @@ export function feeOf(schedule: FeeSchedule, notch: Notch): Pips {
 
 export const feePercent = (pips: Pips): number => pips / 1e4;
 export const feeOn = (amount: bigint, pips: Pips): bigint => (amount * BigInt(pips)) / PIPS_PER_UNIT;
-export const feeRecipientOf = (manager: Address): FeeRecipient => (manager === ZERO_ADDRESS ? 'lps' : 'seatHolder');
+export const feeRecipientOf = (manager: Address | null): FeeRecipient => (manager === null || manager === ZERO_ADDRESS ? 'lps' : 'seatHolder');
 export const lpFeeOf = (pips: Pips, seated: boolean): Pips => (seated ? 0 : pips);
 export const feeCurrencyOf = (seated: boolean): 'input' | 'output' => (seated ? 'output' : 'input');
