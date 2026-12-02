@@ -1,0 +1,16 @@
+UnitStarrBasketFactory
+├── when a leg is not registered in the oracle
+│   └── it should revert with StarrBasketFactory_UnknownLeg
+├── when the predecessor is not a basket
+│   └── it should revert with StarrBasketFactory_UnknownPredecessor
+├── when the salt sorts the basket above the quote
+│   └── it should revert with StarrBasketFactory_BasketAboveQuote
+├── when a basket is created
+│   ├── it should deploy it at the address basketInitCodeHash predicts
+│   ├── it should register and list it with no predecessor
+│   ├── it should emit BasketCreated
+│   ├── it should mint and redeem its legs
+│   └── it should revert a second creation with the same salt and arguments
+└── when a second basket names the first as predecessor
+    ├── it should record the link
+    └── it should list both in creation order
