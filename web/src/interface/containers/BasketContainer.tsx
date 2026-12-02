@@ -4,6 +4,7 @@ import { useState } from 'react';
 import type { Address } from '../../domain/types';
 import { Skeleton } from '../ui/atoms/Skeleton';
 import { BasketHeader } from '../ui/organisms/BasketHeader';
+import { BasketExplainersContainer } from './BasketExplainersContainer';
 import { BasketChartContainer } from './BasketChartContainer';
 import { basketHeaderProps, type Scrub } from './basketHeaderProps';
 import { TradePanelContainer } from './TradePanelContainer';
@@ -24,6 +25,7 @@ export function BasketContainer({ address }: { address: Address }) {
         <BasketChartContainer address={address} symbol={nav.value.symbol} onScrub={setScrub} />
         <TradePanelContainer address={address} symbol={nav.value.symbol} risk={risk.value} />
       </div>
+      <BasketExplainersContainer address={address} />
     </>
   );
 }
