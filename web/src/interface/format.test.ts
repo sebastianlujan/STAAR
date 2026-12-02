@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { WAD } from '../domain/wad';
-import { formatFee, formatUsd } from './format';
+import { directionOf, formatChange, formatFee, formatRemaining, formatUsd } from './format';
 
 describe('format', () => {
   it('formats NAV in dollars and missing NAV as n/a', () => {
@@ -12,5 +12,19 @@ describe('format', () => {
   it('formats the grade fee from pips', () => {
     expect(formatFee(310)).toBe('0.031%');
     expect(formatFee(1004)).toBe('0.1004%');
+  });
+
+  it('formats the change with a sign and its direction', () => {
+    expect(formatChange(WAD / 8n)).toBe('+12.50%');
+    expect(formatChange(-WAD / 100n)).toBe('-1.00%');
+    expect(formatChange(null)).toBe('n/a');
+    expect([directionOf(1n), directionOf(-1n), directionOf(0n), directionOf(null)]).toEqual(['up', 'down', 'flat', 'flat']);
+  });
+
+  it('formats a remaining time in days, then hours', () => {
+    expect(formatRemaining(3 * 86_400)).toBe('3 days');
+    expect(formatRemaining(86_400)).toBe('1 day');
+    expect(formatRemaining(5_000)).toBe('2 h');
+    expect(formatRemaining(10)).toBe('1 h');
   });
 });
