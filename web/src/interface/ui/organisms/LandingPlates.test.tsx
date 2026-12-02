@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { PlateOne, PlateThree, PlateTwo } from './LandingPlates';
+import { PlateOne, PlateSeven, PlateThree, PlateTwo } from './LandingPlates';
 
 describe('landing plates', () => {
   it('anchors each plate for the hero link', () => {
@@ -22,5 +22,14 @@ describe('landing plates', () => {
     for (const fee of ['0.010%', '0.013%', '0.031%', '0.100%']) expect(html).toContain(`>${fee}<`);
     expect(html).toContain('Calibrated (LVR study)');
     expect(html).not.toMatch(/notch/i);
+  });
+});
+
+describe('PlateSeven', () => {
+  it('splits the grade fee and rent without hourly or manager claims', () => {
+    const html = renderToStaticMarkup(<PlateSeven />);
+    expect(html).toContain('id="plate-7"');
+    expect(html).toContain('10 to 150 USDG a day');
+    expect(html).not.toMatch(/hourly|manager/i);
   });
 });
