@@ -191,8 +191,8 @@ Simulate every write first with `eth_call` from the user's address. The simulati
 - Emits `Redeemed(address indexed caller, address indexed receiver, uint256 shares, uint256[] amounts)`, topic `0xc7fcc6bd320aad050209d36569123a0fe001546ec1d361d6ebabf456b9c8ab29`.
 - Each leg that cannot be sent (paused or blocklisted) is owed instead and emits `LegOwed(address indexed token, address indexed receiver, uint256 amount)`, topic `0x7932387a6916e88908f2110a2983d5f02ba57f24dd7f180222c7a684597b7ec1`.
 
-**Claim an owed leg:** vault `claim(address token) returns (uint256 amount)` (`0x1e83409a`).
-- Emits `Claimed(address indexed token, address indexed account, uint256 amount)`, topic `0xf7a40077ff7a04c7e61f6f26fb13774259ddf1b6bce9ecf26a8276cdd3992683`.
+**Claim an owed leg:** vault `claim(address token, address to) returns (uint256 amount)` (`0x21c0b342`): pays the caller's owed amount of `token` to `to`.
+- Emits `Claimed(address indexed token, address indexed account, address indexed to, uint256 amount)`, topic `0x913c992353dc81b7a8ba31496c484e9b6306bd2f6c509a649a38fdf5e1c953b2`.
 - Returns 0 and emits nothing when nothing is owed.
 
 ### Swap BASKET and USDG (#97)
@@ -276,7 +276,7 @@ oracle `poke(address basket)` (`0xb1a997ac`). Anyone may call it.
 The factory creates basket tokens only. It is ownerless and immutable. Anyone may call every step.
 
 1. Pick legs registered in the oracle (oracle `feedOf(address leg)` (`0x4b45e8a6`) is non-zero) and their units per 1e18 shares.
-2. Mine a salt off-chain so the basket sorts below USDG: `address(uint160(uint256(keccak256(0xff ++ factory ++ salt ++ initCodeHash))))` must be below `QUOTE()`, with `initCodeHash` from factory `basketInitCodeHash(string name, string symbol, address[] legs, uint256[] units)` (`0xd24409dd`). The address does not depend on the caller.
+2. Mine a salt off-chain so the basket sorts below USDG: `address(uint160(uint256(keccak256(0xff ++ factory ++ keccak256(abi.encode(creator, predecessor, salt)) ++ initCodeHash))))` must be below `QUOTE()`, where `creator` is the account that will call `createBasket` and `initCodeHash` comes from factory `basketInitCodeHash(string name, string symbol, address[] legs, uint256[] units)` (`0xd24409dd`). Binding the creator and predecessor stops a front-runner from taking the address or rewriting the predecessor; `creatorOf(address basket)` (`0xdea5c2e0`) returns the creator.
 3. factory `createBasket(string name, string symbol, address[] legs, uint256[] units, bytes32 salt, address predecessor) returns (address basket)` (`0xc057497b`).
    - Name and symbol are at most 32 bytes. `predecessor` is zero or an earlier basket, the version link for a rebalance.
    - The same salt and arguments again reverts: that basket already exists.
@@ -335,6 +335,7 @@ Unwrap before looking anything up:
 | `StarrHook_Frozen()`, inside `WrappedError` | `0xaaa1ec40` | Swaps are paused while the grade is frozen. |
 | `StarrHook_InvalidPrice()`, inside `WrappedError` | `0x32f31d3f` | The start price is more than 1% from the basket's NAV. Refresh it and try again. |
 | `StarrHook_InvalidPoolKey()`, inside `WrappedError` | `0x7ca21554` | App bug: open the pool with `poolKeyOf` of a factory basket. |
+| `StarrHook_InvalidFeed(address)`, inside `WrappedError` | `0xfc2cf2a9` | A leg's price feed is stale or not positive, so the pool cannot open now. |
 | `StarrSeatAuction_Frozen()` | `0x7ea5776f` | Bidding is paused while the grade is frozen. |
 | `StarrSeatAuction_TermActive()` | `0xecf6c66c` | A term is running. Bidding reopens when it ends. |
 | `StarrSeatAuction_AuctionEnded()` | `0xd6c15e27` | Bidding has closed. Settle the auction. |
@@ -345,6 +346,7 @@ Unwrap before looking anything up:
 | `StarrBasketFactory_UnknownLeg(address)` | `0x3f54720f` | A leg has no registered price feed. |
 | `StarrBasketFactory_UnknownPredecessor()` | `0xea36f2a0` | The predecessor is not a basket from this factory. |
 | `StarrBasketFactory_BasketAboveQuote(address)` | `0xcee1a397` | App bug: mine a salt whose basket sorts below USDG. |
+| `StarrBasketFactory_OracleNotLocked()` | `0x9956f877` | Deploy-time only: the factory requires a locked oracle registry. |
 | `StarrBasketVault_InvalidLegs()` | `0x41aa3381` | Legs must be non-empty, distinct and non-zero, with non-zero units. |
 
 ## 6. Pointers
