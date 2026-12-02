@@ -39,5 +39,18 @@ UnitStarrSeatAuction
 │   └── it should return the winner only during its term
 ├── when a term is settled after undonated rent
 │   └── it should carry the undonated rent over
-└── when two baskets run side by side
-    └── it should keep each basket's auction, term and rent apart
+├── when two baskets run side by side
+│   └── it should keep each basket's auction, term and rent apart
+├── when a drip finds nothing due
+│   └── it should poke the grade and pay no tip
+├── when a drip finds rent due
+│   ├── it should poke the grade
+│   ├── it should pay the caller the tip prorated to the window since the last drip
+│   ├── it should donate the rest
+│   └── it should count the tip as rent paid
+├── when the tip covers the due rent
+│   └── it should pay all of it as the tip and donate nothing
+├── when dripping on a frozen grade
+│   └── it should still poke the grade, tip and donate
+└── when the poke reverts
+    └── it should still tip and donate

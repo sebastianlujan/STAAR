@@ -34,6 +34,9 @@ contract Deploy is Script {
     Hooks.BEFORE_INITIALIZE_FLAG | Hooks.BEFORE_SWAP_FLAG | Hooks.AFTER_SWAP_FLAG | Hooks.AFTER_SWAP_RETURNS_DELTA_FLAG;
   uint40 internal constant _AUCTION_DURATION = 15 minutes;
   uint40 internal constant _TERM_DURATION = 1 days;
+  /// @notice 0.05 USDG per hourly drip, above the cost of a 370k-gas drip at the chain's 0.02 gwei (7.4e-6 ETH): at
+  ///         most 1.2 USDG a day, 12% of the lowest 10 USDG/day rent floor and 0.8% of the highest, 150
+  uint256 internal constant _KEEPER_TIP = 0.05e6;
   string internal constant _BASKET_NAME = 'STARR Tech Basket';
   string internal constant _BASKET_SYMBOL = 'TECH';
   /// @notice Robinhood Chain mainnet
@@ -117,9 +120,9 @@ contract Deploy is Script {
     return _CREATE2_DEPLOYER;
   }
 
-  /// @dev The auction and term durations are fixed; only the bid floors come from the sim
+  /// @dev The auction and term durations and the keeper tip are fixed; only the bid floors come from the sim
   function _seatConfig(uint256[12] memory _minRent) internal pure returns (IStarrSeatAuction.Config memory) {
-    return IStarrSeatAuction.Config(_AUCTION_DURATION, _TERM_DURATION, _minRent);
+    return IStarrSeatAuction.Config(_AUCTION_DURATION, _TERM_DURATION, _minRent, _KEEPER_TIP);
   }
 
   /// @dev Owner is the caller so it can register assets before locking

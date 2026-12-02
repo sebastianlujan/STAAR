@@ -88,6 +88,7 @@ contract UnitDeploy is PoolManagerHarness, Deploy {
     assertEq(_seat.AUCTION_DURATION(), 15 minutes);
     assertEq(_seat.TERM_DURATION(), 1 days);
     assertEq(_seat.minRent(11), 120e6);
+    assertEq(_seat.KEEPER_TIP(), 0.05e6);
   }
 
   function test_Deploy_WiresTheFactoryAsTheHookRegistry() external {

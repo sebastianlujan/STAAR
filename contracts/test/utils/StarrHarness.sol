@@ -23,6 +23,8 @@ abstract contract StarrHarness is PoolManagerHarness {
   );
   int24 internal constant _SPACING = 60;
   uint40 internal constant _AUCTION = 15 minutes;
+  /// @notice The keeper tip per 1-hour window, so the hourly drip of a 100 rent, 4, splits into a tip and a donation
+  uint256 internal constant _KEEPER_TIP = 2;
 
   /// @dev Deploys an 18-decimal quote at `_QUOTE` and funds this contract for the routers
   function _deployQuote() internal returns (Currency _quote) {
@@ -33,12 +35,13 @@ abstract contract StarrHarness is PoolManagerHarness {
     _quote = Currency.wrap(_QUOTE);
   }
 
-  /// @dev Deploys the hook at `_HOOK` over the quote with fees of 500 + 500 * notch pips and 1-day terms
+  /// @dev Deploys the hook at `_HOOK` over the quote with fees of 500 + 500 * notch pips, 1-day terms and the tip
   function _deployHook(address _registry, IRiskReader _reader, uint256 _minRent) internal returns (StarrHook _hook) {
     uint24[12] memory _fees;
     IStarrSeatAuction.Config memory _config;
     _config.auctionDuration = _AUCTION;
     _config.termDuration = 1 days;
+    _config.keeperTip = _KEEPER_TIP;
     for (uint24 _n; _n < 12; ++_n) {
       _fees[_n] = 500 + 500 * _n;
       _config.minRent[_n] = _minRent;
