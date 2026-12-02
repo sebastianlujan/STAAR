@@ -1,8 +1,8 @@
 import type { FeedMirror, FeedSource } from '../src/application/ports/feeds.ts';
-import type { RiskOracle } from '../src/application/ports/protocol.ts';
+import type { AuctionState, RiskOracle, SeatAuction } from '../src/application/ports/protocol.ts';
 import type { Clock, LogFields, Logger } from '../src/application/ports/runtime.ts';
 import { gridTime, nextWeekday } from '../src/domain/calendar.ts';
-import type { Address } from '../src/domain/duties.ts';
+import { ZERO_ADDRESS, type Address } from '../src/domain/duties.ts';
 import { FIRST_ROUND, firstRoundOfPhase, type Round } from '../src/domain/round.ts';
 
 export const id = (phase: bigint, round: bigint): bigint => firstRoundOfPhase(phase) - 1n + round;
@@ -87,4 +87,25 @@ export const fakeOracle = (opts: {
     },
   };
   return oracle;
+};
+
+export type FakeSeat = SeatAuction & { calls: string[] };
+
+// One singleton seat auction: auctions by basket, and the baskets whose settle reverts
+export const fakeSeat = (
+  auctions: ReadonlyMap<Address, AuctionState> = new Map(),
+  failing: readonly Address[] = [],
+): FakeSeat => {
+  const fake: FakeSeat = {
+    calls: [],
+    auction: async (basket) => auctions.get(basket) ?? { bidder: ZERO_ADDRESS, end: 0n },
+    settle: async (basket) => {
+      if (failing.includes(basket)) throw new Error('settle reverted');
+      fake.calls.push(`settle ${basket}`);
+    },
+    drip: async (basket) => {
+      fake.calls.push(`drip ${basket}`);
+    },
+  };
+  return fake;
 };
