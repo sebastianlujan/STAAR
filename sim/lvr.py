@@ -1,7 +1,7 @@
 """LVR study: STARR's swap fee and seat rent floor per risk notch.
 
-Run from the repository root with `python3 sim/lvr.py` (Python 3.10+, standard library only). It reads the
-Chainlink feeds of contracts/script/Deploy.sol, prints realized volatilities and the schedule, and writes
+Run from the repository root with `python3 sim/lvr.py` (Python 3.10+, standard library only). It reads the market
+and Tech basket feeds of contracts/script/Deploy.sol, prints realized volatilities and the schedule, and writes
 sim/out/params.json, which Deploy._loadParams reads. The model and its assumptions are in sim/README.md.
 """
 

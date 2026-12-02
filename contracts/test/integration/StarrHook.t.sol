@@ -62,7 +62,8 @@ contract IntegrationStarrHook is IntegrationBase {
   }
 
   function test_Swap_ChargesTheNotchFeeAfterAPoke() external {
-    _seed();
+    uint256 _days = _seed();
+    console.log('sample gas per day / per feed', _sampleGas / _days, _sampleGas / _days / _feeds.length);
     _oracle.poke(address(_basket));
     (uint8 _notch, bool _frozen) = _oracle.riskOf(address(_basket));
     console.log('notch / frozen', _notch, _frozen);
