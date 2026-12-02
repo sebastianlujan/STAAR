@@ -120,6 +120,12 @@ test('the card reads only Robinhood Chain 4663', () => {
   for (const odd of [undefined, null, '', '0x', '4663', 'garbage']) assert.match(chainMismatch(odd), /did not say which chain/);
 });
 
+test('the card reads the chain a same-origin config names', () => {
+  assert.equal(chainMismatch('0x71ddf', 466399), null);
+  assert.equal(chainMismatch('0x1237', 466399), 'This RPC is chain 4663, the card expects chain 466399.');
+  assert.match(chainMismatch('garbage', 466399), /did not say which chain it serves; the card expects chain 466399/);
+});
+
 test('the card compares the stored flag with live conditions', () => {
   const raw = { ...healthy, risk: { notch: 10, frozen: true }, marketVariance: VAR_M, fees: [...Array(12).keys()].map((n) => 500 * (n + 1)) };
   const live = { ...raw, legs: legs.map((l) => ({ ...l, ...leg })) };

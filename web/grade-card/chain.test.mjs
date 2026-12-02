@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { afterEach, test } from 'node:test';
-import { readCard } from './chain.mjs';
+import { expectedChain, readCard } from './chain.mjs';
 
 const HOOK = '0x00000000000000000000000000000000000000a1';
 const ORACLE = '0x00000000000000000000000000000000000000a2';
@@ -106,4 +106,24 @@ test('reads nothing from another chain', async () => {
   const calls = chain({ chainId: '0x1' });
   await assert.rejects(readCard('http://127.0.0.1:8545', HOOK), /chain 1/);
   assert.deepEqual(calls, []);
+});
+
+test('reads the fork when the expected chain is its id', async () => {
+  chain({ chainId: '0x71ddf' });
+  assert.equal((await readCard('http://127.0.0.1:8545', HOOK, undefined, 466399)).basket, BASKETS[0]);
+  await assert.rejects(readCard('http://127.0.0.1:8545', HOOK), /chain 466399.*Robinhood Chain 4663/s);
+});
+
+test('takes the expected chain from a same-origin config, else Robinhood Chain', async () => {
+  const serve = (respond) => {
+    globalThis.fetch = async (url) => (new URL(url).pathname === '/config.json' ? respond() : Response.error());
+  };
+  serve(() => Response.json({ chainId: 466399 }));
+  assert.equal(await expectedChain('https://app.example'), 466399);
+  serve(() => Response.json({ error: 'config not published' }, { status: 503 }));
+  assert.equal(await expectedChain('https://app.example'), 4663);
+  serve(() => Response.json({ chainId: '466399' }));
+  assert.equal(await expectedChain('https://app.example'), 4663);
+  serve(() => Response.error());
+  assert.equal(await expectedChain('https://app.example'), 4663);
 });
