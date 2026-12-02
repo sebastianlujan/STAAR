@@ -69,5 +69,16 @@ UnitStarrSeatAuction
 │   └── it should pay out once
 ├── when the hook accrues with no liquidity in range
 │   └── it should move the vested rent to the carry and donate nothing
-└── when the pool manager credits less than the rent
-    └── it should revert with StarrSeatAuction_RentUnderpaid
+├── when the pool manager credits less than the rent
+│   └── it should revert with StarrSeatAuction_RentUnderpaid
+├── when reading the LVR rent with no auction open
+│   └── it should equal the closed form rounded up
+├── when the opening LVR rent is below the notch floor
+│   └── it should floor the bid at the notch's min rent
+├── when the opening LVR rent is above the notch floor
+│   └── it should floor the bid at the LVR rent
+├── when liquidity is added after the opening bid
+│   ├── it should keep the opening LVR rent as the base floor
+│   └── it should snapshot the live LVR rent again when the next auction opens
+└── when sigma or liquidity rises
+    └── it should never lower the LVR rent

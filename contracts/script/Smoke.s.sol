@@ -318,7 +318,7 @@ contract Smoke is Demo {
     IStarrSeatAuction _seat = _c.hook.SEATS();
     vm.assertEq(_seat.auction(_c.basket).end, 0, 'seat not idle: the bid check needs a freshly deployed fork');
     (uint8 _notch,) = _c.hook.RISK_READER().riskOf(_c.basket);
-    uint256 _floor = _seat.minRent(_notch);
+    uint256 _floor = FixedPointMathLib.max(_seat.minRent(_notch), _seat.lvrRent(_c.basket));
     uint256 _before = IERC20(_c.usdg).balanceOf(_c.user);
     if (_send) vm.startBroadcast(_c.key);
     else vm.startPrank(_c.user);

@@ -13,6 +13,7 @@ import {StarrHook} from 'contracts/StarrHook.sol';
 import {StarrRiskOracle} from 'contracts/StarrRiskOracle.sol';
 import {IStarrRiskOracle} from 'interfaces/IStarrRiskOracle.sol';
 import {IStarrSeatAuction} from 'interfaces/IStarrSeatAuction.sol';
+import {FixedPointMathLib} from 'solady/utils/FixedPointMathLib.sol';
 import {MockERC20} from 'solmate/src/test/utils/mocks/MockERC20.sol';
 import {StarrHarness} from 'test/utils/StarrHarness.sol';
 import {MockAggregator} from 'test/utils/mocks/MockAggregator.sol';
@@ -92,7 +93,8 @@ contract UnitGasSnapshot is StarrHarness {
     vm.snapshotGasLastCall('remove liquidity unseated');
 
     IStarrSeatAuction _seat = _hook.SEATS();
-    _seat.bid(_basket, _RENT);
+    // the opening bid prices the pool's LVR, above `_RENT` here; `--isolate` keeps this read out of the bid's cost
+    _seat.bid(_basket, FixedPointMathLib.max(_RENT, _seat.lvrRent(_basket)));
     vm.snapshotGasLastCall('bid');
     skip(_AUCTION);
     _seat.settle(_basket);

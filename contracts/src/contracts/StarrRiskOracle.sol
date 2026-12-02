@@ -228,7 +228,7 @@ contract StarrRiskOracle is IRiskSampler, IRiskReader, IRiskGrader {
     (_beta, _idio) = _split(_variance, _covariance, marketVariance());
   }
 
-  /// @inheritdoc IRiskGrader
+  /// @inheritdoc IRiskReader
   function basketSigma(address _basket) public view returns (uint256 _sigma, int256 _beta) {
     (address[] memory _tokens, uint256[] memory _units) = _legsOf(_basket);
     for (uint256 _i; _i < _tokens.length; ++_i) {

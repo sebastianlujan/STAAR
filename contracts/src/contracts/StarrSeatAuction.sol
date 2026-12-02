@@ -52,6 +52,8 @@ contract StarrSeatAuction is SafeCallback, IStarrSeatAuction {
   uint40 internal constant _MAX_DURATION = 365 days;
   /// @notice The tip basis: a drip tips `KEEPER_TIP` per this much time since the last payout, counting at most this
   uint40 internal constant _DRIP_WINDOW = 1 hours;
+  /// @notice The LVR rent's denominator: the 4 of `sigma^2 / 4`, a 365-day year and the two WADs of `sigma^2`
+  uint256 internal constant _LVR_DENOMINATOR = 4 * 365 days * 1e36;
 
   /// @inheritdoc IStarrSeatAuction
   address public immutable HOOK;
@@ -80,6 +82,9 @@ contract StarrSeatAuction is SafeCallback, IStarrSeatAuction {
 
   /// @notice Each basket's auction, term and rent escrow
   mapping(address _basket => Seat _seat) internal _seats;
+
+  /// @notice Each basket's LVR rent, snapshotted by the bid that opened its last auction
+  mapping(address _basket => uint256 _rent) internal _openingLvrRent;
 
   /// @notice Binds the auction to the hook's basket pools with an immutable config
   /// @dev Tips accrue at most `keeperTip` per hour of payouts, so a term pays about `keeperTip * termDuration /
@@ -131,15 +136,20 @@ contract StarrSeatAuction is SafeCallback, IStarrSeatAuction {
 
     Auction memory _previous = _seat.auction;
     uint40 _end = _previous.end;
-    uint256 _floor = minRent(_notch);
+    uint256 _floor;
     if (_end == 0) {
       _end = uint40(block.timestamp) + AUCTION_DURATION;
+      // Snapshot at the opening bid, so liquidity added during the auction cannot move its floor
+      _floor = _lvrRent(_basket, _sqrtPriceX96);
+      _openingLvrRent[_basket] = _floor;
     } else {
       if (block.timestamp >= _end) revert StarrSeatAuction_AuctionEnded();
       _floor = FixedPointMathLib.max(
-        _floor, _previous.amount + FixedPointMathLib.mulDivUp(_previous.amount, _MIN_INCREMENT_BPS, _BPS)
+        _openingLvrRent[_basket],
+        _previous.amount + FixedPointMathLib.mulDivUp(_previous.amount, _MIN_INCREMENT_BPS, _BPS)
       );
     }
+    _floor = FixedPointMathLib.max(minRent(_notch), _floor);
     if (_amount < _floor) revert StarrSeatAuction_BidTooLow();
 
     if (_previous.bidder != address(0)) refunds[_previous.bidder] += _previous.amount;
@@ -228,6 +238,13 @@ contract StarrSeatAuction is SafeCallback, IStarrSeatAuction {
   }
 
   /// @inheritdoc IStarrSeatAuction
+  function lvrRent(address _basket) external view returns (uint256 _rent) {
+    if (_seats[_basket].auction.end != 0) return _openingLvrRent[_basket];
+    (uint160 _sqrtPriceX96,,,) = StateLibrary.getSlot0(poolManager, _poolKey(_basket).toId());
+    _rent = _lvrRent(_basket, _sqrtPriceX96);
+  }
+
+  /// @inheritdoc IStarrSeatAuction
   function minRent(uint8 _notch) public view returns (uint256 _floor) {
     _floor = _minRent[_notch >= _NOTCHES ? _NOTCHES - 1 : _notch];
   }
@@ -293,6 +310,21 @@ contract StarrSeatAuction is SafeCallback, IStarrSeatAuction {
     SafeTransferLib.safeTransfer(Currency.unwrap(_QUOTE), address(poolManager), _rent);
     // A short delivery would leave this delta open and revert the whole unlock, the swapper's or LP's included
     if (poolManager.settle() != _rent) revert StarrSeatAuction_RentUnderpaid();
+  }
+
+  /// @notice A term's loss-versus-rebalancing of the pool's in-range liquidity, `sigma^2 * L * sqrtP / 4` per year
+  /// @dev Milionis, Moallemi, Roughgarden and Zhang (2022). `L * sqrtP` is the virtual currency1 reserve, so the rent
+  ///      is in currency1 units: every pool holds the basket as currency0, since the PoolManager only initializes
+  ///      sorted keys. Both divisions round up, in favor of LPs
+  /// @param _basket The basket
+  /// @param _sqrtPriceX96 The pool's sqrt price, currency1 per currency0 in raw units, as a Q64.96
+  /// @return _rent The rent, in currency1 units
+  function _lvrRent(address _basket, uint160 _sqrtPriceX96) internal view returns (uint256 _rent) {
+    (uint256 _sigma,) = _RISK_READER.basketSigma(_basket);
+    uint256 _reserve1 = FixedPointMathLib.fullMulDivUp(
+      StateLibrary.getLiquidity(poolManager, _poolKey(_basket).toId()), _sqrtPriceX96, 1 << 96
+    );
+    _rent = FixedPointMathLib.fullMulDivUp(_reserve1, _sigma * _sigma * TERM_DURATION, _LVR_DENOMINATOR);
   }
 
   /// @notice Derives a basket's pool key, the only one the hook initializes for it

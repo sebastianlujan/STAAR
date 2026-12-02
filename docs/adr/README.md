@@ -17,3 +17,4 @@ This directory records the significant architecture decisions behind STARR, one 
 | [0011](0011-rebalancing-by-versions.md) | Rebalancing by versioned baskets | Accepted |
 | [0012](0012-keeper-infrastructure.md) | A standalone TypeScript keeper with mirrored feeds on the testnet | Accepted |
 | [0013](0013-live-product-hero.md) | A live product hero instead of a 3D scene | Accepted |
+| [0014](0014-lvr-priced-seat-floor.md) | LVR-priced seat floor | Accepted |

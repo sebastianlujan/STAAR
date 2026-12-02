@@ -103,7 +103,7 @@ interface IStarrSeatAuction {
   /// @notice Thrown when settling before the auction end
   error StarrSeatAuction_AuctionNotEnded();
 
-  /// @notice Thrown when a bid is below the notch floor or less than 5% over the high bid
+  /// @notice Thrown when a bid is below the notch floor, the opening LVR rent, or less than 5% over the high bid
   error StarrSeatAuction_BidTooLow();
 
   /// @notice Thrown when bidding for a basket whose pool is not initialized
@@ -119,8 +119,8 @@ interface IStarrSeatAuction {
                               LOGIC
   //////////////////////////////////////////////////////////////*/
   /// @notice Bids for a basket's next term, opening its auction if none is open, and pulls `_amount` of currency1
-  /// @dev The basket's pool must be initialized. Floor: the notch's `minRent` and 5% over the high bid. A bid in the
-  ///      last 5 minutes extends the end
+  /// @dev The basket's pool must be initialized. Floor: the notch's `minRent`, the `lvrRent` snapshotted by the bid
+  ///      that opened the auction, and 5% over the high bid. A bid in the last 5 minutes extends the end
   /// @param _basket The basket
   /// @param _amount The bid, in currency1 units
   function bid(address _basket, uint256 _amount) external;
@@ -184,6 +184,13 @@ interface IStarrSeatAuction {
   /// @param _notch The risk notch, from 0 = A+ to 11 = D-
   /// @return _rent The floor, in currency1 units
   function minRent(uint8 _notch) external view returns (uint256 _rent);
+
+  /// @notice Returns the LVR part of a basket's next bid floor: the term's loss-versus-rebalancing of the pool's
+  ///         in-range liquidity, `sigma^2 * L * sqrtP / 4 * TERM_DURATION / 365 days`, rounded up
+  /// @dev The value the opening bid snapshotted while an auction is open, else the live value
+  /// @param _basket The basket
+  /// @return _rent The rent, in currency1 units
+  function lvrRent(address _basket) external view returns (uint256 _rent);
 
   /// @notice Returns a bidder's withdrawable refund
   /// @param _bidder The bidder
