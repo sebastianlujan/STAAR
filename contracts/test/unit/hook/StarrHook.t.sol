@@ -191,7 +191,7 @@ contract UnitStarrHook is Test {
 
   function test_WhenAManagerIsSeated() external {
     _reader.setRisk(_basket, 5, false);
-    vm.mockCall(address(_hook.SEAT()), abi.encodeCall(IStarrSeatAuction.manager, ()), abi.encode(address(1)));
+    vm.mockCall(address(_hook.SEAT()), abi.encodeCall(IStarrSeatAuction.manager, (_basket)), abi.encode(address(1)));
     vm.prank(_poolManager);
     (,, uint24 _fee) =
       _hook.beforeSwap(address(this), _key(_c0, _c1, LPFeeLibrary.DYNAMIC_FEE_FLAG, _SPACING), _swap(), '');

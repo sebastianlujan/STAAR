@@ -43,9 +43,9 @@ contract UnitStarrSeatAuctionPoolManager is PoolManagerHarness, IUnlockCallback 
     for (uint256 _n; _n < 12; ++_n) {
       _c.minRent[_n] = 100;
     }
-    // The seat derives the basket's pool key, so the basket is the pool's currency0
+    _seat = new StarrSeatAuction(manager, _reader, _NO_HOOK, currency1, 60, _c);
+    // The seat derives a basket's pool key, so the basket is the pool's currency0
     _basket = Currency.unwrap(currency0);
-    _seat = new StarrSeatAuction(manager, _reader, _basket, _NO_HOOK, currency1, 60, _c);
     _reader.setRisk(_basket, 0, false);
     manager.initialize(_poolKey, TickMath.getSqrtPriceAtTick(0));
     IERC20Minimal(Currency.unwrap(currency1)).approve(address(_seat), type(uint256).max);
@@ -59,8 +59,8 @@ contract UnitStarrSeatAuctionPoolManager is PoolManagerHarness, IUnlockCallback 
     // A position 99 times the resting one, added right before the drip, shares one window, not half the rent
     modifyLiquidityRouter.modifyLiquidity(_poolKey, ModifyLiquidityParams(-60, 60, 99e18, 0), '');
     vm.expectEmit(address(_seat));
-    emit IStarrSeatAuction.Dripped(_WINDOW_RENT);
-    _seat.drip();
+    emit IStarrSeatAuction.Dripped(_basket, _WINDOW_RENT);
+    _seat.drip(_basket);
     assertEq(_escrow(), _RENT - _WINDOW_RENT, 'the rest of the vested rent stays due');
     _assertDonated(0, _WINDOW_RENT);
   }
@@ -69,10 +69,10 @@ contract UnitStarrSeatAuctionPoolManager is PoolManagerHarness, IUnlockCallback 
     _addLiquidity(-60, 60);
     _seatTerm(_RENT);
     vm.warp(block.timestamp + _TERM / 2);
-    _seat.drip();
+    _seat.drip(_basket);
 
     vm.recordLogs();
-    _seat.drip();
+    _seat.drip(_basket);
     assertEq(vm.getRecordedLogs().length, 0, 'no second donate');
     assertEq(_escrow(), _RENT - _WINDOW_RENT);
     _assertDonated(0, _WINDOW_RENT);
@@ -83,7 +83,7 @@ contract UnitStarrSeatAuctionPoolManager is PoolManagerHarness, IUnlockCallback 
     _seatTerm(_RENT);
     for (uint256 _i; _i < _TERM / 1 hours; ++_i) {
       vm.warp(block.timestamp + 1 hours);
-      _seat.drip();
+      _seat.drip(_basket);
     }
     assertEq(_escrow(), 0, 'the whole rent is donated by the term end');
     _assertDonated(0, _RENT);
@@ -94,14 +94,14 @@ contract UnitStarrSeatAuctionPoolManager is PoolManagerHarness, IUnlockCallback 
     _seatTerm(_RENT);
     vm.warp(block.timestamp + _TERM / 2);
 
-    _seat.drip();
+    _seat.drip(_basket);
     assertEq(_escrow(), _RENT);
     (, uint256 _growth1) = StateLibrary.getFeeGrowthGlobals(manager, _poolKey.toId());
     assertEq(_growth1, 0);
 
     // The empty drip did not start a window, so this one in the same block still donates one
     _addLiquidity(-60, 60);
-    _seat.drip();
+    _seat.drip(_basket);
     assertEq(_escrow(), _RENT - _WINDOW_RENT);
     _assertDonated(0, _WINDOW_RENT);
   }
@@ -111,7 +111,7 @@ contract UnitStarrSeatAuctionPoolManager is PoolManagerHarness, IUnlockCallback 
     manager.unlock(abi.encode(address(_seat)));
 
     vm.recordLogs();
-    _seat.drip();
+    _seat.drip(_basket);
     assertEq(vm.getRecordedLogs().length, 0, 'claims are not rent');
     assertEq(manager.balanceOf(address(_seat), currency1.toId()), _CLAIM1);
     _assertDonated(0, 0);
@@ -156,18 +156,18 @@ contract UnitStarrSeatAuctionPoolManager is PoolManagerHarness, IUnlockCallback 
     _addLiquidity(-60, 60);
     _seatTerm(_RENT);
     vm.warp(block.timestamp + _TERM / 2);
-    _seat.drip();
+    _seat.drip(_basket);
     vm.warp(block.timestamp + _TERM / 2);
     _seatTerm(2 * _RENT);
 
     // One window of the new rent and the carry: (2 * _RENT + _RENT - _WINDOW_RENT) / 24
     vm.warp(block.timestamp + 1 hours);
     vm.expectEmit(address(_seat));
-    emit IStarrSeatAuction.Dripped(123_264);
-    _seat.drip();
+    emit IStarrSeatAuction.Dripped(_basket, 123_264);
+    _seat.drip(_basket);
     for (uint256 _i = 1; _i < 2 * _TERM / 1 hours; ++_i) {
       vm.warp(block.timestamp + 1 hours);
-      _seat.drip();
+      _seat.drip(_basket);
     }
     assertEq(_escrow(), 0, 'hourly drips drain the carry and the second rent');
     _assertDonated(0, 3 * _RENT);
@@ -194,9 +194,9 @@ contract UnitStarrSeatAuctionPoolManager is PoolManagerHarness, IUnlockCallback 
   }
 
   function _seatTerm(uint256 _rent) internal {
-    _seat.bid(_rent);
+    _seat.bid(_basket, _rent);
     vm.warp(block.timestamp + _AUCTION);
-    _seat.settle();
+    _seat.settle(_basket);
   }
 
   function _addLiquidity(int24 _lower, int24 _upper) internal {

@@ -48,7 +48,7 @@ contract StarrHookSequenceHandler is PoolManagerHarness {
 
   constructor() {
     deployHarness();
-    // The seat finds the basket's pool by the basket, so the basket is the pool's currency0
+    // The seat finds a basket's pool by the basket, so the basket is the pool's currency0
     basket = Currency.unwrap(currency0);
     address _where = address(
       uint160(0x4444 << 144) | Hooks.BEFORE_INITIALIZE_FLAG | Hooks.BEFORE_SWAP_FLAG | Hooks.AFTER_SWAP_FLAG
@@ -105,7 +105,7 @@ contract StarrHookSequenceHandler is PoolManagerHarness {
 
     bool _unspecified1 = _exactIn == _zeroForOne;
     uint256 _feeId = (_unspecified1 ? currency1 : currency0).toId();
-    address _manager = seat.manager();
+    address _manager = seat.manager(basket);
     uint24 _gradeFee = hook.feeByNotch(_notch);
     uint256 _claimsBefore = manager.balanceOf(_manager, _feeId);
     uint256 _totalBefore = _totalClaims(_feeId);
@@ -141,8 +141,8 @@ contract StarrHookSequenceHandler is PoolManagerHarness {
 
   /// @notice Bids at or above the floor from a funded bidder, which reverts while frozen
   function bid(uint256 _who, uint256 _amount) external {
-    IStarrSeatAuction.Auction memory _open = seat.auction();
-    if (block.timestamp < seat.term().end || (_open.end != 0 && block.timestamp >= _open.end)) return;
+    IStarrSeatAuction.Auction memory _open = seat.auction(basket);
+    if (block.timestamp < seat.term(basket).end || (_open.end != 0 && block.timestamp >= _open.end)) return;
     (uint8 _notch, bool _frozen) = reader.riskOf(basket);
     uint256 _floor =
       FixedPointMathLib.max(seat.minRent(_notch), _open.amount + FixedPointMathLib.mulDivUp(_open.amount, 500, 10_000));
@@ -152,16 +152,16 @@ contract StarrHookSequenceHandler is PoolManagerHarness {
     vm.startPrank(_bidder);
     IERC20Minimal(Currency.unwrap(currency1)).approve(address(seat), _amount);
     if (_frozen) vm.expectRevert(IStarrSeatAuction.StarrSeatAuction_Frozen.selector);
-    seat.bid(_amount);
+    seat.bid(basket, _amount);
     vm.stopPrank();
   }
 
   /// @notice Settles the open auction after warping past its end
   function settle() external {
-    IStarrSeatAuction.Auction memory _open = seat.auction();
+    IStarrSeatAuction.Auction memory _open = seat.auction(basket);
     if (_open.bidder == address(0)) return;
     if (block.timestamp < _open.end) vm.warp(_open.end);
-    seat.settle();
+    seat.settle(basket);
     rentPaid += _open.amount;
   }
 
@@ -174,7 +174,7 @@ contract StarrHookSequenceHandler is PoolManagerHarness {
   /// @notice Drips, booking the rent it sends to the PoolManager
   function drip() external {
     uint256 _escrow = currency1.balanceOf(address(seat));
-    seat.drip();
+    seat.drip(basket);
     rentDonated += _escrow - currency1.balanceOf(address(seat));
   }
 
@@ -274,7 +274,7 @@ contract UnitStarrHookSequence is Test {
     assertLe(_handler.rentDonated(), _handler.rentPaid(), 'more rent donated than paid in');
     assertEq(
       _currencies[1].balanceOf(address(_seat)),
-      _seat.auction().amount + _refunds + _handler.rentPaid() - _handler.rentDonated(),
+      _seat.auction(_handler.basket()).amount + _refunds + _handler.rentPaid() - _handler.rentDonated(),
       'escrow differs from the open bid, refunds and undonated rent'
     );
   }
