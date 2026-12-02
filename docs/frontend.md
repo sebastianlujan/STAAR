@@ -171,6 +171,7 @@ The PositionManager does not enumerate positions per owner. Keep the token ids f
 | seat `term(address basket)` | `0x0bb40bbd` | `(address manager, uint40 end)` of the current or last term |
 | seat `refunds(address bidder)` | `0xbc3da535` | `uint256` withdrawable, global across baskets |
 | seat `minRent(uint8 notch)` | `0x07d8c2ae` | `uint256` bid floor in USDG units, global; notches above 11 read as 11 |
+| seat `lvrRent(address basket)` | `0xceb74f4d` | `uint256` LVR part of the floor in USDG units: the opening bid's snapshot while an auction is open, else the live value |
 | seat `AUCTION_DURATION()` / `TERM_DURATION()` | `0xa271e525` / `0xa3dbd329` | `uint40` seconds, global |
 | seat `HOOK()` | `0xa54eb242` | `address` of the hook |
 
@@ -297,8 +298,8 @@ The factory creates basket tokens only. It is ownerless and immutable. Anyone ma
   - A grade not poked within 25h (73h from Saturday to Monday) reads frozen, so a keeper poke can clear it.
 - **Exits always work:** remove liquidity, redeem, claim owed legs, mint, `withdrawRefund`, `claimFees`, `settle` and `drip` all work while frozen. The hook's liquidity callbacks only pay out accrued rent, read no grade and never revert, and the vault never reads the oracle.
 - **Epoch windows:** each basket has its own; refunds are global.
-  - *Idle* (`auction.end == 0` and `now >= term.end`), pool initialized: the first bid of at least `minRent(notch)` opens an auction that ends at `now + AUCTION_DURATION`.
-  - *Open* (`now < auction.end`): a new bid must be at least `max(minRent(notch), amount + ceil(amount * 5%))`. A bid with under 5 minutes left moves the end to `now + 5 minutes`. The outbid amount moves to `refunds`.
+  - *Idle* (`auction.end == 0` and `now >= term.end`), pool initialized: the first bid of at least `max(minRent(notch), lvrRent(basket))` opens an auction that ends at `now + AUCTION_DURATION`.
+  - *Open* (`now < auction.end`): a new bid must be at least `max(minRent(notch), lvrRent(basket), amount + ceil(amount * 5%))`, with `lvrRent` fixed at the opening bid. A bid with under 5 minutes left moves the end to `now + 5 minutes`. The outbid amount moves to `refunds`.
   - *Ended* (`auction.end != 0` and `now >= auction.end`): bids revert. Offer `settle`.
   - *Term*: settle seats the winner until `settle time + TERM_DURATION`. Bids revert until `term.end`.
   - Read the durations on-chain. Develop's deploy script uses 15 minutes and 1 day.
