@@ -50,6 +50,10 @@ describe('fork trade', () => {
     expect(await trade.swap({ basket: BASKET, side: 'buy', amountIn: 1n }, 0n)).toEqual({ kind: 'unavailable' });
   });
 
+  it('reads the holder balance of the basket token', async () => {
+    expect(await build().trade.balanceOf(BASKET, ACCOUNT)).toBe(5n);
+  });
+
   it('is live for long only with a wallet on the fork chain', () => {
     expect(build().trade.capability('long')).toBe('preview');
     expect(build({ wallet: { kind: 'connected', address: ACCOUNT, onForkChain: false } }).trade.capability('long')).toBe('preview');

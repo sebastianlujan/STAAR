@@ -61,6 +61,7 @@ export const tokenAbi = parseAbi([
   'function paused() view returns (bool)',
   'function oraclePaused() view returns (bool)',
   'function allowance(address owner, address spender) view returns (uint256)',
+  'function balanceOf(address owner) view returns (uint256)',
 ]);
 
 export const permit2Abi = parseAbi(['function allowance(address user, address token, address spender) view returns (uint160 amount, uint48 expiration, uint48 nonce)']);

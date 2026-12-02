@@ -1,5 +1,5 @@
 import type { Capability, TxResult } from '../../application/ports/capability';
-import type { WalletState } from '../../application/ports/wallet';
+import type { TxState, WalletState } from '../../application/ports/wallet';
 import type { SwapQuote } from '../../application/use-cases/quoteSwap';
 import { formatAmount } from '../../domain/amount';
 import { feeText } from '../../domain/fee';
@@ -10,8 +10,10 @@ import type { TxStatusProps } from '../ui/molecules/TxStatus';
 import { txStatusOf } from './txView';
 
 export type Cta = { label: string; reason: string | null; disabled: boolean };
+export type Action = 'buy' | 'sell' | 'mint' | 'redeem';
 export type CtaInput = {
-  side: 'buy' | 'sell';
+  action: Action;
+  short: string | null;
   frozen: boolean;
   capability: Capability;
   simulated: boolean;
@@ -21,10 +23,11 @@ export type CtaInput = {
 };
 export type Swapping = TxResult | 'signing' | null;
 
+const VERB: Record<Action, string> = { buy: 'Buy', sell: 'Sell', mint: 'Mint', redeem: 'Redeem' };
 const FROZEN_REASON = 'Swaps are paused for safety. LP exits stay open.';
 
-export function ctaOf({ side, frozen, capability, simulated, wallet, hasQuote, amountValid }: CtaInput): Cta {
-  const verb = side === 'buy' ? 'Buy' : 'Sell';
+export function ctaOf({ action, short, frozen, capability, simulated, wallet, hasQuote, amountValid }: CtaInput): Cta {
+  const verb = VERB[action];
   const blocked = (reason: string, label = verb): Cta => ({ label, reason, disabled: true });
   if (frozen) return blocked(FROZEN_REASON, `${verb} paused`);
   if (capability === 'unavailable') return blocked('Not available on this network');
@@ -35,6 +38,7 @@ export function ctaOf({ side, frozen, capability, simulated, wallet, hasQuote, a
   }
   if (capability === 'preview') return blocked('Coming soon');
   if (!amountValid) return blocked('Enter an amount');
+  if (short !== null) return blocked(`Not enough ${short}`);
   if (!hasQuote) return blocked('Waiting for a quote');
   return { label: simulated ? `Simulate ${verb.toLowerCase()}` : verb, reason: null, disabled: false };
 }
@@ -78,4 +82,9 @@ export function swapStatusOf(swapping: Swapping): TxStatusProps | null {
     case 'rejected':
       return txStatusOf({ kind: 'reverted', reason: swapping.error.kind === 'reverted' ? swapping.error.reason : swapping.error.kind === 'invalid' ? swapping.error.detail : 'The network could not be reached' });
   }
+}
+
+export function submitStatusOf(swapping: Swapping, progress: TxState): TxStatusProps | null {
+  if (swapping !== null && swapping !== 'signing' && swapping.kind !== 'sent') return swapStatusOf(swapping);
+  return progress.kind === 'idle' ? swapStatusOf(swapping) : txStatusOf(progress);
 }

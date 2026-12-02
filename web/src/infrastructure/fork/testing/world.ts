@@ -51,7 +51,7 @@ export function worldAnswer({ unregistered, notch = 7, approved = false }: World
       case 'TERM_DURATION':
         return 86_400;
       case 'balanceOf':
-        return BigInt(args[1] as bigint) === BigInt(BASKET) ? 7n : 9n;
+        return args.length === 1 ? 5n : BigInt(args[1] as bigint) === BigInt(BASKET) ? 7n : 9n;
       case 'isOperator':
         return true;
       case 'basketCount':

@@ -4,6 +4,7 @@ import { ComingSoon } from '../atoms/ComingSoon';
 import { AmountField } from '../molecules/AmountField';
 import { FreezeBanner } from '../molecules/FreezeBanner';
 import { PendingUpgradeNote, type PendingUpgradeNoteProps } from '../molecules/PendingUpgradeNote';
+import { RowList } from '../molecules/RowList';
 import { QuoteRows, type QuoteRowsProps } from '../molecules/QuoteRows';
 import { TxStatus, type TxStatusProps } from '../molecules/TxStatus';
 import styles from './TradeTicket.module.css';
@@ -11,6 +12,9 @@ import styles from './TradeTicket.module.css';
 export type TradeTicketProps = {
   title: string;
   payToken: string;
+  label?: string;
+  balance?: string;
+  listing?: readonly (readonly [string, string])[] | null;
   amount: string;
   onAmount: (value: string) => void;
   rows: QuoteRowsProps | null;
@@ -22,7 +26,7 @@ export type TradeTicketProps = {
   status: TxStatusProps | null;
 };
 
-export function TradeTicket({ title, payToken, amount, onAmount, rows, quoteNote, frozen, pending, capability, cta, status }: TradeTicketProps) {
+export function TradeTicket({ title, payToken, label = 'You pay', balance, listing, amount, onAmount, rows, quoteNote, frozen, pending, capability, cta, status }: TradeTicketProps) {
   return (
     <div className={styles.body} data-frozen={frozen !== null}>
       <h2 className={styles.title}>
@@ -31,8 +35,8 @@ export function TradeTicket({ title, payToken, amount, onAmount, rows, quoteNote
       </h2>
       {frozen ? <FreezeBanner reason={frozen.reason} /> : null}
       <div className={styles.form}>
-        <AmountField label="You pay" unit={payToken} value={amount} onChange={onAmount} />
-        {rows ? <QuoteRows {...rows} /> : <p className={styles.note}>{quoteNote}</p>}
+        <AmountField label={label} unit={payToken} value={amount} onChange={onAmount} hint={balance} />
+        {rows ? <QuoteRows {...rows} /> : listing ? <RowList rows={listing} /> : <p className={styles.note}>{quoteNote}</p>}
         {pending ? <PendingUpgradeNote {...pending} /> : null}
       </div>
       <Button disabled={cta.disabled} loading={cta.busy} onClick={cta.onClick}>
