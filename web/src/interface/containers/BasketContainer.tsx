@@ -7,6 +7,7 @@ import { BasketHeader } from '../ui/organisms/BasketHeader';
 import { BasketExplainersContainer } from './BasketExplainersContainer';
 import { BasketChartContainer } from './BasketChartContainer';
 import { basketHeaderProps, type Scrub } from './basketHeaderProps';
+import { ShortPreviewContainer } from './ShortPreviewContainer';
 import { TradePanelContainer } from './TradePanelContainer';
 import { useNav, useRisk } from './useBasket';
 import styles from './BasketContainer.module.css';
@@ -26,6 +27,7 @@ export function BasketContainer({ address }: { address: Address }) {
         <TradePanelContainer address={address} symbol={nav.value.symbol} risk={risk.value} />
       </div>
       <BasketExplainersContainer address={address} />
+      <ShortPreviewContainer address={address} symbol={nav.value.symbol} />
     </>
   );
 }
