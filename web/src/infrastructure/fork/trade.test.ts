@@ -8,7 +8,7 @@ import { createPoolKeys } from './poolKey';
 import { tradeContract } from './testing/portContracts';
 import { ACCOUNT } from './testing/fakeWallet';
 import { CONNECTED, TX_HASH as HASH, createRecordingWallet } from './testing/recordingWallet';
-import { BASKET, HOOK, USDG, createWorldChain } from './testing/world';
+import { BASKET, HOOK, NVDA, SPY, USDG, createWorldChain } from './testing/world';
 import { createTokenReader } from './token';
 import { createForkTrade } from './trade';
 
@@ -18,13 +18,13 @@ const POOL_ID = keccak256(encodeAbiParameters([{ type: 'address' }, { type: 'add
 const ROUTER = '0x0000000000000000000000000000000000000601';
 const PERMIT2 = '0x0000000000000000000000000000000000000602';
 
-type Options = { wallet?: WalletState; approved?: boolean; failAt?: number };
+type Options = { wallet?: WalletState; approved?: boolean; failAt?: number; claimDeployed?: boolean };
 
-function build({ wallet = { kind: 'disconnected' }, approved = false, failAt = -1 }: Options = {}) {
+function build({ wallet = { kind: 'disconnected' }, approved = false, failAt = -1, claimDeployed = false }: Options = {}) {
   const { wallet: port, sent } = createRecordingWallet(wallet, failAt);
   const client = createForkClient(createWorldChain({ approved }).transport);
   const keys = createPoolKeys(client, HOOK, [{ name: 'TECH', vault: BASKET, hook: HOOK, seat: HOOK, poolId: POOL_ID }]);
-  const trade = createForkTrade({ client, quoter: STATE_VIEW, stateView: STATE_VIEW, router: ROUTER, permit2: PERMIT2, wallet: port, keys, tokenOf: createTokenReader(client) });
+  const trade = createForkTrade({ claimDeployed, client, quoter: STATE_VIEW, stateView: STATE_VIEW, router: ROUTER, permit2: PERMIT2, wallet: port, keys, tokenOf: createTokenReader(client) });
   return { trade, sent };
 }
 
@@ -54,7 +54,7 @@ describe('fork trade', () => {
     expect(build().trade.capability('long')).toBe('preview');
     expect(build({ wallet: { kind: 'connected', address: ACCOUNT, onForkChain: false } }).trade.capability('long')).toBe('preview');
     expect(build({ wallet: CONNECTED }).trade.capability('long')).toBe('live');
-    expect(build({ wallet: CONNECTED }).trade.capability('mintRedeem')).toBe('preview');
+    expect(build({ wallet: CONNECTED }).trade.capability('mintRedeem')).toBe('live');
   });
 
   it('approves USDG, then Permit2, then swaps a purchase', async () => {
@@ -73,5 +73,27 @@ describe('fork trade', () => {
     const { trade, sent } = build({ wallet: CONNECTED, failAt: 0 });
     expect(await trade.swap({ basket: BASKET, side: 'buy', amountIn: 100n }, 90n)).toEqual({ kind: 'rejected', error: { kind: 'reverted', reason: 'Nope.' } });
     expect(sent).toHaveLength(1);
+  });
+
+  it('approves each leg for the rounded-up need, then mints', async () => {
+    const { trade, sent } = build({ wallet: CONNECTED });
+    expect(await trade.mint(BASKET, 3n)).toEqual({ kind: 'sent', hash: HASH });
+    expect(sent.map((tx) => [tx.to, tx.data.slice(0, 10)])).toEqual([[SPY, '0x095ea7b3'], [NVDA, '0x095ea7b3'], [BASKET, '0x94bf804d']]);
+  });
+
+  it('mints without approvals when the legs are covered, and redeems with none', async () => {
+    const { trade, sent } = build({ wallet: CONNECTED, approved: true });
+    await trade.mint(BASKET, 3n);
+    await trade.redeem(BASKET, 3n);
+    expect(sent.map((tx) => tx.data.slice(0, 10))).toEqual(['0x94bf804d', '0x7bde82f2']);
+  });
+
+  it('claims an owed leg only when the vault deploys claim', async () => {
+    expect(build({ wallet: CONNECTED }).trade.capability('claimOwed')).toBe('unavailable');
+    expect(await build({ wallet: CONNECTED }).trade.claimOwed(BASKET, SPY)).toEqual({ kind: 'unavailable' });
+    const { trade, sent } = build({ wallet: CONNECTED, claimDeployed: true });
+    expect(trade.capability('claimOwed')).toBe('live');
+    await trade.claimOwed(BASKET, SPY);
+    expect(sent.map((tx) => tx.data.slice(0, 10))).toEqual(['0x21c0b342']);
   });
 });

@@ -146,12 +146,13 @@ export const createFakeSeat = (
   };
 };
 
-export const createFakeTrade = (capabilities: Capabilities<'long' | 'mintRedeem'> = {}, tx: TxResult = unavailable): TradePort => ({
+export const createFakeTrade = (capabilities: Capabilities<'long' | 'mintRedeem' | 'claimOwed'> = {}, tx: TxResult = unavailable): TradePort => ({
   capability: capabilityOf(capabilities),
   quote: async () => sampleQuote,
   swap: async () => tx,
   mint: async () => tx,
   redeem: async () => tx,
+  claimOwed: async () => tx,
 });
 
 export const createFakeShortMarket = (capabilities: Capabilities<'short'> = {}, tx: TxResult = unavailable): ShortMarketPort => ({

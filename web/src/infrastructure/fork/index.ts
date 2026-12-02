@@ -52,7 +52,7 @@ export function createForkAdapters(config: ForkConfig, { origin, fetch, ethereum
       risk: createForkRisk({ snapshot, storage, ticker, wallet, oracle: config.oracle }),
       pool: createForkPool({ client, stateView, positionManager, permit2, wallet, keys, tokenOf }),
       seat: createForkSeat({ client, seat: first.seat, poolManager, wallet, keys, storage, ticker }),
-      trade: createForkTrade({ client, quoter: v4Quoter, stateView, router: universalRouter, permit2, wallet, keys, tokenOf }),
+      trade: createForkTrade({ claimDeployed: false, client, quoter: v4Quoter, stateView, router: universalRouter, permit2, wallet, keys, tokenOf }),
     },
     wallet,
     watchHealth: ticker.watchHealth,

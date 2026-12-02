@@ -1,28 +1,26 @@
 import { decodeFunctionResult, encodeFunctionData } from 'viem';
 import type { Capability, TxResult } from '../../application/ports/capability';
 import type { PoolQuote, TradePort } from '../../application/ports/trade';
-import type { WalletPort } from '../../application/ports/wallet';
+import type { TxRequest, WalletPort } from '../../application/ports/wallet';
 import { spotOutOf } from '../../domain/pool';
 import type { Address } from '../../domain/types';
 import { quoterAbi, stateViewAbi } from './abi';
 import type { ForkClient } from './client';
 import { PortFailure, unavailable } from './errors';
-import { sendPlan } from './sendPlan';
+import { encodeVaultClaim, encodeVaultRedeem } from './encode/starr';
+import { guarded, signerOf } from './sendPlan';
 import { planSwap } from './swap';
+import { planMint } from './vault';
 import type { PoolKeys } from './poolKey';
 import type { createTokenReader } from './token';
 
-export type TradeDeps = { client: ForkClient; quoter: Address; stateView: Address; router: Address; permit2: Address; wallet: WalletPort; keys: PoolKeys; tokenOf: ReturnType<typeof createTokenReader> };
+export type TradeDeps = { claimDeployed: boolean; client: ForkClient; quoter: Address; stateView: Address; router: Address; permit2: Address; wallet: WalletPort; keys: PoolKeys; tokenOf: ReturnType<typeof createTokenReader> };
 
 const MAX_UINT128 = (1n << 128n) - 1n;
 
-export function createForkTrade({ client, quoter, stateView, router, permit2, wallet, keys, tokenOf }: TradeDeps): TradePort {
-  const canSign = (): boolean => {
-    const state = wallet.state();
-    return state.kind === 'connected' && state.onForkChain;
-  };
+export function createForkTrade({ claimDeployed, client, quoter, stateView, router, permit2, wallet, keys, tokenOf }: TradeDeps): TradePort {
   return {
-    capability: (feature): Capability => (feature === 'long' && canSign() ? 'live' : 'preview'),
+    capability: (feature): Capability => (feature === 'claimOwed' && !claimDeployed ? 'unavailable' : signerOf(wallet) !== null ? 'live' : 'preview'),
     async quote({ basket, side, amountIn }): Promise<PoolQuote> {
       if (amountIn <= 0n || amountIn > MAX_UINT128) throw new PortFailure({ kind: 'invalid', detail: 'amount out of range' });
       const { number: blockNumber } = await client.getBlock({ blockTag: 'latest' });
@@ -47,20 +45,15 @@ export function createForkTrade({ client, quoter, stateView, router, permit2, wa
         venue: 'referencePool',
       };
     },
-    async swap({ basket, side, amountIn }, minOut): Promise<TxResult> {
-      const state = wallet.state();
-      if (state.kind !== 'connected' || !state.onForkChain) return { kind: 'unavailable' };
-      if (amountIn <= 0n || amountIn > MAX_UINT128) return { kind: 'rejected', error: { kind: 'invalid', detail: 'amount out of range' } };
-      try {
+    swap: ({ basket, side, amountIn }, minOut) =>
+      guarded(wallet, async (user): Promise<readonly TxRequest[] | TxResult> => {
+        if (amountIn <= 0n || amountIn > MAX_UINT128) return { kind: 'rejected', error: { kind: 'invalid', detail: 'amount out of range' } };
         const { number: blockNumber, timestamp: now } = await client.getBlock({ blockTag: 'latest' });
         const { key } = await keys(basket, blockNumber);
-        const steps = await planSwap({ client, router, permit2, user: state.address, key, zeroForOne: side === 'sell', amountIn, minOut, blockNumber, now });
-        return await sendPlan(wallet, steps);
-      } catch {
-        return { kind: 'rejected', error: { kind: 'unreachable' } };
-      }
-    },
-    mint: unavailable,
-    redeem: unavailable,
+        return planSwap({ client, router, permit2, user, key, zeroForOne: side === 'sell', amountIn, minOut, blockNumber, now });
+      }),
+    mint: (basket, shares) => guarded(wallet, (user) => planMint(client, basket, user, shares)),
+    redeem: (basket, shares) => guarded(wallet, async (user) => [encodeVaultRedeem(basket, shares, user)]),
+    claimOwed: (basket, token) => (claimDeployed ? guarded(wallet, async (user) => [encodeVaultClaim(basket, token, user)]) : unavailable()),
   };
 }
