@@ -8,8 +8,6 @@ export type ProtocolAction = {
   app: { href: string; label: string } | null;
 };
 
-const README = 'https://github.com/sebastianlujan/STAAR/blob/develop/docs/frontend.md';
-
 export const PROTOCOL_ACTIONS: readonly ProtocolAction[] = [
   {
     id: 'trade',
@@ -63,6 +61,6 @@ export const PROTOCOL_ACTIONS: readonly ProtocolAction[] = [
     does: "Read a basket's grade and freeze flag from the oracle in your own contract or app.",
     money: 'A free read.',
     call: 'oracle.riskOf(basket)',
-    app: { href: README, label: 'Read the integration contract' },
+    app: { href: '/app/protocol', label: 'Read the integration snippet' },
   },
 ];

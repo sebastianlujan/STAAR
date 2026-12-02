@@ -13,6 +13,7 @@ describe('ProtocolActions', () => {
   it('links every action the app wires', () => {
     expect(html).not.toContain('Coming soon');
     expect(html).toMatch(/href="\/app\/protocol"[^>]*>Call the keeper functions</);
+    expect(html).toMatch(/href="\/app\/protocol"[^>]*>Read the integration snippet</);
     expect(html).toMatch(/href="\/app"[^>]*>Trade in the app</);
     expect(html).toMatch(/href="\/app\/earn"[^>]*>Add or remove liquidity</);
     expect(html).toMatch(/href="\/app\/curate"[^>]*>See the fee-rights seat</);

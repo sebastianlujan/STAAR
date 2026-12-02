@@ -1,5 +1,6 @@
 import type { MarketRow } from '../../application/use-cases/listMarkets';
-import { formatFee, formatUsd } from '../format';
+import { feeText } from '../../domain/fee';
+import { formatUsd } from '../format';
 import type { MarketsTableRow } from '../ui/organisms/MarketsTable';
 
 export function toTableRow(row: MarketRow): MarketsTableRow {
@@ -13,7 +14,7 @@ export function toTableRow(row: MarketRow): MarketsTableRow {
     legs: row.legs,
     nav: formatUsd(row.navWad),
     grade: row.grade,
-    fee: formatFee(row.feePips),
+    fee: feeText(row.feePips),
     feeTo: row.feeTo === 'lps' ? 'LPs' : 'Seat holder',
     state: row.freeze.state,
   };
