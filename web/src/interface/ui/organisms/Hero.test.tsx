@@ -6,10 +6,12 @@ describe('Hero', () => {
   const html = renderToStaticMarkup(<Hero />);
 
   it('renders the two-line headline as text with the app link', () => {
-    expect(html).toMatch(/<h1[^>]*>Risk, in perspective\. <span[^>]*>Fees, by design\.<\/span><\/h1>/);
-    expect(html).toContain('Risk-priced liquidity');
+    expect(html).toMatch(/<h1[^>]*>Buy and sell stock baskets\. <span[^>]*>Priced by their risk\.<\/span><\/h1>/);
+    expect(html).toContain('A Uniswap v4 basket protocol · Robinhood Chain');
     expect(html).toContain('Basket apps sell the story. STARR prices the risk.');
-    expect(html).toContain('A worse grade applies at once; a better one takes 5 days.');
+    expect(html).toContain('One onchain grade sets its swap fee and the rent its curator pays LPs.');
+    expect(html).toContain('>Trade baskets<');
+    expect(html).toContain('>How the protocol works<');
     expect(html).toContain('href="/app"');
   });
 

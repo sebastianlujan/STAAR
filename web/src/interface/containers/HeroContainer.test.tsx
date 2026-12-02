@@ -11,6 +11,10 @@ describe('hero container', () => {
     expect(html).toContain('>C</span>');
     expect(html).toContain('QQQ');
     expect(html).not.toContain('aria-live');
+    expect(html).toContain('id="baskets"');
+    expect(html).toMatch(/href="\/app\/b\/0x[0-9a-f]{40}"[^>]*>Buy</);
+    expect(html).toMatch(/href="\/app\/b\/0x[0-9a-f]{40}"[^>]*>Sell</);
+    expect(html).toMatch(/href="\/app"[^>]*>All baskets</);
   });
 
   it('is deterministic', async () => {

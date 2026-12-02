@@ -4,7 +4,7 @@ import { feeText } from '../../domain/fee';
 import { loadHeroCard } from '../../infrastructure/demo/heroSnapshot';
 import { Hero } from '../ui/organisms/Hero';
 import type { HeroCardProps } from '../ui/organisms/HeroCard';
-import { Observatory } from '../ui/organisms/Observatory';
+import { LiveBasket } from '../ui/organisms/LiveBasket';
 
 export const heroCardPropsOf = (data: HeroCardData): HeroCardProps => ({
   symbol: data.symbol,
@@ -21,7 +21,7 @@ export async function HeroContainer() {
   return (
     <>
       <Hero />
-      <Observatory card={data === null ? null : heroCardPropsOf(data)} />
+      <LiveBasket card={data === null ? null : heroCardPropsOf(data)} vault={data?.address ?? ''} />
     </>
   );
 }

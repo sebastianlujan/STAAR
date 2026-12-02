@@ -10,7 +10,7 @@ describe('activeRouteOf', () => {
   it('maps section roots and their children', () => {
     expect(activeRouteOf('/app/earn')).toBe('earn');
     expect(activeRouteOf('/app/curate/seat')).toBe('curate');
-    expect(activeRouteOf('/app/observatory')).toBe('observatory');
+    expect(activeRouteOf('/app/protocol')).toBe('protocol');
   });
 
   it('has no active route outside the app', () => {

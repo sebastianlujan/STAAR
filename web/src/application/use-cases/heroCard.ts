@@ -1,11 +1,12 @@
 import type { GradeView } from '../../domain/grade';
 import { changeOf, indexOf } from '../../domain/nav';
-import type { Pips, Wad } from '../../domain/types';
+import type { Address, Pips, Wad } from '../../domain/types';
 import { wadToNumber } from '../../domain/wad';
 import type { Ports } from '../ports/ports';
 import { listMarkets, type MarketLeg } from './listMarkets';
 
 export type HeroCardData = {
+  address: Address;
   symbol: string;
   legs: readonly MarketLeg[];
   navWad: Wad;
@@ -21,7 +22,8 @@ export async function heroCardOf(ports: Pick<Ports, 'marketData' | 'risk' | 'sea
   const { points } = await ports.marketData.history(basket.address, '1W');
   const base = points[0]?.navWad ?? basket.navWad;
   return {
-    symbol: basket.symbol,
+    address: basket.address,
+  symbol: basket.symbol,
     legs: basket.legs,
     navWad: basket.navWad,
     change: changeOf(basket.navWad, base),
