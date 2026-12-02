@@ -3,9 +3,10 @@ import { chainMismatch } from './model.mjs';
 
 const SEL = {
   riskReader: '0x12d05492', // RISK_READER()
-  basket: '0xef4050de', // BASKET()
-  currency0: '0xf33b3271', // CURRENCY0()
-  currency1: '0x33631df4', // CURRENCY1()
+  registry: '0x06433b1b', // REGISTRY()
+  basketCount: '0x4dab0576', // basketCount()
+  basketAt: '0x98342efd', // basketAt(uint256)
+  poolKeyOf: '0x8652edf9', // poolKeyOf(address)
   feeByNotch: '0x6584b7cd', // feeByNotch(uint8)
   riskOf: '0x9192724e', // riskOf(address)
   basketSigma: '0xa9b810ca', // basketSigma(address)
@@ -96,19 +97,23 @@ async function legOf(call, oracle, token, units) {
   return { token, symbol, units, feed, samples, lastPrice, variance, beta, idio, paused, oraclePaused, updatedAt };
 }
 
-/** Reads everything the card shows from the hook address, at one block. */
-export async function readCard(url, hook) {
+/** Reads everything the card shows for one basket of the hook's factory (the first when none is named), at one block. */
+export async function readCard(url, hook, wanted) {
   // Contract reads on another chain would show a wrong card, so nothing is read there
   const mismatch = chainMismatch(await rpc(url, 'eth_chainId', []));
   if (mismatch) throw new Error(mismatch);
   const block = await rpc(url, 'eth_getBlockByNumber', ['latest', false]);
   const call = (to, data) => rpc(url, 'eth_call', [{ to, data }, block.number]);
-  const [oracleHex, basketHex, c0, c1] = await Promise.all(
-    [SEL.riskReader, SEL.basket, SEL.currency0, SEL.currency1].map((s) => call(hook, s)),
-  );
+  const [oracleHex, registryHex] = await Promise.all([SEL.riskReader, SEL.registry].map((s) => call(hook, s)));
   if (oracleHex.length < 66) throw new Error(`No hook answers at ${hook}.`);
   const oracle = addr(oracleHex, 0);
-  const basket = addr(basketHex, 0);
+  const factory = addr(registryHex, 0);
+  const count = Number(word(await call(factory, SEL.basketCount), 0));
+  const listed = await Promise.all(Array.from({ length: count }, (_, i) => call(factory, SEL.basketAt + arg(i)).then((h) => addr(h, 0))));
+  if (listed.length === 0) throw new Error(`The factory at ${factory} lists no baskets.`);
+  const basket = wanted ? listed.find((a) => a.toLowerCase() === wanted.toLowerCase()) : listed[0];
+  if (!basket) throw new Error(`${wanted} is not a basket of the factory at ${factory}.`);
+  const baskets = await Promise.all(listed.map(async (address) => ({ address, symbol: await symbolOf(call, address) })));
   const [risk, legsHex, mv, ms, ld, sigma, fees, pair] = await Promise.all([
     call(oracle, SEL.riskOf + arg(basket)),
     call(basket, SEL.legs),
@@ -117,11 +122,11 @@ export async function readCard(url, hook) {
     call(oracle, SEL.lastDay),
     call(oracle, SEL.basketSigma + arg(basket)).catch(onRevert(null)), // reverts while a leg is unregistered
     Promise.all(Array.from({ length: 12 }, (_, n) => call(hook, SEL.feeByNotch + arg(n)))),
-    Promise.all([c0, c1].map((h) => symbolOf(call, addr(h, 0)))),
+    call(hook, SEL.poolKeyOf + arg(basket)).then((key) => Promise.all([0, 1].map((i) => symbolOf(call, addr(key, i))))),
   ]);
   const { tokens, units } = legsOf(legsHex);
   return {
-    hook, oracle, basket, pair,
+    hook, oracle, factory, basket, baskets, pair,
     block: Number(block.number),
     now: Number(block.timestamp),
     risk: { notch: Number(word(risk, 0)), frozen: word(risk, 1) !== 0n },

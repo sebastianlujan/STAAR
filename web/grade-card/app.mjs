@@ -5,6 +5,7 @@ import { LETTERS, agoText, bandOf, cardOf, feePercent, feePreview, isAllowedRpcU
 const params = new URLSearchParams(location.search);
 const rpcUrl = params.get('rpc') || 'http://127.0.0.1:8545';
 const hook = params.get('hook') || '0xD8fB6C63EDCe80F5183B7B54c49ba7c7BB2e20C4';
+let basket = params.get('basket');
 
 const $ = (id) => document.getElementById(id);
 const h = (tag, props, ...kids) => {
@@ -83,6 +84,10 @@ function render(c) {
   $('pill').textContent = c.risk.frozen ? 'Swaps paused' : 'Swaps open';
   $('pill').className = `pill ${c.risk.frozen ? 'frozen' : 'live'}`;
   $('notch').replaceChildren(`Grade ${c.letter} · `, abbr(`step ${c.risk.notch + 1} of ${LETTERS.length}`, `Notch ${c.risk.notch} on-chain, from 0 (A+) to 11 (D-)`));
+  const picker = $('basket');
+  picker.replaceChildren(...c.baskets.map((b) => h('option', { textContent: `${b.symbol} ${short(b.address)}`, value: b.address })));
+  picker.value = c.basket;
+  picker.hidden = c.baskets.length < 2;
   renderBanner(c);
 
   const capital = c.legs.map((l) => ({ symbol: l.symbol, x: wad(l.weight) }));
@@ -155,7 +160,7 @@ async function load() {
   button.textContent = 'Refreshing…';
   try {
     validate();
-    card = cardOf(await readCard(rpcUrl, hook));
+    card = cardOf(await readCard(rpcUrl, hook, basket));
     render(card);
     loadedAt = Date.now();
     $('error').hidden = $('refresh-err').hidden = true;
@@ -179,10 +184,14 @@ async function load() {
   }
 }
 
-$('source').textContent = `RPC ${rpcUrl} · hook ${hook}. Set them with ?rpc= and ?hook= in the URL.`;
+$('source').textContent = `RPC ${rpcUrl} · hook ${hook}. Set them with ?rpc=, ?hook= and ?basket= in the URL.`;
 $('amount').addEventListener('input', preview);
 $('token').addEventListener('change', preview);
 $('preview').addEventListener('submit', (e) => e.preventDefault());
 $('refresh').addEventListener('click', load);
+$('basket').addEventListener('change', (e) => {
+  basket = e.target.value;
+  load();
+});
 // The age ticks without re-reading the chain
 load().then(() => setInterval(tick, 1000));
