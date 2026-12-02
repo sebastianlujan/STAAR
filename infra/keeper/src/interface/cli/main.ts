@@ -41,7 +41,7 @@ const txSender = (env: Env, target: PublicClient, dryRun: boolean): TxSender => 
   return viemTxSender(target, createWalletClient({ account, chain: targetChain, transport }), logger);
 };
 
-const compose = async (env: Env, deployment: Deployment, dryRun: boolean) => {
+const compose = (env: Env, deployment: Deployment, dryRun: boolean) => {
   const target = publicClient(targetChain, env.ROBINHOOD_TESTNET_RPC_URL);
   const send = txSender(env, target, dryRun);
   const clock = chainClock(target);
@@ -52,9 +52,6 @@ const compose = async (env: Env, deployment: Deployment, dryRun: boolean) => {
     mirror: mirrorAggregatorWriter(target, send, mirror),
   }));
   const mirrors = new Set<Address>(deployment.mirrors.map(({ mirror }) => mirror));
-  const wiring = await readHookWiring(target, deployment.hook);
-  const oracle = viemRiskOracle(target, send, wiring.oracle, deployment.marketFeed);
-  const seats = viemSeatAuction(target, send, wiring.seats);
   const mirrorFeeds = createMirrorFeeds({
     pairs,
     clock,
@@ -62,23 +59,29 @@ const compose = async (env: Env, deployment: Deployment, dryRun: boolean) => {
     seedDays: BigInt(env.KEEPER_SEED_DAYS),
     batchSize: env.KEEPER_BATCH_SIZE,
   });
-  const runTick = createRunTick({
-    oracle,
-    factory: viemBasketFactory(target, wiring.factory),
-    seats,
-    clock,
-    logger,
-    mirrorFeeds,
-    sampleReadyDays: createSampleReadyDays({
+  // the hook is read only for a tick: mirror runs between the testnet phases, before the hook exists
+  const runTick = async () => {
+    const wiring = await readHookWiring(target, deployment.hook);
+    const oracle = viemRiskOracle(target, send, wiring.oracle, deployment.marketFeed);
+    const seats = viemSeatAuction(target, send, wiring.seats);
+    return createRunTick({
       oracle,
-      feedSource: (feed) => (mirrors.has(feed) ? mirrorFeedSource : chainlinkFeedSource)(target, feed),
+      factory: viemBasketFactory(target, wiring.factory),
+      seats,
       clock,
       logger,
-      maxDays: env.KEEPER_MAX_DAYS,
-    }),
-    settleAuctions: createSettleAuctions({ seats, logger }),
-    dripRent: createDripRent({ seats, logger }),
-  });
+      mirrorFeeds,
+      sampleReadyDays: createSampleReadyDays({
+        oracle,
+        feedSource: (feed) => (mirrors.has(feed) ? mirrorFeedSource : chainlinkFeedSource)(target, feed),
+        clock,
+        logger,
+        maxDays: env.KEEPER_MAX_DAYS,
+      }),
+      settleAuctions: createSettleAuctions({ seats, logger }),
+      dripRent: createDripRent({ seats, logger }),
+    })();
+  };
   return { mirrorFeeds, runTick };
 };
 
@@ -101,7 +104,7 @@ const run = async (): Promise<number> => {
     return checks.every((check) => check.ok) ? 0 : 1;
   }
   if (command !== 'tick' && command !== 'mirror') throw new Error('usage: main.ts <tick|mirror|check-feeds> [--dry-run]');
-  const keeper = await compose(env, await loadDeployment(env.KEEPER_DEPLOYMENT), dryRun);
+  const keeper = compose(env, await loadDeployment(env.KEEPER_DEPLOYMENT), dryRun);
   if (command === 'mirror') {
     await keeper.mirrorFeeds();
     return 0;
