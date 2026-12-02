@@ -1,7 +1,12 @@
 import Link from 'next/link';
 import { StarrSymbol } from '../atoms/Symbol';
-import { HooksMenu } from './HooksMenu';
 import styles from './NavBar.module.css';
+
+const LINKS = [
+  { href: '#observatory', label: 'Observatory' },
+  { href: '#plate-1', label: 'How it works' },
+  { href: 'https://github.com/sebastianlujan/STAAR/blob/develop/docs/risk-oracle.md', label: 'Research' },
+] as const;
 
 export function NavBar() {
   return (
@@ -11,9 +16,13 @@ export function NavBar() {
         <span>STARR</span>
       </Link>
       <nav className={styles.nav} aria-label="Primary">
-        <HooksMenu />
+        {LINKS.map((link) => (
+          <a key={link.href} className={styles.link} href={link.href}>
+            {link.label}
+          </a>
+        ))}
         <Link className={styles.app} href="/app">
-          App
+          Explore the demo
         </Link>
       </nav>
     </header>

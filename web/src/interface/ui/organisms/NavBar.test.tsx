@@ -4,18 +4,16 @@ import { Footer } from './Footer';
 import { NavBar } from './NavBar';
 
 describe('NavBar', () => {
-  it('links the App button to /app and sticks to the top', () => {
+  it('links the demo button to /app and sticks to the top', () => {
     const html = renderToStaticMarkup(<NavBar />);
-    expect(html).toMatch(/<a [^>]*href="\/app"[^>]*>App</);
+    expect(html).toMatch(/<a [^>]*href="\/app"[^>]*>Explore the demo</);
     expect(html).toContain('<header');
   });
 
-  it('offers each hook callback and the unhooked liquidity note', () => {
+  it('offers the kit links to real anchors', () => {
     const html = renderToStaticMarkup(<NavBar />);
-    for (const id of ['beforeInitialize', 'beforeSwap', 'afterSwap']) expect(html).toContain(`href="#${id}"`);
-    expect(html).toContain('afterSwap + return delta');
-    expect(html).toContain('Not hooked: liquidity');
-    expect(html).toContain('popover');
+    for (const href of ['#observatory', '#plate-1']) expect(html).toContain(`href="${href}"`);
+    expect(html).toContain('>Research<');
   });
 });
 
