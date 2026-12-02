@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="80" viewBox="0 0 1200 80" fill="none" role="img" aria-label="STARR orbital divider" focusable="false">
+  <title>STARR orbital divider</title>
+  <desc>A fine horizontal divider with a small orbital center. Decorative only; no encoded values.</desc>
+  <path d="M0 40H474M726 40H1200" stroke="#A9D9E5" stroke-opacity="0.22" stroke-width="1"/>
+  <g transform="rotate(-14 600 40)">
+    <ellipse cx="600" cy="40" rx="105" ry="19" stroke="#A9D9E5" stroke-opacity="0.5" stroke-width="1"/>
+    <ellipse cx="600" cy="40" rx="66" ry="12" stroke="#A9D9E5" stroke-opacity="0.16" stroke-width="0.75"/>
+    <circle cx="674.25" cy="53.44" r="3" fill="#e2a575"/>
+  </g>
+  <circle cx="600" cy="40" r="3" fill="#A9D9E5"/>
+  <path d="M591 40H584M609 40H616M600 31V24M600 49V56" stroke="#A9D9E5" stroke-opacity="0.5" stroke-width="0.8"/>
+
+</svg>
