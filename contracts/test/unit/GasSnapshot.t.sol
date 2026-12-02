@@ -2,7 +2,6 @@
 pragma solidity 0.8.39;
 
 import {IHooks} from '@uniswap/v4-core/src/interfaces/IHooks.sol';
-import {LPFeeLibrary} from '@uniswap/v4-core/src/libraries/LPFeeLibrary.sol';
 import {TickMath} from '@uniswap/v4-core/src/libraries/TickMath.sol';
 import {PoolSwapTest} from '@uniswap/v4-core/src/test/PoolSwapTest.sol';
 import {Currency} from '@uniswap/v4-core/src/types/Currency.sol';
@@ -53,11 +52,11 @@ contract UnitGasSnapshot is StarrHarness {
     _sampleDay(_MON + 1);
     _oracle.poke(_basket);
 
-    _hook = _deployHook(_basket, _oracle, _RENT);
-    _poolKey = PoolKey(Currency.wrap(_basket), _quote, LPFeeLibrary.DYNAMIC_FEE_FLAG, _SPACING, IHooks(_HOOK));
+    _hook = _deployHook(address(_factory), _oracle, _RENT);
+    _poolKey = _hook.poolKeyOf(_basket);
     manager.initialize(_poolKey, TickMath.getSqrtPriceAtTick(0));
     modifyLiquidityRouter.modifyLiquidity(_poolKey, ModifyLiquidityParams(-60, 60, 1e18, 0), '');
-    MockERC20(_QUOTE).approve(address(_hook.SEAT()), type(uint256).max);
+    MockERC20(_QUOTE).approve(address(_hook.SEATS()), type(uint256).max);
   }
 
   function test_Gas_Oracle() external {
@@ -80,7 +79,7 @@ contract UnitGasSnapshot is StarrHarness {
     swapRouter.swap(_poolKey, _params, PoolSwapTest.TestSettings(false, false), '');
     vm.snapshotGasLastCall('swap unseated');
 
-    IStarrSeatAuction _seat = _hook.SEAT();
+    IStarrSeatAuction _seat = _hook.SEATS();
     _seat.bid(_basket, _RENT);
     vm.snapshotGasLastCall('bid');
     skip(_AUCTION);

@@ -76,7 +76,7 @@ contract IntegrationStarrHook is IntegrationBase {
     _swap();
     assertEq(_before - IERC20(_config.currency0).balanceOf(address(this)), _AMOUNT_IN, 'swapper SPY out');
     // Unseated, LPs earn the whole fee and the hook mints no claims
-    assertEq(_pm.balanceOf(address(_hook.SEAT()), _key.currency1.toId()), 0, 'claims minted');
+    assertEq(_pm.balanceOf(address(_hook.SEATS()), _key.currency1.toId()), 0, 'claims minted');
 
     // Growth is the fee on the input, per unit of liquidity; the pool's only liquidity is this test's
     (uint256 _growth0,) = StateLibrary.getFeeGrowthGlobals(_pm, _key.toId());

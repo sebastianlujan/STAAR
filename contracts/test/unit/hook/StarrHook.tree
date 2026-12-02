@@ -1,5 +1,5 @@
 UnitStarrHook
-├── when a manager reader or basket is zero
+├── when the pool manager reader registry or quote is zero
 │   └── it should revert with StarrHook_ZeroAddress
 ├── when the fees are not monotone
 │   └── it should revert with StarrHook_InvalidFees
@@ -12,15 +12,19 @@ UnitStarrHook
 ├── when the inputs are valid
 │   ├── it should store the immutables and each fee by notch
 │   └── it should deploy the seat auction bound to the hook with the config
+├── when reading a basket's pool key
+│   └── it should return the basket, the quote, the dynamic fee flag, the tick spacing and the hook
 ├── when reading permissions
 │   └── it should enable only beforeInitialize, beforeSwap, afterSwap and afterSwapReturnDelta
 ├── when the notch is above 11
 │   └── it should clamp the fee to notch 11
 ├── when the caller is not the pool manager
 │   └── it should revert with NotPoolManager
-├── when the key is bound and dynamic
+├── when the key is a basket's pool key
 │   └── it should return the selector
-├── when the key differs
+├── when currency0 is not a factory basket
+│   └── it should revert with StarrHook_InvalidPoolKey
+├── when the quote tick spacing or fee differs
 │   └── it should revert with StarrHook_InvalidPoolKey
 ├── when the basket is frozen or never poked
 │   └── it should revert with StarrHook_Frozen

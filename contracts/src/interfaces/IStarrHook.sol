@@ -2,12 +2,14 @@
 pragma solidity ^0.8.26;
 
 import {Currency} from '@uniswap/v4-core/src/types/Currency.sol';
+import {PoolKey} from '@uniswap/v4-core/src/types/PoolKey.sol';
 import {IRiskReader} from 'interfaces/IRiskReader.sol';
+import {IStarrBasketRegistry} from 'interfaces/IStarrBasketRegistry.sol';
 import {IStarrSeatAuction} from 'interfaces/IStarrSeatAuction.sol';
 
 /// @title IStarrHook
-/// @notice Dynamic-fee hook that prices swaps by a basket's risk notch, pays that fee to LPs or, during a seat term,
-///         to the seat holder instead, and halts swaps while the grade is frozen
+/// @notice Dynamic-fee hook of every basket pool: prices swaps by the basket's risk notch, pays that fee to LPs or,
+///         during a seat term, to the seat holder instead, and halts swaps while the grade is frozen
 interface IStarrHook {
   /*///////////////////////////////////////////////////////////////
                             ERRORS
@@ -15,7 +17,7 @@ interface IStarrHook {
   /// @notice Thrown when the basket's grade is frozen, including a basket that was never poked
   error StarrHook_Frozen();
 
-  /// @notice Thrown when a pool is initialized with a key other than the bound one
+  /// @notice Thrown when a pool is initialized with a key other than `poolKeyOf` a factory basket
   error StarrHook_InvalidPoolKey();
 
   /// @notice Thrown when the fee schedule is not monotone non-decreasing or a fee exceeds 999,998 pips
@@ -31,25 +33,21 @@ interface IStarrHook {
   /// @return _riskReader The risk reader
   function RISK_READER() external view returns (IRiskReader _riskReader);
 
-  /// @notice Returns the graded basket
-  /// @return _basket The basket
-  function BASKET() external view returns (address _basket);
+  /// @notice Returns the basket factory, whose baskets are the only pools' currency0
+  /// @return _registry The registry
+  function REGISTRY() external view returns (IStarrBasketRegistry _registry);
 
-  /// @notice Returns the bound pool's currency0
-  /// @return _currency0 The currency0
-  function CURRENCY0() external view returns (Currency _currency0);
+  /// @notice Returns every basket pool's currency1
+  /// @return _quote The quote
+  function QUOTE() external view returns (Currency _quote);
 
-  /// @notice Returns the bound pool's currency1
-  /// @return _currency1 The currency1
-  function CURRENCY1() external view returns (Currency _currency1);
-
-  /// @notice Returns the bound pool's tick spacing
+  /// @notice Returns every basket pool's tick spacing
   /// @return _tickSpacing The tick spacing
   function TICK_SPACING() external view returns (int24 _tickSpacing);
 
-  /// @notice Returns the seat auction the hook deployed for its pool, which names the manager
-  /// @return _seat The seat auction
-  function SEAT() external view returns (IStarrSeatAuction _seat);
+  /// @notice Returns the seat auction the hook deployed for every basket, which names each basket's manager
+  /// @return _seats The seat auction
+  function SEATS() external view returns (IStarrSeatAuction _seats);
 
   /*///////////////////////////////////////////////////////////////
                               LOGIC
@@ -59,4 +57,10 @@ interface IStarrHook {
   /// @param _notch The risk notch, from 0 = A+ to 11 = D-
   /// @return _fee The fee in pips
   function feeByNotch(uint8 _notch) external view returns (uint24 _fee);
+
+  /// @notice Returns a basket's pool key: the basket, the quote, the dynamic fee flag, the tick spacing and this hook
+  /// @dev Pure derivation; the pool exists only once someone initializes it
+  /// @param _basket The basket
+  /// @return _key The pool key
+  function poolKeyOf(address _basket) external view returns (PoolKey memory _key);
 }

@@ -71,6 +71,11 @@ contract UnitStarrHookPoolManager is StarrHarness {
     _poolKey.currency1 = Currency.wrap(address(uint160(Currency.unwrap(currency1)) - 1));
     _expectWrapped(IHooks.beforeInitialize.selector, IStarrHook.StarrHook_InvalidPoolKey.selector);
     manager.initialize(_poolKey, TickMath.getSqrtPriceAtTick(0));
+
+    // A token the factory did not create
+    _poolKey = _hook.poolKeyOf(makeAddr('token'));
+    _expectWrapped(IHooks.beforeInitialize.selector, IStarrHook.StarrHook_InvalidPoolKey.selector);
+    manager.initialize(_poolKey, TickMath.getSqrtPriceAtTick(0));
   }
 
   function test_Swap_WhenTheBasketIsNotFrozen() external {
@@ -182,9 +187,9 @@ contract UnitStarrHookPoolManager is StarrHarness {
 
   /// @dev Deploys the hook over `_riskReader` and rebuilds the basket's pool key
   function _bindHook(IRiskReader _riskReader) internal {
-    _hook = _deployHook(_basket, _riskReader, _RENT);
-    _seat = _hook.SEAT();
-    _poolKey = PoolKey(currency0, currency1, LPFeeLibrary.DYNAMIC_FEE_FLAG, _SPACING, IHooks(_HOOK));
+    _hook = _deployHook(address(_factory), _riskReader, _RENT);
+    _seat = _hook.SEATS();
+    _poolKey = _hook.poolKeyOf(_basket);
   }
 
   /// @dev Swaps and checks the fees against the pool's own delta and LP fee, read from the Swap event: seated, LP fee 0

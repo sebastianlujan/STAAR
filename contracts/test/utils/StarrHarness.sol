@@ -33,8 +33,8 @@ abstract contract StarrHarness is PoolManagerHarness {
     _quote = Currency.wrap(_QUOTE);
   }
 
-  /// @dev Deploys the hook at `_HOOK` for the basket's pool with fees of 500 + 500 * notch pips and 1-day terms
-  function _deployHook(address _basket, IRiskReader _reader, uint256 _minRent) internal returns (StarrHook _hook) {
+  /// @dev Deploys the hook at `_HOOK` over the quote with fees of 500 + 500 * notch pips and 1-day terms
+  function _deployHook(address _registry, IRiskReader _reader, uint256 _minRent) internal returns (StarrHook _hook) {
     uint24[12] memory _fees;
     IStarrSeatAuction.Config memory _config;
     _config.auctionDuration = _AUCTION;
@@ -44,7 +44,7 @@ abstract contract StarrHarness is PoolManagerHarness {
       _config.minRent[_n] = _minRent;
     }
     deployCodeTo(
-      'StarrHook.sol:StarrHook', abi.encode(manager, _reader, _basket, _basket, _QUOTE, _SPACING, _fees, _config), _HOOK
+      'StarrHook.sol:StarrHook', abi.encode(manager, _reader, _registry, _QUOTE, _SPACING, _fees, _config), _HOOK
     );
     _hook = StarrHook(_HOOK);
   }

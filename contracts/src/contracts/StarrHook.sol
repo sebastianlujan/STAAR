@@ -2,6 +2,7 @@
 pragma solidity 0.8.39;
 
 import {BaseHook} from '@openzeppelin/uniswap-hooks/base/BaseHook.sol';
+import {IHooks} from '@uniswap/v4-core/src/interfaces/IHooks.sol';
 import {IPoolManager} from '@uniswap/v4-core/src/interfaces/IPoolManager.sol';
 import {Hooks} from '@uniswap/v4-core/src/libraries/Hooks.sol';
 import {LPFeeLibrary} from '@uniswap/v4-core/src/libraries/LPFeeLibrary.sol';
@@ -13,16 +14,18 @@ import {PoolKey} from '@uniswap/v4-core/src/types/PoolKey.sol';
 import {SwapParams} from '@uniswap/v4-core/src/types/PoolOperation.sol';
 import {StarrSeatAuction} from 'contracts/StarrSeatAuction.sol';
 import {IRiskReader} from 'interfaces/IRiskReader.sol';
+import {IStarrBasketRegistry} from 'interfaces/IStarrBasketRegistry.sol';
 import {IStarrHook} from 'interfaces/IStarrHook.sol';
 import {IStarrSeatAuction} from 'interfaces/IStarrSeatAuction.sol';
 import {FixedPointMathLib} from 'solady/utils/FixedPointMathLib.sol';
 
 /// @title StarrHook
-/// @notice Charges each swap the fee of the basket's risk notch, and reverts while the grade is frozen. The fee goes to
-///         LPs, or during a seat term to the seat holder, with the LP fee set to zero
-/// @dev Stateless: all configuration is immutable. Both callbacks read the same seat and grade, which nothing can
-///      change inside one swap. Only `afterSwap` returns a delta, the seated fee, which it settles in the same
-///      callback by minting ERC-6909 claims to the manager
+/// @notice The one hook of every basket pool: charges each swap the fee of the basket's risk notch, and reverts while
+///         the grade is frozen. The fee goes to LPs, or during a seat term to the seat holder, with the LP fee set to
+///         zero. Anyone can create a basket's pool
+/// @dev Stateless: all configuration is immutable, and a pool's basket is its currency0. Both callbacks read the same
+///      seat and grade, which nothing can change inside one swap. Only `afterSwap` returns a delta, the seated fee,
+///      which it settles in the same callback by minting ERC-6909 claims to the manager
 contract StarrHook is BaseHook, IStarrHook {
   /// @notice Number of risk notches, 0 = A+ to 11 = D-
   uint256 internal constant _NOTCHES = 12;
@@ -39,46 +42,42 @@ contract StarrHook is BaseHook, IStarrHook {
   IRiskReader public immutable RISK_READER;
 
   /// @inheritdoc IStarrHook
-  address public immutable BASKET;
+  IStarrBasketRegistry public immutable REGISTRY;
 
   /// @inheritdoc IStarrHook
-  Currency public immutable CURRENCY0;
-
-  /// @inheritdoc IStarrHook
-  Currency public immutable CURRENCY1;
+  Currency public immutable QUOTE;
 
   /// @inheritdoc IStarrHook
   int24 public immutable TICK_SPACING;
 
   /// @inheritdoc IStarrHook
-  IStarrSeatAuction public immutable SEAT;
+  IStarrSeatAuction public immutable SEATS;
 
   /// @notice The 12 fees, 20 bits each, notch 0 in the lowest bits
   uint256 internal immutable _FEES;
 
-  /// @notice Binds the hook to one pool, one basket and an immutable fee schedule, and deploys the pool's seat auction
+  /// @notice Fixes the oracle, the basket registry, the quote, the tick spacing and the fee schedule of every basket
+  ///         pool, and deploys the seat auction of every basket
   /// @param _poolManager The PoolManager
   /// @param _riskReader The risk reader
-  /// @param _basket The graded basket
-  /// @param _currency0 The bound pool's currency0
-  /// @param _currency1 The bound pool's currency1
-  /// @param _tickSpacing The bound pool's tick spacing
+  /// @param _registry The basket factory
+  /// @param _quote Every basket pool's currency1
+  /// @param _tickSpacing Every basket pool's tick spacing
   /// @param _fees The LP fee per notch in pips, monotone non-decreasing and at most 999,998
   /// @param _seat The seat auction's durations and bid floor per notch
   constructor(
     IPoolManager _poolManager,
     IRiskReader _riskReader,
-    address _basket,
-    Currency _currency0,
-    Currency _currency1,
+    IStarrBasketRegistry _registry,
+    Currency _quote,
     int24 _tickSpacing,
     uint24[12] memory _fees,
     IStarrSeatAuction.Config memory _seat
   ) BaseHook(_poolManager) {
-    // currencies may be zero: currency0 can be the native token
-    if (address(_poolManager) == address(0) || address(_riskReader) == address(0) || _basket == address(0)) {
-      revert StarrHook_ZeroAddress();
-    }
+    if (
+      address(_poolManager) == address(0) || address(_riskReader) == address(0) || address(_registry) == address(0)
+        || Currency.unwrap(_quote) == address(0)
+    ) revert StarrHook_ZeroAddress();
 
     uint256 _packed;
     uint24 _previous;
@@ -89,13 +88,12 @@ contract StarrHook is BaseHook, IStarrHook {
     }
 
     RISK_READER = _riskReader;
-    BASKET = _basket;
-    CURRENCY0 = _currency0;
-    CURRENCY1 = _currency1;
+    REGISTRY = _registry;
+    QUOTE = _quote;
     TICK_SPACING = _tickSpacing;
     _FEES = _packed;
-    // The auction is bound to this hook's pool at deploy, so the link has no owner and cannot change
-    SEAT = new StarrSeatAuction(_poolManager, _riskReader, address(this), _currency1, _tickSpacing, _seat);
+    // The auction is bound to this hook's pools at deploy, so the link has no owner and cannot change
+    SEATS = new StarrSeatAuction(_poolManager, _riskReader, address(this), _quote, _tickSpacing, _seat);
   }
 
   /// @inheritdoc IStarrHook
@@ -103,6 +101,17 @@ contract StarrHook is BaseHook, IStarrHook {
     uint256 _index = _notch >= _NOTCHES ? _NOTCHES - 1 : _notch;
     // forge-lint: disable-next-line(unsafe-typecast)
     _fee = uint24((_FEES >> (_index * _FEE_BITS)) & _FEE_MASK);
+  }
+
+  /// @inheritdoc IStarrHook
+  function poolKeyOf(address _basket) external view returns (PoolKey memory _key) {
+    _key = PoolKey({
+      currency0: Currency.wrap(_basket),
+      currency1: QUOTE,
+      fee: LPFeeLibrary.DYNAMIC_FEE_FLAG,
+      tickSpacing: TICK_SPACING,
+      hooks: IHooks(address(this))
+    });
   }
 
   /// @inheritdoc BaseHook
@@ -124,9 +133,10 @@ contract StarrHook is BaseHook, IStarrHook {
     BalanceDelta _delta,
     bytes calldata
   ) internal override returns (bytes4, int128) {
-    address _manager = SEAT.manager(BASKET);
+    // The basket is read from calldata twice, a local would put the function past the stack limit
+    address _manager = SEATS.manager(Currency.unwrap(_key.currency0));
     if (_manager == address(0)) return (this.afterSwap.selector, 0);
-    (uint8 _notch,) = RISK_READER.riskOf(BASKET);
+    (uint8 _notch,) = RISK_READER.riskOf(Currency.unwrap(_key.currency0));
     bool _unspecified1 = (_params.amountSpecified < 0) == _params.zeroForOne;
     int256 _amount = _unspecified1 ? _delta.amount1() : _delta.amount0();
     uint256 _fee = FixedPointMathLib.abs(_amount) * feeByNotch(_notch) / 1e6;
@@ -135,12 +145,12 @@ contract StarrHook is BaseHook, IStarrHook {
   }
 
   /// @inheritdoc BaseHook
-  /// @dev Binds the hook to one pool; static-fee pools would silently ignore the override
+  /// @dev Admits only `poolKeyOf` a factory basket, so every pool's currency0 is a graded basket; static-fee pools
+  ///      would silently ignore the override
   function _beforeInitialize(address, PoolKey calldata _key, uint160) internal view override returns (bytes4) {
     if (
-      Currency.unwrap(_key.currency0) != Currency.unwrap(CURRENCY0)
-        || Currency.unwrap(_key.currency1) != Currency.unwrap(CURRENCY1) || _key.tickSpacing != TICK_SPACING
-        || _key.fee != LPFeeLibrary.DYNAMIC_FEE_FLAG
+      Currency.unwrap(_key.currency1) != Currency.unwrap(QUOTE) || _key.tickSpacing != TICK_SPACING
+        || _key.fee != LPFeeLibrary.DYNAMIC_FEE_FLAG || !REGISTRY.isBasket(Currency.unwrap(_key.currency0))
     ) revert StarrHook_InvalidPoolKey();
     return this.beforeInitialize.selector;
   }
@@ -150,13 +160,14 @@ contract StarrHook is BaseHook, IStarrHook {
   ///      notch fee, or zero while a manager is seated and `afterSwap` charges the fee instead
   function _beforeSwap(
     address,
-    PoolKey calldata,
+    PoolKey calldata _key,
     SwapParams calldata,
     bytes calldata
   ) internal view override returns (bytes4, BeforeSwapDelta, uint24) {
-    (uint8 _notch, bool _frozen) = RISK_READER.riskOf(BASKET);
+    address _basket = Currency.unwrap(_key.currency0);
+    (uint8 _notch, bool _frozen) = RISK_READER.riskOf(_basket);
     if (_frozen) revert StarrHook_Frozen();
-    uint24 _fee = SEAT.manager(BASKET) == address(0) ? feeByNotch(_notch) : 0;
+    uint24 _fee = SEATS.manager(_basket) == address(0) ? feeByNotch(_notch) : 0;
     return (this.beforeSwap.selector, BeforeSwapDeltaLibrary.ZERO_DELTA, _fee | LPFeeLibrary.OVERRIDE_FEE_FLAG);
   }
 }
