@@ -1,0 +1,25 @@
+.dots {
+  display: inline-flex;
+}
+
+.dot {
+  position: relative;
+  width: 24px;
+  height: 24px;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.dot::after {
+  content: '';
+  position: absolute;
+  inset: 8px;
+  border-radius: 50%;
+  background: var(--faint);
+  transition: background-color var(--dur-ui) var(--ease-out-expo);
+}
+
+.dot[aria-current='step']::after {
+  background: var(--ice);
+}
