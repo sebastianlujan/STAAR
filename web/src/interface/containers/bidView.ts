@@ -41,7 +41,8 @@ export function breakEvenOf(row: CurateRow, rent: bigint, percent: number): Omit
   const money = (value: bigint) => `${formatAmount(value, usdg.decimals, 0)} ${usdg.symbol}`;
   const even = breakEvenVolume(rent, row.gradeFeePips);
   const volume = (even * BigInt(percent)) / 100n;
-  const pnl = curatorPnl(rent, volume, row.gradeFeePips);
+  const raw = curatorPnl(rent, volume, row.gradeFeePips);
+  const pnl = raw > -(10n ** BigInt(usdg.decimals - 2)) && raw < 0n ? 0n : raw;
   return {
     rent: `${formatAmount(rent, usdg.decimals, 2)} ${usdg.symbol} per day`,
     rate: feeText(row.gradeFeePips),

@@ -35,6 +35,7 @@ describe('bidViewOf', () => {
 describe('breakEvenOf', () => {
   it('needs rent over the fee rate in daily volume and shows the profit above it', () => {
     expect(breakEvenOf(open, 20n * unit, 100)).toMatchObject({ breakEven: '20,000 USDG per day', pnl: { text: '+0 USDG per day', tone: 'up' } });
+    expect(breakEvenOf(open, 45n * unit, 100).pnl.text).toBe('+0 USDG per day');
     expect(breakEvenOf(open, 20n * unit, 0).pnl).toMatchObject({ text: '-20 USDG per day', tone: 'down' });
     expect(breakEvenOf(open, 20n * unit, 200).pnl.text).toBe('+20 USDG per day');
   });
