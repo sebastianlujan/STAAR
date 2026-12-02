@@ -60,6 +60,13 @@ contract Demo is Deploy {
     (IStarrRiskOracle.Params memory _oracleParams, uint24[12] memory _fees, uint256[12] memory _minRent) = _loadParams();
     // The public RPC serves about 10 minutes of state, so the demo seeds a shorter window than the deploy
     _oracleParams.seedDays = SafeCastLib.toUint40(vm.envOr('DEMO_SEED_DAYS', uint256(60)));
+    // Seeding 35 feeds takes over 15 minutes on a flaky archive RPC, so the demo registers only the Tech legs
+    // unless asked for the full registry; the deploy itself always registers every listed asset
+    if (!vm.envOr('DEMO_FULL_REGISTRY', false)) {
+      _p.listedTokens = new address[](0);
+      _p.listedFeeds = new address[](0);
+      _p.listedDdExempt = new bool[](0);
+    }
 
     vm.startBroadcast();
     (, address _sender,) = vm.readCallers();

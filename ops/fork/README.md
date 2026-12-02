@@ -16,7 +16,7 @@ Settings come from `.env` at the repo root (copy `.env.example`). Set `STARR_FOR
 1. Stops the anvil and server that its last run on the same anvil port started (pids in `ops/fork/.run/`, checked against their command lines), and refuses a port that anything else holds.
 2. Starts anvil from `STARR_FORK_URL` with chain id 466399 and `--block-time 5 --mixed-mining`, so `latest` keeps a current timestamp while transactions confirm at once. Retried up to 3 times.
 3. Clears the EIP-7702 delegation code that anvil accounts #0 (deployer) and #9 (faucet) carry on 4663.
-4. Runs `Demo.demo()` with `DEMO_BID=false`, so the seat is free for reviewers, then the smoke run below. Each script run is retried up to 3 times: the archive RPC sometimes routes a read to a pruned upstream, and forge sends nothing until a run's simulation passes.
+4. Runs `Demo.demo()` with `DEMO_BID=false`, so the seat is free for reviewers, then the smoke run below. The demo registers only the Tech legs, since seeding all 35 feeds takes over 15 minutes on the archive RPC; set `DEMO_FULL_REGISTRY=true` for the full registry the deploy uses. Each script run is retried up to 3 times: the archive RPC sometimes routes a read to a pruned upstream, and forge sends nothing until a run's simulation passes.
 5. Writes `STARR_CONFIG` from `config.example.json` and the deployment, reading USDG, the legs and their symbols on chain.
 6. Starts `serve.mjs` and checks through it that `/config.json` is the new file, `/rpc` answers chain id `0x71ddf` and a fresh address holds 0 USDG.
 

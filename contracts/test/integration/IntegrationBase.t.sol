@@ -21,6 +21,8 @@ abstract contract IntegrationBase is Test, Deploy {
   DeploymentParams internal _config;
   address[] internal _feeds;
   uint80[] internal _hints;
+  /// @dev The gas every `sample` spent; per transaction, with cold storage, only under `--isolate`
+  uint256 internal _sampleGas;
 
   function setUp() public virtual override {
     super.setUp();
@@ -29,6 +31,12 @@ abstract contract IntegrationBase is Test, Deploy {
     else vm.createSelectFork(vm.rpcUrl('robinhood'), _block);
 
     _config = _deploymentParams[_MAINNET];
+    // A full-window seed over every listed feed outlasts the public RPC's minutes of state, so it keeps the Tech legs
+    if (_seedDays() == 0) {
+      delete _config.listedTokens;
+      delete _config.listedFeeds;
+      delete _config.listedDdExempt;
+    }
     (IStarrRiskOracle.Params memory _oracleParams, uint24[12] memory _fees, uint256[12] memory _minRent) = _loadParams();
     if (_seedDays() != 0) _oracleParams.seedDays = _seedDays();
     // The oracle owner is the caller and the hook is mined for this contract's CREATE2 address
@@ -37,10 +45,7 @@ abstract contract IntegrationBase is Test, Deploy {
     vm.stopPrank();
     (_oracle, _basket, _hook) = (_d.oracle, _d.basket, _d.hook);
 
-    _feeds.push(_config.marketFeed);
-    for (uint256 _i; _i < _config.feeds.length; ++_i) {
-      _feeds.push(_config.feeds[_i]);
-    }
+    _feeds = _hintFeeds(_oracle, _config.marketFeed);
     _hints = new uint80[](_feeds.length);
   }
 
@@ -68,7 +73,9 @@ abstract contract IntegrationBase is Test, Deploy {
     for (uint256 _i; _i < _feeds.length; ++_i) {
       _hints[_i] = RoundHints.find(IAggregatorV3(_feeds[_i]), _time, _hints[_i]);
     }
+    uint256 _gas = gasleft();
     _oracle.sample(_hints);
+    _sampleGas += _gas - gasleft();
     return (true, _day);
   }
 

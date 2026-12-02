@@ -11,7 +11,7 @@ python3 sim/lvr.py                    # prints the tables below, rewrites sim/ou
 python3 -m unittest discover -s sim   # no network
 ```
 
-The first run reads every round of the four feeds in `Deploy.sol` (SPY, QQQ, NVDA, TSLA: about 6,400 `getRoundData` calls in batches of 50, under two minutes) from the official Robinhood Chain RPC, falling back to `robinhood.drpc.org`, whose free plan caps a batch at 3 calls. It caches them in `sim/out/rounds.json` (gitignored; delete it to refetch). The window ends at the 2026-11-30 close (`END_DATE`) and past rounds never change, so a rerun writes the same `params.json`.
+The first run reads every round of the market and Tech basket feeds in `Deploy.sol` (SPY, QQQ, NVDA, TSLA: about 6,400 `getRoundData` calls in batches of 50, under two minutes) from the official Robinhood Chain RPC, falling back to `robinhood.drpc.org`, whose free plan caps a batch at 3 calls. It caches them in `sim/out/rounds.json` (gitignored; delete it to refetch). The window ends at the 2026-11-30 close (`END_DATE`) and past rounds never change, so a rerun writes the same `params.json`.
 
 ## Data
 

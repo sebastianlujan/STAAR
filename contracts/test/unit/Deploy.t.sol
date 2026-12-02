@@ -128,6 +128,47 @@ contract UnitDeploy is PoolManagerHarness, Deploy {
     _d.oracle.setAsset(makeAddr('newLeg'), _newFeed, false);
   }
 
+  function test_Deploy_RegistersEveryMainnetAssetThenLocks() external {
+    (Deployment memory _d, DeploymentParams memory _p) = _deployMainnet();
+    address[] memory _assets = _d.oracle.assets();
+    assertEq(_assets.length, _p.tokens.length + _p.listedTokens.length);
+    for (uint256 _i; _i < _p.tokens.length; ++_i) {
+      assertEq(_assets[_i], _p.tokens[_i]);
+      assertEq(_d.oracle.feedOf(_assets[_i]), _p.feeds[_i]);
+    }
+    for (uint256 _i; _i < _p.listedTokens.length; ++_i) {
+      assertEq(_assets[_p.tokens.length + _i], _p.listedTokens[_i]);
+      assertEq(_d.oracle.feedOf(_assets[_p.tokens.length + _i]), _p.listedFeeds[_i]);
+    }
+    assertTrue(_d.oracle.locked());
+    (address[] memory _legs,) = _d.basket.legs();
+    assertEq(_legs, _p.tokens);
+  }
+
+  function test_Deploy_ListsLegsForLaterBaskets() external {
+    (Deployment memory _d, DeploymentParams memory _p) = _deployMainnet();
+    address[] memory _legs = new address[](2);
+    _legs[0] = _p.listedTokens[0];
+    _legs[1] = _p.listedTokens[_p.listedTokens.length - 1];
+    uint256[] memory _units = new uint256[](2);
+    _units[0] = 1e18;
+    _units[1] = 1e18;
+    bytes32 _hash = _d.factory.basketInitCodeHash('STARR Listed', 'LIST', _legs, _units);
+    bytes32 _salt;
+    while (
+      vm.computeCreate2Address(keccak256(abi.encode(address(this), address(0), _salt)), _hash, address(_d.factory))
+        >= _USDG
+    ) {
+      _salt = bytes32(uint256(_salt) + 1);
+    }
+
+    address _basket = _d.factory.createBasket('STARR Listed', 'LIST', _legs, _units, _salt, address(0));
+    // The hook admits the pool only at the NAV it prices from the oracle's feeds
+    manager.initialize(_d.hook.poolKeyOf(_basket), _navSqrtPrice(_d.oracle, _basket, _USDG));
+    assertTrue(_d.factory.isBasket(_basket));
+    assertEq(_d.factory.basketCount(), 2);
+  }
+
   function test_SqrtPrice_MatchesTheFeedPrice() external pure {
     // 735.12 USD, 8 feed decimals, SPY 18 decimals against USDG 6 decimals
     uint160 _sqrtPrice = NavLib.sqrtPriceX96(73_512_000_000, 8, 18, 6);
@@ -145,11 +186,8 @@ contract UnitDeploy is PoolManagerHarness, Deploy {
       abi.encode(makeAddr('pm'), makeAddr('oracle'), makeAddr('registry'), address(2), 60, _fees, _seatConfig(_minRent));
   }
 
-  /// @dev The real deploy on a local PoolManager: two legs worth 100 and 200 USD and a 6-decimal quote at USDG's address
+  /// @dev Two legs worth 100 and 200 USD
   function _deployLocal() internal returns (Deployment memory _d) {
-    deployHarness();
-    // Only the decimals matter, and they are immutable, so the runtime code alone carries them
-    vm.etch(_USDG, address(new MockERC20('Global Dollar', 'USDG', 6)).code);
     MockAggregator _market = new MockAggregator(8);
     _market.setRound(1, 735e8, block.timestamp);
     DeploymentParams memory _p;
@@ -165,6 +203,27 @@ contract UnitDeploy is PoolManagerHarness, Deploy {
       _p.feeds[_i] = address(_feed);
       _p.basketUnits[_i] = 1e18;
     }
+    return _deployWith(_p);
+  }
+
+  /// @dev The mainnet registry, every feed mocked in place at 100 USD
+  function _deployMainnet() internal returns (Deployment memory _d, DeploymentParams memory _p) {
+    _p = _deploymentParams[_MAINNET];
+    _mockFeedAt(_p.marketFeed);
+    for (uint256 _i; _i < _p.feeds.length; ++_i) {
+      _mockFeedAt(_p.feeds[_i]);
+    }
+    for (uint256 _i; _i < _p.listedFeeds.length; ++_i) {
+      _mockFeedAt(_p.listedFeeds[_i]);
+    }
+    _d = _deployWith(_p);
+  }
+
+  /// @dev The real deploy on a local PoolManager and a 6-decimal quote at USDG's address
+  function _deployWith(DeploymentParams memory _p) internal returns (Deployment memory _d) {
+    deployHarness();
+    // Only the decimals matter, and they are immutable, so the runtime code alone carries them
+    vm.etch(_USDG, address(new MockERC20('Global Dollar', 'USDG', 6)).code);
     _p.poolManager = address(manager);
     _p.quote = _USDG;
     _p.tickSpacing = 60;
@@ -174,6 +233,12 @@ contract UnitDeploy is PoolManagerHarness, Deploy {
     // The oracle owner is the caller and the hook is mined for this contract's CREATE2 address
     vm.prank(address(this));
     _d = _deploy(_p, _o, _fees, _seatConfig(_minRent));
+  }
+
+  /// @dev Decimals are immutable, so the etched runtime code carries them; the round lives in storage
+  function _mockFeedAt(address _feed) internal {
+    vm.etch(_feed, address(new MockAggregator(8)).code);
+    MockAggregator(_feed).setRound(1, 100e8, block.timestamp);
   }
 
   function _create2Deployer() internal view override returns (address) {

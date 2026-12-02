@@ -61,10 +61,13 @@ contract Deploy is Script {
 
   /// @notice Per-chain deployment inputs
   /// @param marketFeed The market factor feed
-  /// @param tokens The basket legs
+  /// @param tokens The basket legs, registered first
   /// @param feeds The leg feeds, same order as `tokens`
   /// @param ddExempt Whether each leg is exempt from distance to default
   /// @param basketUnits The units of each leg in the basket, WAD
+  /// @param listedTokens The other registered assets, legs for later baskets
+  /// @param listedFeeds Their feeds, same order as `listedTokens`
+  /// @param listedDdExempt Whether each listed asset is exempt from distance to default
   /// @param poolManager The v4 PoolManager
   /// @param quote Every basket pool's currency1
   /// @param tickSpacing Every basket pool's tick spacing
@@ -74,6 +77,9 @@ contract Deploy is Script {
     address[] feeds;
     bool[] ddExempt;
     uint256[] basketUnits;
+    address[] listedTokens;
+    address[] listedFeeds;
+    bool[] listedDdExempt;
     address poolManager;
     address quote;
     int24 tickSpacing;
@@ -84,7 +90,7 @@ contract Deploy is Script {
   /// @notice Fills the Robinhood Chain (4663) parameters, and the same for its fork (466399)
   function setUp() public virtual {
     DeploymentParams storage _p = _deploymentParams[_MAINNET];
-    // RHSPY/USD is the only S&P 500 source, so it is the market factor
+    // RHSPY/USD is the only S&P 500 source, so it is the market factor, and the oracle bars a leg from using it
     _p.marketFeed = 0x319724394D3A0e3669269846abE664Cd621f9f6A;
     // Tech basket (QQQ, NVDA, TSLA) graded against SPY; its legs use the 24/5 feeds
     _p.tokens = [
@@ -97,9 +103,44 @@ contract Deploy is Script {
       0x379EC4f7C378F34a1B47E4F3cbeBCbAC3E8E9F15,
       0x4A1166a659A55625345e9515b32adECea5547C38
     ];
-    _p.ddExempt = [false, false, false];
+    // ETFs and financial firms are exempt from distance to default (ADR 0002)
+    _p.ddExempt = [true, false, false];
     // One share of each leg
     _p.basketUnits = [uint256(1e18), 1e18, 1e18];
+    // Every other stock token with a Chainlink 24/5 feed, checked on-chain on 2 Dec 2026: 18 decimals, a feed named
+    // for the symbol, updated within a day, with history since July. GLD is left out: its only feed is a DEX price.
+    // The registry locks, so a new listing needs a new oracle (ADR 0010)
+    _list(_p, 0xaF3D76f1834A1d425780943C99Ea8A608f8a93f9, 0x6B22A786bAa607d76728168703a39Ea9C99f2cD0, false); // AAPL
+    _list(_p, 0x86923f96303D656E4aa86D9d42D1e57ad2023fdC, 0x943A29E7ae51A4798823ca9eEd2ed533B2A22C72, false); // AMD
+    _list(_p, 0x12f190a9F9d7D37a250758b26824B97CE941bF54, 0xD5a1508ceD74c084eBf3cBe853e2C968fB2a651C, false); // AMZN
+    _list(_p, 0x47F93d52cBeC7C6D2CfC080e154002370a60dAEA, 0xB4106147E8cce40b7d46124090d373A71b70f87D, false); // ASML
+    _list(_p, 0xad25Ac6C84D497db898fa1E8387bf6Af3532a1c4, 0x62Cc8F9b5f56a33c9C8A60c8B92779f523c4E984, false); // BABA
+    _list(_p, 0xcBB95BBF36099d34dA091dc6Fa6F49EfA257Cee3, 0x810c12D3a554Bc47fd39597Fe3b3AAC4941F50eF, false); // CLSK
+    _list(_p, 0x6330D8C3178a418788dF01a47479c0ce7CCF450b, 0xA3a468A452940B7D6b69991207B508c609a98Ef2, true); // COIN
+    _list(_p, 0xdF0992E440dD0be65BD8439b609d6D4366bf1CB5, 0x6652eDf64bA3731C4F2D3ce821A0Fb1f1f6b482a, true); // CRCL
+    _list(_p, 0x5f10A1C971B69e47e059e1dC91901B59b3fB49C3, 0xe1b3aABCAFAd1c94708dc1367dcfF8Aa4407487C, false); // CRWV
+    _list(_p, 0x941AE714EC6D8130c7B75d67160Ca08f1e7d11Dd, 0x1C6c8cADBe02E19129c39dDB92281cE4c0bf206b, false); // DELL
+    _list(_p, 0x7f0aBeF0C07280F82c6a08ead09dEd6BAE2C13Fc, 0xEFdf54610B62A7753Ec30bDc380847c12D32e1D1, true); // EWY
+    _list(_p, 0x1b0E319c6A659F002271B69dB8A7df2F911c153E, 0x27C71df6A64fB476468EdF256CF72c038baB5B67, false); // GME
+    _list(_p, 0x2e0847E8910a9732eB3fb1bb4b70a580ADAD4FE3, 0xF6f373a037c30F0e5010d854385cA89185AE638b, false); // GOOGL
+    _list(_p, 0xc72b96e0E48ecd4DC75E1e45396e26300BC39681, 0x3f390C5C24628Ac7C489515402235FeAD71D1913, false); // INTC
+    _list(_p, 0x558378E000D634A36593E338eBacdd6207640EfE, 0x22EfeC4919baf55F360E0EDee4AbEB26DE4971eb, false); // IONQ
+    _list(_p, 0xc0D6457C16Cc70d6790Dd43521C899C87ce02f35, 0x7C38C00C30BEe9378381E7B6135d7283356D71b1, false); // META
+    _list(_p, 0xe93237C50D904957Cf27E7B1133b510C669c2e74, 0x45C3C877C15E6BA2EBB19eA114Ea508d14C1Af2E, false); // MSFT
+    _list(_p, 0xec262a75e413fAfD0dF80480274532C79D42da09, 0x396118bdFB181e6240E74D243F266B061c0edc3D, false); // MSTR
+    _list(_p, 0xfF080c8ce2E5feadaCa0Da81314Ae59D232d4afD, 0x425EEFdCf05ed6526C3cE61Af99429A228a6d596, false); // MU
+    _list(_p, 0x9D9c6684F596F66a64C030B93A886D51Fd4D7931, 0xE1D87B116Ba0fe898998f1D140339D1fA1E09705, false); // NBIS
+    _list(_p, 0xb0992820E760d836549ba69BC7598b4af75dEE03, 0x0e6a64a2B58A6693a531E6c555f3A5d042eEA844, false); // ORCL
+    _list(_p, 0x894E1EC2D74FFE5AEF8Dc8A9e84686acCB964F2A, 0x820ABedFF239034956B7A9d2F0a331f9F075eB4c, false); // PLTR
+    _list(_p, 0x284358abc07F9359f19f4b5b4aC91901Be2597Ba, 0x2A045cF1C49c61c166C036d2f06FA2D2d984f765, false); // RGTI
+    _list(_p, 0x3b14C39E89D60D627b42a1A4CA45b5bb45Fc12e2, 0x045477BF65Aef6f4F2386ad0164579e48381CC74, false); // RKLB
+    _list(_p, 0x92FD66527192E3e61d4DDd13322Aa222DE86F9B5, 0xa0DF4ee0fFf975306345875E3548Fcc519577A11, true); // SGOV
+    _list(_p, 0x411eFb0E7f985935DAec3D4C3ebaEa0d0AD7D89f, 0x209b73908e92Ae021826eD79609845451Ecba2ce, true); // SLV
+    _list(_p, 0xB90A19fF0Af67f7779afF50A882A9CfF42446400, 0xfb133Fa4B7b385802B693a293606682Df47109A3, false); // SNDK
+    _list(_p, 0x4a0E65A3EcceC6dBe60AE065F2e7bb85Fae35eEa, 0xB265810950ba6c5C0Ff821c9963014a56fD8Bffb, false); // SPCX
+    _list(_p, 0x58FfE4a942d3885bAa22D7520691F611EF09e7AA, 0x874cF94aa8eC88Fd9560094dD065f2fB3E41Fc2F, false); // TSM
+    _list(_p, 0xd917B029C761D264c6A312BBbcDA868658eF86a6, 0xA994d3684e8400A6c8078226925779FdeE682DD9, false); // USAR
+    _list(_p, 0xa30FA36Db767ad9eD3f7a60fC79526fB4d56D344, 0x75a9c76Ef439e2C7c2E5a34Ab105EcFe3766431c, true); // USO
     _p.poolManager = 0x8366a39CC670B4001A1121B8F6A443A643e40951;
     // USDG; every basket is mined to sort below it
     _p.quote = 0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168;
@@ -142,6 +183,9 @@ contract Deploy is Script {
     for (uint256 _i; _i < _p.tokens.length; ++_i) {
       _d.oracle.setAsset(_p.tokens[_i], _p.feeds[_i], _p.ddExempt[_i]);
     }
+    for (uint256 _i; _i < _p.listedTokens.length; ++_i) {
+      _d.oracle.setAsset(_p.listedTokens[_i], _p.listedFeeds[_i], _p.listedDdExempt[_i]);
+    }
     // The registry is frozen before the pool goes live
     _d.oracle.lock();
     _d.factory = new StarrBasketFactory(_d.oracle, _p.quote);
@@ -164,11 +208,7 @@ contract Deploy is Script {
 
   /// @dev Samples every ready day with hints found on the real feeds and returns how many
   function _seed(StarrRiskOracle _oracle, DeploymentParams memory _p) internal returns (uint256 _days) {
-    address[] memory _feeds = new address[](_p.feeds.length + 1);
-    _feeds[0] = _p.marketFeed;
-    for (uint256 _i; _i < _p.feeds.length; ++_i) {
-      _feeds[_i + 1] = _p.feeds[_i];
-    }
+    address[] memory _feeds = _hintFeeds(_oracle, _p.marketFeed);
     uint80[] memory _hints = new uint80[](_feeds.length);
     while (true) {
       uint256 _time;
@@ -183,6 +223,23 @@ contract Deploy is Script {
       _oracle.sample(_hints);
       ++_days;
     }
+  }
+
+  /// @dev The feeds in hint order: the market's, then each registered asset's in registry order
+  function _hintFeeds(IRiskSampler _oracle, address _marketFeed) internal view returns (address[] memory _feeds) {
+    address[] memory _tokens = _oracle.assets();
+    _feeds = new address[](_tokens.length + 1);
+    _feeds[0] = _marketFeed;
+    for (uint256 _i; _i < _tokens.length; ++_i) {
+      _feeds[_i + 1] = _oracle.feedOf(_tokens[_i]);
+    }
+  }
+
+  /// @dev Adds an asset that only later baskets use, one line per asset in `setUp`
+  function _list(DeploymentParams storage _p, address _token, address _feed, bool _ddExempt) internal {
+    _p.listedTokens.push(_token);
+    _p.listedFeeds.push(_feed);
+    _p.listedDdExempt.push(_ddExempt);
   }
 
   /// @dev Mined off-chain against the factory's init code hash and its caller-bound salt, so the basket sorts below
