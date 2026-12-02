@@ -1,5 +1,4 @@
-import type { History, HistoryRange, MarketDataPort, NavSnapshot } from '../../application/ports/marketData';
-import type { Seconds } from '../../domain/types';
+import { RANGE_SECONDS, type History, type HistoryRange, type MarketDataPort, type NavSnapshot } from '../../application/ports/marketData';
 import { BASKET, BASKET_REF, navOfSnapshot, priceWadOf } from './basket';
 import type { DemoEngine } from './engine';
 import { BASKET_LEGS } from './market';
@@ -9,7 +8,7 @@ const DAY_S = 86_400;
 const YEAR_S = 365 * DAY_S;
 const POINTS = 120;
 const LEVEL_SCALE = 1e9;
-const SPAN_S: Record<HistoryRange, Seconds> = { '1D': DAY_S, '1W': 7 * DAY_S, '1M': 30 * DAY_S, '3M': 90 * DAY_S, '1Y': YEAR_S, ALL: 2 * YEAR_S };
+const SPAN_S = RANGE_SECONDS;
 const RANGES = Object.keys(SPAN_S);
 
 export function createDemoMarketData(engine: DemoEngine, seed: number): MarketDataPort {

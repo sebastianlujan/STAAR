@@ -2,6 +2,7 @@ import type { Address, BasketRef, Seconds, Wad } from '../../domain/types';
 import type { Capable, Watch } from './capability';
 
 export type HistoryRange = '1D' | '1W' | '1M' | '3M' | '1Y' | 'ALL';
+export const RANGE_SECONDS: Record<HistoryRange, Seconds> = { '1D': 86_400, '1W': 604_800, '1M': 2_592_000, '3M': 7_776_000, '1Y': 31_536_000, ALL: 63_072_000 };
 export type LegPrice = { symbol: string; priceWad: Wad | null; updatedAt: Seconds | null };
 export type NavSnapshot = {
   basket: Address;
