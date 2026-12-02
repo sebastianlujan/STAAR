@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { WAD, divWad, mulDivUp, mulWad } from './wad';
+import { WAD, divWad, mulDivUp, mulWad, toWad } from './wad';
 
 describe('wad', () => {
   it('multiplies and divides at 18 decimals, rounding down', () => {
@@ -12,5 +12,12 @@ describe('wad', () => {
     expect(mulDivUp(1n, 1n, 3n)).toBe(1n);
     expect(mulDivUp(6n, 1n, 3n)).toBe(2n);
     expect(mulDivUp(0n, 5n, 3n)).toBe(0n);
+  });
+});
+
+describe('toWad', () => {
+  it('scales a number to 18 decimals at nanounit precision', () => {
+    expect(toWad(1.5)).toBe(15n * 10n ** 17n);
+    expect(toWad(0)).toBe(0n);
   });
 });

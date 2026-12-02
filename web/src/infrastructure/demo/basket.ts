@@ -1,7 +1,7 @@
 import { navOf } from '../../domain/nav';
 import { SCENARIO_START } from '../../domain/scenario';
 import type { Address, BasketRef, Hex, Seconds, TokenRef, Wad } from '../../domain/types';
-import { WAD } from '../../domain/wad';
+import { WAD, toWad } from '../../domain/wad';
 import type { EngineSnapshot } from './engine';
 import { BASKET_LEGS, type DemoLeg } from './market';
 
@@ -25,8 +25,6 @@ export const BASKET_REF: BasketRef = {
   symbol: TECH.symbol,
   legs: BASKET_LEGS.map((leg) => ({ token: legToken(leg), units: WAD })),
 };
-
-export const toWad = (value: number): Wad => BigInt(Math.round(value * 1e9)) * 10n ** 9n;
 
 export const priceWadOf = (snapshot: EngineSnapshot, leg: DemoLeg): Wad => toWad(snapshot.prices[leg.symbol] ?? leg.anchor);
 
