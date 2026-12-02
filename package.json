@@ -5,7 +5,7 @@
   "description": "STARR: risk-graded, auction-managed tokenized-stock baskets on Uniswap v4",
   "scripts": {
     "prepare": "husky",
-    "test:web": "node --test web/grade-card/*.test.mjs"
+    "test:web": "node --test web/grade-card/*.test.mjs ops/fork/*.test.mjs"
   },
   "lint-staged": {
     "contracts/**/*.sol": [
