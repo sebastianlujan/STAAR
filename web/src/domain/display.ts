@@ -8,3 +8,8 @@ export function changeText(change: Wad): { text: string; direction: 'up' | 'down
   const text = `${percent > 0 ? '+' : ''}${percent.toFixed(2)}%`;
   return { text, direction: percent > 0 ? 'up' : percent < 0 ? 'down' : 'flat' };
 }
+
+export const daysText = (seconds: number): string => {
+  const days = Math.round(seconds / 86_400);
+  return `${days} ${days === 1 ? 'day' : 'days'}`;
+};
