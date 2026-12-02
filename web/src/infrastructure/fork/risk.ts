@@ -3,6 +3,7 @@ import type { RiskFeature, RiskPort, RiskSnapshot } from '../../application/port
 import { DEFAULT_HYSTERESIS_S } from '../../domain/grade';
 import type { Address } from '../../domain/types';
 import type { BlockTicker } from './blockTicker';
+import { unavailable } from './errors';
 import type { ForkSnapshot } from './snapshot';
 import type { ForkStorage } from './storage';
 import { watchOnBlock } from './watch';
@@ -37,6 +38,6 @@ export function createForkRisk({ snapshot, storage, ticker }: RiskDeps): RiskPor
     readRisk,
     watchRisk: (basket) => watchOnBlock(ticker, () => readRisk(basket)),
     gradeHistory: async () => [],
-    refresh: async () => ({ kind: 'unavailable' }),
+    refresh: unavailable,
   };
 }

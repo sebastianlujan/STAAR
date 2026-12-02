@@ -1,10 +1,12 @@
 import type { Address } from '../../../domain/types';
 import { WAD } from '../../../domain/wad';
-import { factoryAbi, feedAbi, hookAbi, oracleAbi, tokenAbi, vaultAbi } from '../abi';
+import { factoryAbi, feedAbi, hookAbi, oracleAbi, poolManagerAbi, seatAbi, stateViewAbi, tokenAbi, vaultAbi } from '../abi';
 import { REVERT, createFakeChain, type Call, type World } from './fakeChain';
 
 export const addr = (n: number): Address => `0x${n.toString(16).padStart(40, '0')}`;
-export const [BASKET, ORACLE, HOOK, FACTORY, SPY, NVDA, SPY_FEED, NVDA_FEED] = [0xb01, 0x0c1, 0x401, 0xfac, 0xa01, 0xa02, 0xf01, 0xf02].map(addr) as [Address, Address, Address, Address, Address, Address, Address, Address];
+export const [BASKET, ORACLE, HOOK, FACTORY, SPY, NVDA, SPY_FEED, NVDA_FEED, USDG, MANAGER] = [0xb01, 0x0c1, 0x401, 0xfac, 0xa01, 0xa02, 0xf01, 0xf02, 0xd01, 0xca1].map(addr) as [Address, Address, Address, Address, Address, Address, Address, Address, Address, Address];
+export const SQRT_PRICE_X96 = 2n * 2n ** 96n;
+export const TERM_END = 1_796_100_000;
 export const FEES = [100, 100, 100, 100, 127, 173, 233, 310, 398, 608, 1004, 1500];
 export const BLOCK = 4321n;
 export const NOW = 1_796_000_100n;
@@ -12,7 +14,7 @@ export const LATEST_ROUND = 10n;
 export const PHASE = 1n << 64n;
 export const roundTime = (round: bigint): bigint => NOW - 900n - (LATEST_ROUND - round) * 3600n;
 const PRICE = { [SPY_FEED]: 500n, [NVDA_FEED]: 150n };
-const ABIS = [hookAbi, oracleAbi, vaultAbi, tokenAbi, feedAbi, factoryAbi];
+const ABIS = [hookAbi, oracleAbi, vaultAbi, tokenAbi, feedAbi, factoryAbi, seatAbi, poolManagerAbi, stateViewAbi];
 
 export type WorldOptions = { unregistered?: Address; notch?: number };
 
@@ -20,6 +22,30 @@ export function worldAnswer({ unregistered, notch = 7 }: WorldOptions = {}) {
   return ({ to: target, functionName, args }: Call): unknown => {
     const to = target.toLowerCase();
     switch (functionName) {
+      case 'poolKeyOf':
+        return { currency0: BASKET, currency1: USDG, fee: 0x800000, tickSpacing: 60, hooks: HOOK };
+      case 'getSlot0':
+        return [SQRT_PRICE_X96, 1000, 0, 0];
+      case 'getLiquidity':
+        return 5_000n;
+      case 'manager':
+        return MANAGER;
+      case 'auction':
+        return { bidder: addr(0), end: 0, amount: 0n };
+      case 'term':
+        return { manager: MANAGER, end: TERM_END };
+      case 'refunds':
+        return 25n;
+      case 'minRent':
+        return (BigInt(args[0] as number) + 1n) * 10_000_000n;
+      case 'AUCTION_DURATION':
+        return 900;
+      case 'TERM_DURATION':
+        return 86_400;
+      case 'balanceOf':
+        return BigInt(args[1] as bigint) === BigInt(BASKET) ? 7n : 9n;
+      case 'isOperator':
+        return true;
       case 'basketCount':
         return 1n;
       case 'basketAt':
@@ -27,7 +53,7 @@ export function worldAnswer({ unregistered, notch = 7 }: WorldOptions = {}) {
       case 'legs':
         return [[SPY, NVDA], [WAD, 2n * WAD]];
       case 'symbol':
-        return to === SPY ? 'SPY' : to === NVDA ? 'NVDA' : to === BASKET ? 'TECH' : REVERT;
+        return to === SPY ? 'SPY' : to === NVDA ? 'NVDA' : to === BASKET ? 'TECH' : to === USDG ? 'USDG' : REVERT;
       case 'feedOf':
         return String(args[0]).toLowerCase() === unregistered ? addr(0) : String(args[0]).toLowerCase() === SPY ? SPY_FEED : NVDA_FEED;
       case 'moments':

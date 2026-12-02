@@ -32,7 +32,23 @@ export const factoryAbi = parseAbi([
 ]);
 
 export const seatAbi = parseAbi([
+  'function manager(address basket) view returns (address)',
+  'function auction(address basket) view returns ((address bidder, uint40 end, uint256 amount))',
   'function term(address basket) view returns ((address manager, uint40 end))',
+  'function refunds(address bidder) view returns (uint256)',
+  'function minRent(uint8 notch) view returns (uint256)',
+  'function AUCTION_DURATION() view returns (uint40)',
+  'function TERM_DURATION() view returns (uint40)',
+]);
+
+export const poolManagerAbi = parseAbi([
+  'function balanceOf(address owner, uint256 id) view returns (uint256)',
+  'function isOperator(address owner, address operator) view returns (bool)',
+]);
+
+export const stateViewAbi = parseAbi([
+  'function getSlot0(bytes32 poolId) view returns (uint160 sqrtPriceX96, int24 tick, uint24 protocolFee, uint24 lpFee)',
+  'function getLiquidity(bytes32 poolId) view returns (uint128)',
 ]);
 
 export const tokenAbi = parseAbi([
