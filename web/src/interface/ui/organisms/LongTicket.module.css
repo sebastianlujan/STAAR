@@ -1,0 +1,124 @@
+.ticket {
+  position: sticky;
+  top: var(--space-4);
+  align-self: start;
+  border: 1px solid var(--line);
+  border-top: 2px solid var(--ice);
+  border-radius: var(--radius-md);
+  background: var(--panel);
+  font-variant-numeric: tabular-nums;
+}
+
+.ticket[data-frozen='true'] {
+  background: color-mix(in srgb, var(--ice) 8%, var(--panel));
+}
+
+.ticket[data-frozen='true'] .form {
+  opacity: 0.55;
+  filter: saturate(0.5);
+}
+
+.handle {
+  display: none;
+}
+
+.body {
+  display: grid;
+  gap: var(--space-4);
+  padding: var(--space-5);
+}
+
+.title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0;
+  font-size: 1rem;
+}
+
+.form {
+  display: grid;
+  gap: var(--space-4);
+  transition: opacity var(--dur-ui) var(--ease-out-expo);
+}
+
+.field {
+  display: grid;
+  gap: var(--space-2);
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+
+.input {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: 0 var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+  color: var(--ink);
+}
+
+.input:focus-within {
+  border-color: var(--ice);
+}
+
+.input input {
+  flex: 1;
+  min-width: 0;
+  min-height: 48px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 1.25rem;
+  outline: none;
+}
+
+.note {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+
+@media (max-width: 719px) {
+  .ticket {
+    position: fixed;
+    inset: auto 0 calc(56px + env(safe-area-inset-bottom));
+    z-index: 15;
+    max-height: 85dvh;
+    overflow-y: auto;
+    border-radius: var(--radius-md) var(--radius-md) 0 0;
+    transform: translateY(calc(100% - 52px));
+    transition: transform var(--dur-ui) var(--ease-out-expo);
+  }
+
+  .ticket[data-open='true'] {
+    transform: none;
+  }
+
+  .handle {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    min-height: 52px;
+    padding: 0 var(--space-5);
+    border: 0;
+    background: transparent;
+    color: var(--ink);
+    font: 600 0.9375rem/1 var(--font-sans), system-ui, sans-serif;
+    cursor: pointer;
+  }
+
+  .body {
+    padding-top: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ticket {
+    transition: none;
+  }
+}
