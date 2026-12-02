@@ -11,6 +11,7 @@ import {StarrBasketFactory} from 'contracts/StarrBasketFactory.sol';
 import {StarrBasketVault} from 'contracts/StarrBasketVault.sol';
 import {StarrHook} from 'contracts/StarrHook.sol';
 import {StarrRiskOracle} from 'contracts/StarrRiskOracle.sol';
+import {VmSafe} from 'forge-std/Vm.sol';
 import {IERC20} from 'forge-std/interfaces/IERC20.sol';
 import {IRiskSampler} from 'interfaces/IRiskSampler.sol';
 import {IStarrRiskOracle} from 'interfaces/IStarrRiskOracle.sol';
@@ -184,10 +185,15 @@ contract Deploy is Script {
     }
   }
 
-  /// @dev Mined off-chain against the factory's init code hash, so the basket sorts below the quote as currency0
-  function _basketSalt(StarrBasketFactory _factory, DeploymentParams memory _p) internal pure returns (bytes32 _salt) {
+  /// @dev Mined off-chain against the factory's init code hash and its caller-bound salt, so the basket sorts below
+  ///      the quote as currency0. The creator is the broadcaster or prank `_deploy` runs under, else this contract
+  function _basketSalt(StarrBasketFactory _factory, DeploymentParams memory _p) internal returns (bytes32 _salt) {
+    (VmSafe.CallerMode _mode, address _creator,) = vm.readCallers();
+    if (_mode == VmSafe.CallerMode.None) _creator = address(this);
     bytes32 _hash = _factory.basketInitCodeHash(_BASKET_NAME, _BASKET_SYMBOL, _p.tokens, _p.basketUnits);
-    while (vm.computeCreate2Address(_salt, _hash, address(_factory)) >= _p.quote) {
+    while (
+      vm.computeCreate2Address(keccak256(abi.encode(_creator, address(0), _salt)), _hash, address(_factory)) >= _p.quote
+    ) {
       _salt = bytes32(uint256(_salt) + 1);
     }
   }

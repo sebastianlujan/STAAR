@@ -9,6 +9,7 @@ import {IStarrRiskOracle} from 'interfaces/IStarrRiskOracle.sol';
 import {IAggregatorV3} from 'interfaces/external/IAggregatorV3.sol';
 import {IBasket} from 'interfaces/external/IBasket.sol';
 import {IStockToken} from 'interfaces/external/IStockToken.sol';
+import {NavLib} from 'libraries/NavLib.sol';
 import {FixedPointMathLib} from 'solady/utils/FixedPointMathLib.sol';
 import {SafeCastLib} from 'solady/utils/SafeCastLib.sol';
 
@@ -38,10 +39,6 @@ contract StarrRiskOracle is IRiskSampler, IRiskReader, IRiskGrader {
   uint32 internal constant _MIN_SAMPLES = 30;
   /// @notice Trading days per year, for annualizing
   uint256 internal constant _DAYS = 252;
-  /// @notice The longest feed or stored grade age before the basket freezes
-  uint256 internal constant _MAX_AGE = 25 hours;
-  /// @notice The longest feed or stored grade age on Saturday, Sunday and Monday, when markets are closed
-  uint256 internal constant _MAX_WEEKEND_AGE = 73 hours;
   /// @notice The gas a token flag read may burn before it counts as set
   uint256 internal constant _FLAG_GAS = 100_000;
 
@@ -182,7 +179,7 @@ contract StarrRiskOracle is IRiskSampler, IRiskReader, IRiskGrader {
     Risk memory _risk = _risks[_basket];
     if (_risk.notchPlusOne == 0) return (11, true);
     // A grade nobody refreshes fails closed, like a stale feed
-    return (_risk.notchPlusOne - 1, _risk.frozen || block.timestamp - _risk.pokedAt > _maxAge());
+    return (_risk.notchPlusOne - 1, _risk.frozen || block.timestamp - _risk.pokedAt > NavLib.maxAge());
   }
 
   /// @inheritdoc IRiskSampler
@@ -436,7 +433,7 @@ contract StarrRiskOracle is IRiskSampler, IRiskReader, IRiskGrader {
     if (_market.samples == 0) return true;
     // Frozen once a second ready day has passed unsampled; one pending day is the normal keeper lag
     if (gridTime(_weekdayFrom(_weekdayFrom(_lastDay + 1) + 1)) <= block.timestamp) return true;
-    uint256 _age = _maxAge();
+    uint256 _age = NavLib.maxAge();
     // A stopped market feed makes `sample` skip every day as a holiday, so it freezes like a stale leg
     try IAggregatorV3(_MARKET_FEED).latestRoundData() returns (uint80, int256, uint256, uint256 _updatedAt, uint80) {
       if (_updatedAt + _age < block.timestamp) return true;
@@ -457,14 +454,6 @@ contract StarrRiskOracle is IRiskSampler, IRiskReader, IRiskGrader {
         return true;
       }
     }
-  }
-
-  /// @notice Returns the longest age a feed or a stored grade may reach before the basket freezes
-  /// @return _age 73 hours on Saturday, Sunday and Monday, when markets are closed, else 25 hours
-  function _maxAge() internal view returns (uint256 _age) {
-    // (d + 4) % 7 is 6 on Saturday, 0 on Sunday and 1 on Monday
-    uint256 _dow = (block.timestamp / 1 days + 4) % 7;
-    return _dow == 6 || _dow == 0 || _dow == 1 ? _MAX_WEEKEND_AGE : _MAX_AGE;
   }
 
   /// @notice Reads a token's boolean flag, counting a failure or malformed answer as set

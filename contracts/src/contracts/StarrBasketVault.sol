@@ -76,13 +76,13 @@ contract StarrBasketVault is ERC20, ReentrancyGuardTransient, IStarrBasketVault 
   }
 
   /// @inheritdoc IStarrBasketVault
-  function claim(address _token) external nonReentrant returns (uint256 _amount) {
+  function claim(address _token, address _to) external nonReentrant returns (uint256 _amount) {
     _amount = owed[_token][msg.sender];
     if (_amount == 0) return 0;
     owed[_token][msg.sender] = 0;
-    emit Claimed(_token, msg.sender, _amount);
+    emit Claimed(_token, msg.sender, _to, _amount);
 
-    SafeTransferLib.safeTransfer(_token, msg.sender, _amount);
+    SafeTransferLib.safeTransfer(_token, _to, _amount);
   }
 
   /// @inheritdoc IBasket

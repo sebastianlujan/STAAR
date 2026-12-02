@@ -80,6 +80,9 @@ contract StarrSeatAuction is SafeCallback, IStarrSeatAuction {
   mapping(address _basket => Seat _seat) internal _seats;
 
   /// @notice Binds the auction to the hook's basket pools with an immutable config
+  /// @dev A rent drains in `termDuration / 1 hours` drip windows and each window tips at most `keeperTip`, so one
+  ///      term's rent pays at most `keeperTip * termDuration / 1 hours` in tips, 24 tips for a 1-day term. Requiring
+  ///      that below the lowest floor, `minRent[0]`, leaves LPs part of every rent, even if the manager keeps every tip
   /// @param _poolManager The PoolManager
   /// @param _riskReader The risk reader
   /// @param _hook The hook of every basket pool
@@ -98,6 +101,7 @@ contract StarrSeatAuction is SafeCallback, IStarrSeatAuction {
       address(_poolManager) == address(0) || address(_riskReader) == address(0) || _hook == address(0)
         || Currency.unwrap(_quote) == address(0) || _config.auctionDuration == 0 || _config.termDuration == 0
         || _config.auctionDuration > _MAX_DURATION || _config.termDuration > _MAX_DURATION || _config.minRent[0] == 0
+        || _config.keeperTip * _config.termDuration >= _config.minRent[0] * _DRIP_WINDOW
     ) revert StarrSeatAuction_InvalidConfig();
     for (uint256 _i = 1; _i < _NOTCHES; ++_i) {
       if (_config.minRent[_i] < _config.minRent[_i - 1]) revert StarrSeatAuction_InvalidConfig();

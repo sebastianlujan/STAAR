@@ -30,6 +30,9 @@ UnitStarrHook
 │   └── it should revert with StarrHook_InvalidPrice
 ├── when the price is within one percent of the basket's NAV
 │   └── it should return the selector
+├── when a leg's feed is not positive or stale
+│   ├── it should revert with StarrHook_InvalidFeed
+│   └── it should accept a feed at the age limit, 25 hours or 73 hours from Saturday to Monday
 ├── when the basket is frozen or never poked
 │   └── it should revert with StarrHook_Frozen
 ├── when the basket is not frozen

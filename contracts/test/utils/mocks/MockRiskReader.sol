@@ -28,6 +28,11 @@ contract MockRiskReader is IRiskReader {
     pokedAt[_basket] = block.timestamp;
   }
 
+  /// @dev Locked like a deployed oracle, so the factory accepts it
+  function locked() external pure returns (bool) {
+    return true;
+  }
+
   function riskOf(address _basket) external view returns (uint8 _notch, bool _frozen) {
     Risk memory _risk = _risks[_basket];
     return _risk.set ? (_risk.notch, _risk.frozen) : (11, true);
