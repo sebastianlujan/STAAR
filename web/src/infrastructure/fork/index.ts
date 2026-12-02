@@ -11,6 +11,7 @@ import { createForkMarketData } from './marketData';
 import { createForkPool } from './pool';
 import { createPoolKeys } from './poolKey';
 import { createForkRisk } from './risk';
+import { createRoundCache } from './rounds';
 import { createForkSeat } from './seat';
 import { createForkSnapshot } from './snapshot';
 import { createForkStorage } from './storage';
@@ -35,7 +36,7 @@ export function createForkAdapters(config: ForkConfig, origin: string): ForkAdap
   const { stateView, v4Quoter, poolManager } = config.periphery;
   return {
     ports: {
-      marketData: createForkMarketData({ client, config, snapshot, ticker }),
+      marketData: createForkMarketData({ client, config, snapshot, ticker, rounds: createRoundCache() }),
       risk: createForkRisk({ snapshot, storage, ticker }),
       pool: createForkPool({ client, stateView, keys, tokenOf }),
       seat: createForkSeat({ client, seat: first.seat, poolManager, keys, storage, ticker }),
