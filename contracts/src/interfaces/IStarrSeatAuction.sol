@@ -92,11 +92,15 @@ interface IStarrSeatAuction {
   /// @notice Thrown when a bid is below the notch floor or less than 5% over the high bid
   error StarrSeatAuction_BidTooLow();
 
+  /// @notice Thrown when bidding for a basket whose pool is not initialized
+  error StarrSeatAuction_PoolNotInitialized();
+
   /*///////////////////////////////////////////////////////////////
                               LOGIC
   //////////////////////////////////////////////////////////////*/
   /// @notice Bids for the next term, opening an auction if none is open, and pulls `_amount` of currency1
-  /// @dev Floor: the notch's `minRent` and 5% over the high bid. A bid in the last 5 minutes extends the end
+  /// @dev The basket's pool must be initialized. Floor: the notch's `minRent` and 5% over the high bid. A bid in the
+  ///      last 5 minutes extends the end
   /// @param _amount The bid, in currency1 units
   function bid(uint256 _amount) external;
 
@@ -124,7 +128,7 @@ interface IStarrSeatAuction {
   /*///////////////////////////////////////////////////////////////
                             VARIABLES
   //////////////////////////////////////////////////////////////*/
-  /// @notice Returns the hook of the bound pool
+  /// @notice Returns the hook of every basket pool, which deployed this auction
   /// @return _hook The hook
   function HOOK() external view returns (address _hook);
 

@@ -4,6 +4,7 @@ pragma solidity 0.8.39;
 import {IHooks} from '@uniswap/v4-core/src/interfaces/IHooks.sol';
 import {IPoolManager} from '@uniswap/v4-core/src/interfaces/IPoolManager.sol';
 import {LPFeeLibrary} from '@uniswap/v4-core/src/libraries/LPFeeLibrary.sol';
+import {StateLibrary} from '@uniswap/v4-core/src/libraries/StateLibrary.sol';
 import {TestERC20} from '@uniswap/v4-core/src/test/TestERC20.sol';
 import {Currency} from '@uniswap/v4-core/src/types/Currency.sol';
 import {PoolKey} from '@uniswap/v4-core/src/types/PoolKey.sol';
@@ -29,6 +30,7 @@ contract UnitStarrSeatAuction is Test {
 
   function setUp() public {
     _seat = _deploy(_basket);
+    _initPool(_basket, 1 << 96);
     _reader.setRisk(_basket, 0, false);
     _fund(_alice);
     _fund(_bob);
@@ -36,36 +38,35 @@ contract UnitStarrSeatAuction is Test {
 
   function test_WhenAnAddressIsZeroOrADurationIsOutOfRange() external {
     IStarrSeatAuction.Config memory _c = _config();
+    Currency _quote = Currency.wrap(address(_usdg));
     vm.expectRevert(IStarrSeatAuction.StarrSeatAuction_InvalidConfig.selector);
-    new StarrSeatAuction(IPoolManager(address(0)), _reader, _basket, _key(), _c);
+    new StarrSeatAuction(IPoolManager(address(0)), _reader, _basket, _hook, _quote, 60, _c);
     vm.expectRevert(IStarrSeatAuction.StarrSeatAuction_InvalidConfig.selector);
-    new StarrSeatAuction(IPoolManager(_poolManager), IRiskReader(address(0)), _basket, _key(), _c);
-    _expectInvalid(address(0), _key(), _c);
-    PoolKey memory _k = _key();
-    _k.hooks = IHooks(address(0));
-    _expectInvalid(_basket, _k, _c);
-    _k = _key();
-    _k.currency1 = Currency.wrap(address(0));
-    _expectInvalid(_basket, _k, _c);
+    new StarrSeatAuction(IPoolManager(_poolManager), IRiskReader(address(0)), _basket, _hook, _quote, 60, _c);
+    _expectInvalid(address(0), _c);
+    vm.expectRevert(IStarrSeatAuction.StarrSeatAuction_InvalidConfig.selector);
+    new StarrSeatAuction(IPoolManager(_poolManager), _reader, _basket, address(0), _quote, 60, _c);
+    vm.expectRevert(IStarrSeatAuction.StarrSeatAuction_InvalidConfig.selector);
+    new StarrSeatAuction(IPoolManager(_poolManager), _reader, _basket, _hook, Currency.wrap(address(0)), 60, _c);
     _c.auctionDuration = 0;
-    _expectInvalid(_basket, _key(), _c);
+    _expectInvalid(_basket, _c);
     _c = _config();
     _c.termDuration = 0;
-    _expectInvalid(_basket, _key(), _c);
+    _expectInvalid(_basket, _c);
     _c.termDuration = 365 days + 1;
-    _expectInvalid(_basket, _key(), _c);
+    _expectInvalid(_basket, _c);
     _c = _config();
     _c.auctionDuration = 365 days + 1;
-    _expectInvalid(_basket, _key(), _c);
+    _expectInvalid(_basket, _c);
   }
 
   function test_WhenMinRentStartsAtZeroOrDecreases() external {
     IStarrSeatAuction.Config memory _c = _config();
     _c.minRent[0] = 0;
-    _expectInvalid(_basket, _key(), _c);
+    _expectInvalid(_basket, _c);
     _c = _config();
     _c.minRent[7] = _c.minRent[6] - 1;
-    _expectInvalid(_basket, _key(), _c);
+    _expectInvalid(_basket, _c);
   }
 
   function test_WhenTheConfigIsValid() external view {
@@ -79,8 +80,17 @@ contract UnitStarrSeatAuction is Test {
     assertEq(_seat.minRent(255), _seat.minRent(11));
   }
 
+  function test_WhenTheBasketsPoolIsNotInitialized() external {
+    StarrSeatAuction _other = _deploy(makeAddr('other'));
+    _initPool(makeAddr('other'), 0);
+    _reader.setRisk(makeAddr('other'), 0, false);
+    vm.expectRevert(IStarrSeatAuction.StarrSeatAuction_PoolNotInitialized.selector);
+    _other.bid(1000);
+  }
+
   function test_WhenTheBasketIsFrozenOrNeverPoked() external {
     StarrSeatAuction _unpoked = _deploy(makeAddr('unpoked'));
+    _initPool(makeAddr('unpoked'), 1 << 96);
     vm.expectRevert(IStarrSeatAuction.StarrSeatAuction_Frozen.selector);
     _unpoked.bid(1000);
     _reader.setRisk(_basket, 3, true);
@@ -238,12 +248,21 @@ contract UnitStarrSeatAuction is Test {
   }
 
   function _deploy(address _b) internal returns (StarrSeatAuction) {
-    return new StarrSeatAuction(IPoolManager(_poolManager), _reader, _b, _key(), _config());
+    return
+      new StarrSeatAuction(IPoolManager(_poolManager), _reader, _b, _hook, Currency.wrap(address(_usdg)), 60, _config());
   }
 
-  function _expectInvalid(address _b, PoolKey memory _k, IStarrSeatAuction.Config memory _c) internal {
+  function _expectInvalid(address _b, IStarrSeatAuction.Config memory _c) internal {
     vm.expectRevert(IStarrSeatAuction.StarrSeatAuction_InvalidConfig.selector);
-    new StarrSeatAuction(IPoolManager(_poolManager), _reader, _b, _k, _c);
+    new StarrSeatAuction(IPoolManager(_poolManager), _reader, _b, _hook, Currency.wrap(address(_usdg)), 60, _c);
+  }
+
+  /// @dev Answers the seat's slot0 read of a basket's pool, as the PoolManager would; a zero price is uninitialized
+  function _initPool(address _b, uint160 _sqrtPriceX96) internal {
+    bytes32 _slot = StateLibrary._getPoolStateSlot(_key(_b).toId());
+    vm.mockCall(
+      _poolManager, abi.encodeWithSignature('extsload(bytes32)', _slot), abi.encode(bytes32(uint256(_sqrtPriceX96)))
+    );
   }
 
   function _fund(address _who) internal {
@@ -281,9 +300,7 @@ contract UnitStarrSeatAuction is Test {
     }
   }
 
-  function _key() internal view returns (PoolKey memory) {
-    return PoolKey(
-      Currency.wrap(address(0x1000)), Currency.wrap(address(_usdg)), LPFeeLibrary.DYNAMIC_FEE_FLAG, 60, IHooks(_hook)
-    );
+  function _key(address _b) internal view returns (PoolKey memory) {
+    return PoolKey(Currency.wrap(_b), Currency.wrap(address(_usdg)), LPFeeLibrary.DYNAMIC_FEE_FLAG, 60, IHooks(_hook));
   }
 }

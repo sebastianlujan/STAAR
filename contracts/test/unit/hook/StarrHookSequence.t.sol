@@ -30,7 +30,7 @@ contract StarrHookSequenceHandler is PoolManagerHarness {
   uint40 internal constant _AUCTION = 15 minutes;
   uint256 internal constant _RENT = 100;
 
-  address public basket = makeAddr('basket');
+  address public basket;
   MockRiskReader public reader = new MockRiskReader();
   address[3] public bidders = [makeAddr('bidder0'), makeAddr('bidder1'), makeAddr('bidder2')];
   StarrHook public hook;
@@ -48,6 +48,8 @@ contract StarrHookSequenceHandler is PoolManagerHarness {
 
   constructor() {
     deployHarness();
+    // The seat finds the basket's pool by the basket, so the basket is the pool's currency0
+    basket = Currency.unwrap(currency0);
     address _where = address(
       uint160(0x4444 << 144) | Hooks.BEFORE_INITIALIZE_FLAG | Hooks.BEFORE_SWAP_FLAG | Hooks.AFTER_SWAP_FLAG
         | Hooks.AFTER_SWAP_RETURNS_DELTA_FLAG

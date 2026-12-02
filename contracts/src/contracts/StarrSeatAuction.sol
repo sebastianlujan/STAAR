@@ -3,6 +3,7 @@ pragma solidity 0.8.39;
 
 import {IHooks} from '@uniswap/v4-core/src/interfaces/IHooks.sol';
 import {IPoolManager} from '@uniswap/v4-core/src/interfaces/IPoolManager.sol';
+import {LPFeeLibrary} from '@uniswap/v4-core/src/libraries/LPFeeLibrary.sol';
 import {StateLibrary} from '@uniswap/v4-core/src/libraries/StateLibrary.sol';
 import {Currency} from '@uniswap/v4-core/src/types/Currency.sol';
 import {PoolKey} from '@uniswap/v4-core/src/types/PoolKey.sol';
@@ -45,13 +46,9 @@ contract StarrSeatAuction is SafeCallback, IStarrSeatAuction {
   IRiskReader internal immutable _RISK_READER;
   /// @notice The graded basket
   address internal immutable _BASKET;
-  /// @notice The bound pool's currency0
-  Currency internal immutable _CURRENCY0;
-  /// @notice The bound pool's currency1, the rent token
-  Currency internal immutable _CURRENCY1;
-  /// @notice The bound pool's fee
-  uint24 internal immutable _FEE;
-  /// @notice The bound pool's tick spacing
+  /// @notice Every basket pool's currency1, the rent token
+  Currency internal immutable _QUOTE;
+  /// @notice Every basket pool's tick spacing
   int24 internal immutable _TICK_SPACING;
 
   /// @notice The bid floor per notch
@@ -73,44 +70,49 @@ contract StarrSeatAuction is SafeCallback, IStarrSeatAuction {
   /// @notice When a drip last donated anything
   uint40 internal _lastDrip;
 
-  /// @notice Binds the auction to one pool and basket with an immutable config
+  /// @notice Binds the auction to one basket and the hook's pools with an immutable config
   /// @param _poolManager The PoolManager
   /// @param _riskReader The risk reader
-  /// @param _basket The graded basket
-  /// @param _key The bound pool's key; its currency1 is the rent token
+  /// @param _basket The graded basket, its pool's currency0
+  /// @param _hook The hook of every basket pool
+  /// @param _quote Every basket pool's currency1, the rent token
+  /// @param _tickSpacing Every basket pool's tick spacing
   /// @param _config The durations and the bid floor per notch
   constructor(
     IPoolManager _poolManager,
     IRiskReader _riskReader,
     address _basket,
-    PoolKey memory _key,
+    address _hook,
+    Currency _quote,
+    int24 _tickSpacing,
     Config memory _config
   ) SafeCallback(_poolManager) {
     if (
       address(_poolManager) == address(0) || address(_riskReader) == address(0) || _basket == address(0)
-        || address(_key.hooks) == address(0) || Currency.unwrap(_key.currency1) == address(0)
-        || _config.auctionDuration == 0 || _config.termDuration == 0 || _config.auctionDuration > _MAX_DURATION
-        || _config.termDuration > _MAX_DURATION || _config.minRent[0] == 0
+        || _hook == address(0) || Currency.unwrap(_quote) == address(0) || _config.auctionDuration == 0
+        || _config.termDuration == 0 || _config.auctionDuration > _MAX_DURATION || _config.termDuration > _MAX_DURATION
+        || _config.minRent[0] == 0
     ) revert StarrSeatAuction_InvalidConfig();
     for (uint256 _i = 1; _i < _NOTCHES; ++_i) {
       if (_config.minRent[_i] < _config.minRent[_i - 1]) revert StarrSeatAuction_InvalidConfig();
     }
 
-    HOOK = address(_key.hooks);
+    HOOK = _hook;
     AUCTION_DURATION = _config.auctionDuration;
     TERM_DURATION = _config.termDuration;
     _RISK_READER = _riskReader;
     _BASKET = _basket;
-    _CURRENCY0 = _key.currency0;
-    _CURRENCY1 = _key.currency1;
-    _FEE = _key.fee;
-    _TICK_SPACING = _key.tickSpacing;
+    _QUOTE = _quote;
+    _TICK_SPACING = _tickSpacing;
     _minRent = _config.minRent;
   }
 
   /// @inheritdoc IStarrSeatAuction
   function bid(uint256 _amount) external {
     if (block.timestamp < _term.end) revert StarrSeatAuction_TermActive();
+    // Only the hook initializes pools with it as their hook
+    (uint160 _sqrtPriceX96,,,) = StateLibrary.getSlot0(poolManager, _poolKey().toId());
+    if (_sqrtPriceX96 == 0) revert StarrSeatAuction_PoolNotInitialized();
     (uint8 _notch, bool _frozen) = _RISK_READER.riskOf(_BASKET);
     if (_frozen) revert StarrSeatAuction_Frozen();
 
@@ -132,7 +134,7 @@ contract StarrSeatAuction is SafeCallback, IStarrSeatAuction {
     _auction = Auction({bidder: msg.sender, end: _end, amount: _amount});
     emit BidPlaced(msg.sender, _amount, _end);
 
-    SafeTransferLib.safeTransferFrom(Currency.unwrap(_CURRENCY1), msg.sender, address(this), _amount);
+    SafeTransferLib.safeTransferFrom(Currency.unwrap(_QUOTE), msg.sender, address(this), _amount);
   }
 
   /// @inheritdoc IStarrSeatAuction
@@ -157,7 +159,7 @@ contract StarrSeatAuction is SafeCallback, IStarrSeatAuction {
     refunds[msg.sender] = 0;
     emit RefundWithdrawn(msg.sender, _amount);
 
-    SafeTransferLib.safeTransfer(Currency.unwrap(_CURRENCY1), msg.sender, _amount);
+    SafeTransferLib.safeTransfer(Currency.unwrap(_QUOTE), msg.sender, _amount);
   }
 
   /// @inheritdoc IStarrSeatAuction
@@ -227,17 +229,21 @@ contract StarrSeatAuction is SafeCallback, IStarrSeatAuction {
     }
     (, uint256 _due) = abi.decode(_data, (bool, uint256));
     poolManager.donate(_poolKey(), 0, _due, '');
-    poolManager.sync(_CURRENCY1);
-    SafeTransferLib.safeTransfer(Currency.unwrap(_CURRENCY1), address(poolManager), _due);
+    poolManager.sync(_QUOTE);
+    SafeTransferLib.safeTransfer(Currency.unwrap(_QUOTE), address(poolManager), _due);
     poolManager.settle();
     return '';
   }
 
-  /// @notice Rebuilds the bound pool's key
+  /// @notice Derives the basket's pool key, the only one the hook initializes for it
   /// @return _key The key
   function _poolKey() internal view returns (PoolKey memory _key) {
     _key = PoolKey({
-      currency0: _CURRENCY0, currency1: _CURRENCY1, fee: _FEE, tickSpacing: _TICK_SPACING, hooks: IHooks(HOOK)
+      currency0: Currency.wrap(_BASKET),
+      currency1: _QUOTE,
+      fee: LPFeeLibrary.DYNAMIC_FEE_FLAG,
+      tickSpacing: _TICK_SPACING,
+      hooks: IHooks(HOOK)
     });
   }
 }

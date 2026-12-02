@@ -5,6 +5,8 @@ UnitStarrSeatAuction
 │   └── it should revert with StarrSeatAuction_InvalidConfig
 ├── when the config is valid
 │   └── it should store the immutables and clamp min rent above notch 11
+├── when the basket's pool is not initialized
+│   └── it should revert with StarrSeatAuction_PoolNotInitialized
 ├── when the basket is frozen or never poked
 │   └── it should revert with StarrSeatAuction_Frozen
 ├── when the bid is below the notch floor
