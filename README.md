@@ -149,6 +149,15 @@ ROBINHOOD_RPC=https://rpc.mainnet.chain.robinhood.com forge test --match-contrac
 - [Robinhood Chain testnet deploy](docs/testnet.md)
 - [Architecture decision records](docs/adr/README.md)
 
+## Partner integrations
+
+| Partner | What STARR uses | Where |
+|---|---|---|
+| Uniswap v4 | A hook on the PoolManager: dynamic LP fee per grade in `beforeSwap`, the seated manager's cut in `afterSwap` paid as ERC-6909 claims, pool creation gated in `beforeInitialize` | [StarrHook.sol:125](contracts/src/contracts/StarrHook.sol#L125) (permissions), [:136](contracts/src/contracts/StarrHook.sol#L136), [:160](contracts/src/contracts/StarrHook.sol#L160), [:186](contracts/src/contracts/StarrHook.sol#L186); seat settlement through `unlock` in [StarrSeatAuction.sol:246](contracts/src/contracts/StarrSeatAuction.sol#L246) |
+| Chainlink Data Feeds | Every grade input: daily samples from verified round hints, staleness and freeze checks, NAV | [StarrRiskOracle.sol:143](contracts/src/contracts/StarrRiskOracle.sol#L143) (`sample`), [:385](contracts/src/contracts/StarrRiskOracle.sol#L385) (`getRoundData`), [:438](contracts/src/contracts/StarrRiskOracle.sol#L438) (staleness), [NavLib.sol:30](contracts/src/libraries/NavLib.sol#L30) |
+| Robinhood Chain | Deploy target: its v4 PoolManager, USDG as quote, its stock tokens as basket legs (their `paused`/`oraclePaused` flags freeze the grade) | [Deploy.sol:88-106](contracts/script/Deploy.sol#L88-L106), [StarrRiskOracle.sol:447](contracts/src/contracts/StarrRiskOracle.sol#L447) |
+| Ondo Global Markets | Tokenized-stock Chainlink feeds (SPYon, QQQon, TSLAon, MSTRon) in the keeper's feed catalog, read and mirrored only; no Ondo token is a basket leg yet | [infra/keeper/src/infrastructure/feeds.ts:14](infra/keeper/src/infrastructure/feeds.ts#L14) |
+
 ## Prior art
 
 | Project | What it does | What STARR changes |
@@ -158,3 +167,15 @@ ROBINHOOD_RPC=https://rpc.mainnet.chain.robinhood.com forge test --match-contrac
 | BidDog | A `MIN_RENT` hook point that defaults to 0 | `MIN_RENT` is filled by the grade |
 | Veritas (UHI8) | One score drives two mechanisms | The score is a verifiable onchain volatility grade |
 | Sage | An external rating sets the fee | The rating is computed onchain from Chainlink feeds |
+
+## Credits
+
+Built during the hookathon on top of these open-source projects:
+
+- [OpenZeppelin uniswap-hooks](https://github.com/OpenZeppelin/uniswap-hooks): `BaseHook`, the base of `StarrHook`.
+- [Uniswap v4-core](https://github.com/Uniswap/v4-core) and [v4-periphery](https://github.com/Uniswap/v4-periphery): pool types and libraries, `SafeCallback` for the seat auction, the quoter and router in the smoke run.
+- [Uniswap v4-hooks-public](https://github.com/Uniswap/v4-hooks-public): `HookMiner`, which mines the hook address in `Deploy.sol`.
+- [Solady](https://github.com/Vectorized/solady): `ERC20`, `FixedPointMathLib`, `SafeCastLib`, `LibString`, `ReentrancyGuardTransient`.
+- [Foundry / forge-std](https://github.com/foundry-rs/forge-std) and [solmate](https://github.com/transmissions11/solmate) (test utilities).
+- [viem](https://viem.sh) and [zod](https://zod.dev) in the keeper.
+- The [LVR study](sim/README.md) that sets fees and rent floors uses the closed form of Milionis, Moallemi, Roughgarden and Zhang, "Automated Market Making and Loss-Versus-Rebalancing" (2022).
