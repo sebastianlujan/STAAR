@@ -1,10 +1,10 @@
 .plate {
   display: grid;
   gap: var(--space-4);
-  max-width: 72rem;
+  max-width: var(--container);
   margin: 0 auto;
   padding: var(--space-8) var(--space-5);
-  scroll-margin-top: var(--space-8);
+  scroll-margin-top: var(--nav-h);
 }
 
 .numeral {
@@ -23,10 +23,10 @@
 .body {
   display: grid;
   gap: var(--space-4);
-  max-width: 44rem;
   color: var(--muted);
 }
 
 .body p {
+  max-width: 44rem;
   margin: 0;
 }

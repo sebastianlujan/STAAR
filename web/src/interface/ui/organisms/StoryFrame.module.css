@@ -5,6 +5,7 @@
   padding: var(--space-5) 0;
   border-block: 1px solid var(--line);
   align-content: start;
+  justify-self: stretch;
 }
 
 .row {

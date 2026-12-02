@@ -7,7 +7,7 @@
 }
 
 .node {
-  scroll-margin-top: var(--space-8);
+  scroll-margin-top: var(--nav-h);
   border-top: 1px solid var(--line);
 }
 

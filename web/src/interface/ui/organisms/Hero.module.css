@@ -4,7 +4,7 @@
   display: grid;
   align-items: center;
   min-height: min(36rem, 100dvh);
-  padding: var(--space-8) var(--space-5);
+  padding: var(--space-8) max(var(--space-5), calc((100% - var(--container)) / 2 + var(--space-5)));
   overflow: hidden;
 }
 
