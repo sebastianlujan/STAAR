@@ -79,11 +79,28 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 24
-      # zero dependencies, so no install step
-      - run: npm run test:web
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm run test:web
+      - run: pnpm --filter @starr/web test
+      - run: pnpm --filter @starr/web typecheck
+      - run: pnpm --filter @starr/web build
+        env:
+          NEXT_TELEMETRY_DISABLED: 1
+      - run: pnpm --filter @starr/web check:budget
+      - name: Code rules
+        run: |
+          command -v rg >/dev/null || sudo apt-get install -y --no-install-recommends ripgrep
+          # rg exits 1 when nothing matches (pass) and 2 on error (fail)
+          deny() { local s=0; rg "$@" || s=$?; [ "$s" -eq 1 ] || exit 1; }
+          deny -nU '^\s*//.*\n\s*//' web/src
+          deny -n '/\*' web/src
+          deny -n --type ts '(:\s*any\b|\bas\s+any\b|[<,=|]\s*any\b|\bany\[\])' web/src
+          if [ -d web/scene ]; then deny -nU '^\s*//.*\n\s*//' web/scene; deny -nU '^\s*#.*\n\s*#' web/scene; fi
 
   size:
     if: github.event_name == 'pull_request'
