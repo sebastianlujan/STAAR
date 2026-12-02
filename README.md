@@ -146,6 +146,7 @@ ROBINHOOD_RPC=https://rpc.mainnet.chain.robinhood.com forge test --match-contrac
 - [Architecture](docs/architecture.md)
 - [Risk oracle: formulas, units, errors](docs/risk-oracle.md)
 - [Frontend integration contract](docs/frontend.md)
+- [Robinhood Chain testnet deploy](docs/testnet.md)
 - [Architecture decision records](docs/adr/README.md)
 
 ## Prior art

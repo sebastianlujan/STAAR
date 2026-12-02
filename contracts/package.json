@@ -11,6 +11,8 @@
     "demo:rent": "forge script script/Demo.s.sol:Demo --sig 'rent()' --rpc-url http://127.0.0.1:8545 --broadcast --skip-simulation --slow --offline --unlocked --sender 0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
     "demo:seat": "forge script script/Demo.s.sol:Demo --sig 'seat()' --rpc-url http://127.0.0.1:8545 --broadcast --skip-simulation --slow --offline --unlocked --sender 0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
     "deploy:fork": "forge script script/Deploy.sol --fork-url robinhood --sender 0x000000000000000000000000000000000000dEaD",
+    "deploy:testnet": "forge script script/Testnet.s.sol:Testnet --rpc-url robinhood_testnet --account keeper --broadcast --slow --verify --verifier blockscout --verifier-url https://explorer.testnet.chain.robinhood.com/api/",
+    "deploy:testnet:stand-ins": "forge script script/Testnet.s.sol:Testnet --sig 'standIns()' --rpc-url robinhood_testnet --account keeper --broadcast --slow --verify --verifier blockscout --verifier-url https://explorer.testnet.chain.robinhood.com/api/",
     "keeper": "forge script script/Keeper.s.sol:Keeper --broadcast --slow",
     "lint:check": "forge fmt --check && solhint 'src/**/*.sol' 'script/**/*.sol' 'test/**/*.sol'",
     "lint:fix": "forge fmt && solhint --fix 'src/**/*.sol' 'script/**/*.sol' 'test/**/*.sol'",
