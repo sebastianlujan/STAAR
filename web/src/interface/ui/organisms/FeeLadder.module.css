@@ -1,0 +1,75 @@
+.section {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.note {
+  max-width: 70ch;
+  margin: 0;
+  color: var(--muted);
+}
+
+.ladder {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rung {
+  display: grid;
+  grid-template-rows: auto 7rem auto auto;
+  justify-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) 0;
+  border-radius: var(--radius-sm);
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.fee,
+.letter {
+  font-family: var(--font-mono);
+}
+
+.track {
+  display: flex;
+  align-items: flex-end;
+  width: 0.75rem;
+  height: 100%;
+  border-radius: 2px;
+  background: var(--surface-2);
+}
+
+.bar {
+  width: 100%;
+  border-radius: 2px;
+  background: var(--faint);
+}
+
+.rung[data-state='applied'] {
+  color: var(--ice);
+  background: var(--surface);
+  outline: 1px solid var(--ice);
+}
+
+.rung[data-state='applied'] .bar {
+  background: var(--ice);
+}
+
+.rung[data-state='planned'] {
+  opacity: 0.45;
+}
+
+.tag {
+  font-size: 0.625rem;
+}
+
+@media (max-width: 760px) {
+  .ladder {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    row-gap: var(--space-4);
+  }
+}

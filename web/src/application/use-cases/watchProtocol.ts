@@ -1,4 +1,4 @@
-import { healthOf, type Health } from '../../domain/protocol';
+import { healthOf, ladderOf, type Health, type Rung } from '../../domain/protocol';
 import type { Address } from '../../domain/types';
 import type { Watch } from '../ports/capability';
 import type { Ports } from '../ports/ports';
@@ -6,7 +6,7 @@ import { poll } from './poll';
 
 export const PROTOCOL_REFRESH_MS = 5_000;
 
-export type ProtocolRow = { address: Address; symbol: string; health: Health };
+export type ProtocolRow = { address: Address; symbol: string; health: Health; ladder: readonly Rung[] };
 
 type Reads = Pick<Ports, 'marketData' | 'risk'>;
 
@@ -15,8 +15,8 @@ export async function listProtocol({ marketData, risk }: Reads): Promise<readonl
   const rows = await Promise.all(
     baskets.map(async ({ address, symbol }): Promise<ProtocolRow | null> => {
       try {
-        const { now, lastDay, marketSamples, legs, onchain } = await risk.readRisk(address);
-        return { address, symbol, health: healthOf({ now, lastDay, marketSamples, legs }, onchain.frozen) };
+        const { now, lastDay, marketSamples, legs, fees, onchain } = await risk.readRisk(address);
+        return { address, symbol, health: healthOf({ now, lastDay, marketSamples, legs }, onchain.frozen), ladder: ladderOf(fees, onchain.notch) };
       } catch {
         return null;
       }
