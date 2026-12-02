@@ -95,7 +95,7 @@ contract StarrHook is BaseHook, IStarrHook {
     TICK_SPACING = _tickSpacing;
     _FEES = _packed;
     // The auction is bound to this hook's pool at deploy, so the link has no owner and cannot change
-    SEAT = new StarrSeatAuction(_poolManager, _riskReader, _basket, address(this), _currency1, _tickSpacing, _seat);
+    SEAT = new StarrSeatAuction(_poolManager, _riskReader, address(this), _currency1, _tickSpacing, _seat);
   }
 
   /// @inheritdoc IStarrHook
@@ -124,7 +124,7 @@ contract StarrHook is BaseHook, IStarrHook {
     BalanceDelta _delta,
     bytes calldata
   ) internal override returns (bytes4, int128) {
-    address _manager = SEAT.manager();
+    address _manager = SEAT.manager(BASKET);
     if (_manager == address(0)) return (this.afterSwap.selector, 0);
     (uint8 _notch,) = RISK_READER.riskOf(BASKET);
     bool _unspecified1 = (_params.amountSpecified < 0) == _params.zeroForOne;
@@ -156,7 +156,7 @@ contract StarrHook is BaseHook, IStarrHook {
   ) internal view override returns (bytes4, BeforeSwapDelta, uint24) {
     (uint8 _notch, bool _frozen) = RISK_READER.riskOf(BASKET);
     if (_frozen) revert StarrHook_Frozen();
-    uint24 _fee = SEAT.manager() == address(0) ? feeByNotch(_notch) : 0;
+    uint24 _fee = SEAT.manager(BASKET) == address(0) ? feeByNotch(_notch) : 0;
     return (this.beforeSwap.selector, BeforeSwapDeltaLibrary.ZERO_DELTA, _fee | LPFeeLibrary.OVERRIDE_FEE_FLAG);
   }
 }

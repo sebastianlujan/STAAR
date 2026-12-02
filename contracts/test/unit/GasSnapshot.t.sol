@@ -107,10 +107,10 @@ contract UnitGasSnapshot is PoolManagerHarness {
     vm.snapshotGasLastCall('swap unseated');
 
     IStarrSeatAuction _seat = _hook.SEAT();
-    _seat.bid(_RENT);
+    _seat.bid(_basket, _RENT);
     vm.snapshotGasLastCall('bid');
     skip(_AUCTION);
-    _seat.settle();
+    _seat.settle(_basket);
     vm.snapshotGasLastCall('settle');
     swapRouter.swap(_poolKey, _params, PoolSwapTest.TestSettings(false, false), '');
     vm.snapshotGasLastCall('swap seated');
@@ -119,7 +119,7 @@ contract UnitGasSnapshot is PoolManagerHarness {
     vm.snapshotGasLastCall('claimFees');
     // one hour of rent
     skip(1 hours);
-    _seat.drip();
+    _seat.drip(_basket);
     vm.snapshotGasLastCall('drip');
   }
 

@@ -43,7 +43,7 @@ contract UnitStarrHookPoolManager is PoolManagerHarness {
 
   function setUp() public {
     deployHarness();
-    // The seat finds the basket's pool by the basket, so the basket is the pool's currency0
+    // The seat finds a basket's pool by the basket, so the basket is the pool's currency0
     _basket = Currency.unwrap(currency0);
     _deployHook(_reader);
   }
@@ -210,7 +210,7 @@ contract UnitStarrHookPoolManager is PoolManagerHarness {
     (BalanceDelta _paid, BalanceDelta _raw, uint24 _lpFee) = _poolSwap(_zeroForOne, _exactIn, _amount);
 
     (uint8 _notch,) = _reader.riskOf(_basket);
-    bool _seated = _seat.manager() != address(0);
+    bool _seated = _seat.manager(_basket) != address(0);
     int256 _rawUnspecified = _unspecified1 ? _raw.amount1() : _raw.amount0();
     _fee = _seated ? FixedPointMathLib.abs(_rawUnspecified) * _hook.feeByNotch(_notch) / 1e6 : 0;
     assertEq(_lpFee, _seated ? 0 : _hook.feeByNotch(_notch), 'LP fee');
@@ -266,9 +266,9 @@ contract UnitStarrHookPoolManager is PoolManagerHarness {
     currency1.transfer(_manager, _RENT);
     vm.startPrank(_manager);
     IERC20Minimal(Currency.unwrap(currency1)).approve(address(_seat), _RENT);
-    _seat.bid(_RENT);
+    _seat.bid(_basket, _RENT);
     vm.warp(block.timestamp + _AUCTION);
-    _seat.settle();
+    _seat.settle(_basket);
     vm.stopPrank();
   }
 

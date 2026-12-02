@@ -1,13 +1,13 @@
 {
-  "StarrHook initcode hash": "71537153167372437246438692028879298459063869470344158840205558369880529166608",
-  "beforeSwap": "13222",
-  "bid": "119572",
-  "claimFees": "54766",
-  "drip": "134689",
+  "StarrHook initcode hash": "90942348997324428212851598620780795879443919504246812975173022363074290244931",
+  "beforeSwap": "13496",
+  "bid": "120535",
+  "claimFees": "54788",
+  "drip": "135726",
   "poke 3 legs": "155874",
   "riskOf cold": "3410",
   "sample 4 feeds": "172748",
-  "settle": "72730",
-  "swap seated": "166667",
-  "swap unseated": "161481"
+  "settle": "73735",
+  "swap seated": "167231",
+  "swap unseated": "162045"
 }

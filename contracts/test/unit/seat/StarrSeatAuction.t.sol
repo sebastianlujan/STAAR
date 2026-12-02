@@ -29,7 +29,7 @@ contract UnitStarrSeatAuction is Test {
   StarrSeatAuction internal _seat;
 
   function setUp() public {
-    _seat = _deploy(_basket);
+    _seat = _deploy(_config());
     _initPool(_basket, 1 << 96);
     _reader.setRisk(_basket, 0, false);
     _fund(_alice);
@@ -40,33 +40,32 @@ contract UnitStarrSeatAuction is Test {
     IStarrSeatAuction.Config memory _c = _config();
     Currency _quote = Currency.wrap(address(_usdg));
     vm.expectRevert(IStarrSeatAuction.StarrSeatAuction_InvalidConfig.selector);
-    new StarrSeatAuction(IPoolManager(address(0)), _reader, _basket, _hook, _quote, 60, _c);
+    new StarrSeatAuction(IPoolManager(address(0)), _reader, _hook, _quote, 60, _c);
     vm.expectRevert(IStarrSeatAuction.StarrSeatAuction_InvalidConfig.selector);
-    new StarrSeatAuction(IPoolManager(_poolManager), IRiskReader(address(0)), _basket, _hook, _quote, 60, _c);
-    _expectInvalid(address(0), _c);
+    new StarrSeatAuction(IPoolManager(_poolManager), IRiskReader(address(0)), _hook, _quote, 60, _c);
     vm.expectRevert(IStarrSeatAuction.StarrSeatAuction_InvalidConfig.selector);
-    new StarrSeatAuction(IPoolManager(_poolManager), _reader, _basket, address(0), _quote, 60, _c);
+    new StarrSeatAuction(IPoolManager(_poolManager), _reader, address(0), _quote, 60, _c);
     vm.expectRevert(IStarrSeatAuction.StarrSeatAuction_InvalidConfig.selector);
-    new StarrSeatAuction(IPoolManager(_poolManager), _reader, _basket, _hook, Currency.wrap(address(0)), 60, _c);
+    new StarrSeatAuction(IPoolManager(_poolManager), _reader, _hook, Currency.wrap(address(0)), 60, _c);
     _c.auctionDuration = 0;
-    _expectInvalid(_basket, _c);
+    _expectInvalid(_c);
     _c = _config();
     _c.termDuration = 0;
-    _expectInvalid(_basket, _c);
+    _expectInvalid(_c);
     _c.termDuration = 365 days + 1;
-    _expectInvalid(_basket, _c);
+    _expectInvalid(_c);
     _c = _config();
     _c.auctionDuration = 365 days + 1;
-    _expectInvalid(_basket, _c);
+    _expectInvalid(_c);
   }
 
   function test_WhenMinRentStartsAtZeroOrDecreases() external {
     IStarrSeatAuction.Config memory _c = _config();
     _c.minRent[0] = 0;
-    _expectInvalid(_basket, _c);
+    _expectInvalid(_c);
     _c = _config();
     _c.minRent[7] = _c.minRent[6] - 1;
-    _expectInvalid(_basket, _c);
+    _expectInvalid(_c);
   }
 
   function test_WhenTheConfigIsValid() external view {
@@ -81,18 +80,20 @@ contract UnitStarrSeatAuction is Test {
   }
 
   function test_WhenTheBasketsPoolIsNotInitialized() external {
-    StarrSeatAuction _other = _deploy(makeAddr('other'));
-    _initPool(makeAddr('other'), 0);
-    _reader.setRisk(makeAddr('other'), 0, false);
+    address _other = makeAddr('other');
+    _reader.setRisk(_other, 0, false);
+    _initPool(_other, 0);
+    vm.prank(_alice);
     vm.expectRevert(IStarrSeatAuction.StarrSeatAuction_PoolNotInitialized.selector);
-    _other.bid(1000);
+    _seat.bid(_other, 1000);
   }
 
   function test_WhenTheBasketIsFrozenOrNeverPoked() external {
-    StarrSeatAuction _unpoked = _deploy(makeAddr('unpoked'));
-    _initPool(makeAddr('unpoked'), 1 << 96);
+    address _unpoked = makeAddr('unpoked');
+    _initPool(_unpoked, 1 << 96);
+    vm.prank(_alice);
     vm.expectRevert(IStarrSeatAuction.StarrSeatAuction_Frozen.selector);
-    _unpoked.bid(1000);
+    _seat.bid(_unpoked, 1000);
     _reader.setRisk(_basket, 3, true);
     _expectBidRevert(_alice, 1000, IStarrSeatAuction.StarrSeatAuction_Frozen.selector);
   }
@@ -103,16 +104,16 @@ contract UnitStarrSeatAuction is Test {
     uint256 _floor = _config().minRent[_notch];
     _expectBidRevert(_alice, _floor - 1, IStarrSeatAuction.StarrSeatAuction_BidTooLow.selector);
     _bid(_alice, _floor);
-    assertEq(_seat.auction().amount, _floor);
+    assertEq(_seat.auction(_basket).amount, _floor);
   }
 
   function test_WhenTheFirstBidClearsTheFloor() external {
     _expectBidRevert(_alice, 99, IStarrSeatAuction.StarrSeatAuction_BidTooLow.selector);
     uint40 _end = uint40(block.timestamp) + _AUCTION;
     vm.expectEmit(address(_seat));
-    emit IStarrSeatAuction.BidPlaced(_alice, 100, _end);
+    emit IStarrSeatAuction.BidPlaced(_basket, _alice, 100, _end);
     _bid(_alice, 100);
-    assertEq(abi.encode(_seat.auction()), abi.encode(IStarrSeatAuction.Auction(_alice, _end, 100)));
+    assertEq(abi.encode(_seat.auction(_basket)), abi.encode(IStarrSeatAuction.Auction(_alice, _end, 100)));
     assertEq(_usdg.balanceOf(address(_seat)), 100);
     assertEq(_usdg.balanceOf(_alice), _FUNDS - 100);
   }
@@ -125,8 +126,8 @@ contract UnitStarrSeatAuction is Test {
   function test_WhenABidIsAtLeastFivePercentOverTheHighBid() external {
     _bid(_alice, 100);
     _bid(_bob, 105);
-    assertEq(_seat.auction().bidder, _bob);
-    assertEq(_seat.auction().amount, 105);
+    assertEq(_seat.auction(_basket).bidder, _bob);
+    assertEq(_seat.auction(_basket).amount, 105);
     assertEq(_seat.refunds(_alice), 100);
     assertEq(_usdg.balanceOf(address(_seat)), 205);
   }
@@ -148,13 +149,13 @@ contract UnitStarrSeatAuction is Test {
 
   function test_WhenABidLandsInTheLastFiveMinutes() external {
     _bid(_alice, 100);
-    uint40 _end = _seat.auction().end;
+    uint40 _end = _seat.auction(_basket).end;
     vm.warp(_end - 5 minutes);
     _bid(_bob, 105);
-    assertEq(_seat.auction().end, _end, 'exactly 5 minutes left does not extend');
+    assertEq(_seat.auction(_basket).end, _end, 'exactly 5 minutes left does not extend');
     vm.warp(_end - 1 minutes);
     _bid(_alice, 111);
-    assertEq(_seat.auction().end, block.timestamp + 5 minutes);
+    assertEq(_seat.auction(_basket).end, block.timestamp + 5 minutes);
   }
 
   function test_WhenABidComesAfterTheEnd() external {
@@ -171,14 +172,14 @@ contract UnitStarrSeatAuction is Test {
 
   function test_WhenSettlingWithoutAnAuction() external {
     vm.expectRevert(IStarrSeatAuction.StarrSeatAuction_NoAuction.selector);
-    _seat.settle();
+    _seat.settle(_basket);
   }
 
   function test_WhenSettlingBeforeTheEnd() external {
     _bid(_alice, 100);
     vm.warp(block.timestamp + _AUCTION - 1);
     vm.expectRevert(IStarrSeatAuction.StarrSeatAuction_AuctionNotEnded.selector);
-    _seat.settle();
+    _seat.settle(_basket);
   }
 
   function test_WhenSettlingAfterTheEnd() external {
@@ -187,12 +188,12 @@ contract UnitStarrSeatAuction is Test {
     vm.warp(block.timestamp + _AUCTION);
     uint40 _termEnd = uint40(block.timestamp) + _TERM;
     vm.expectEmit(address(_seat));
-    emit IStarrSeatAuction.Settled(_bob, 105, _termEnd);
+    emit IStarrSeatAuction.Settled(_basket, _bob, 105, _termEnd);
     vm.prank(makeAddr('anyone'));
-    _seat.settle();
-    assertEq(abi.encode(_seat.term()), abi.encode(IStarrSeatAuction.Term(_bob, _termEnd)));
-    assertEq(uint256(vm.load(address(_seat), bytes32(uint256(16)))), 105, '_rent at slot 16');
-    assertEq(abi.encode(_seat.auction()), abi.encode(IStarrSeatAuction.Auction(address(0), 0, 0)));
+    _seat.settle(_basket);
+    assertEq(abi.encode(_seat.term(_basket)), abi.encode(IStarrSeatAuction.Term(_bob, _termEnd)));
+    assertEq(_seatSlot(_basket, 3), 105, 'rent');
+    assertEq(abi.encode(_seat.auction(_basket)), abi.encode(IStarrSeatAuction.Auction(address(0), 0, 0)));
     assertEq(_usdg.balanceOf(address(_seat)), 205);
   }
 
@@ -202,8 +203,8 @@ contract UnitStarrSeatAuction is Test {
     _reader.setRisk(_basket, 2, false);
     _expectBidRevert(_bob, 299, IStarrSeatAuction.StarrSeatAuction_BidTooLow.selector);
     _bid(_bob, 300);
-    assertEq(_seat.auction().bidder, _bob);
-    assertEq(_seat.auction().end, block.timestamp + _AUCTION);
+    assertEq(_seat.auction(_basket).bidder, _bob);
+    assertEq(_seat.auction(_basket).end, block.timestamp + _AUCTION);
   }
 
   function test_WhenCallingARemovedAdminSelector() external {
@@ -224,16 +225,16 @@ contract UnitStarrSeatAuction is Test {
   }
 
   function test_WhenReadingTheManager() external {
-    assertEq(_seat.manager(), address(0));
+    assertEq(_seat.manager(_basket), address(0));
     _bid(_alice, 100);
-    assertEq(_seat.manager(), address(0), 'not seated while bidding');
+    assertEq(_seat.manager(_basket), address(0), 'not seated while bidding');
     vm.warp(block.timestamp + _AUCTION);
-    _seat.settle();
-    assertEq(_seat.manager(), _alice);
+    _seat.settle(_basket);
+    assertEq(_seat.manager(_basket), _alice);
     vm.warp(block.timestamp + _TERM - 1);
-    assertEq(_seat.manager(), _alice);
+    assertEq(_seat.manager(_basket), _alice);
     vm.warp(block.timestamp + 1);
-    assertEq(_seat.manager(), address(0));
+    assertEq(_seat.manager(_basket), address(0));
   }
 
   function test_WhenATermIsSettledAfterUndonatedRent() external {
@@ -241,20 +242,19 @@ contract UnitStarrSeatAuction is Test {
     vm.warp(block.timestamp + _TERM);
     _bid(_bob, 300);
     vm.warp(block.timestamp + _AUCTION);
-    _seat.settle();
-    assertEq(_slot(16), 300, '_rent');
-    assertEq(_slot(17), 0, '_rentDonated');
-    assertEq(_slot(18), 100, '_carry');
+    _seat.settle(_basket);
+    assertEq(_seatSlot(_basket, 3), 300, 'rent');
+    assertEq(_seatSlot(_basket, 4), 0, 'rent donated');
+    assertEq(_seatSlot(_basket, 5), 100, 'carry');
   }
 
-  function _deploy(address _b) internal returns (StarrSeatAuction) {
-    return
-      new StarrSeatAuction(IPoolManager(_poolManager), _reader, _b, _hook, Currency.wrap(address(_usdg)), 60, _config());
+  function _deploy(IStarrSeatAuction.Config memory _c) internal returns (StarrSeatAuction) {
+    return new StarrSeatAuction(IPoolManager(_poolManager), _reader, _hook, Currency.wrap(address(_usdg)), 60, _c);
   }
 
-  function _expectInvalid(address _b, IStarrSeatAuction.Config memory _c) internal {
+  function _expectInvalid(IStarrSeatAuction.Config memory _c) internal {
     vm.expectRevert(IStarrSeatAuction.StarrSeatAuction_InvalidConfig.selector);
-    new StarrSeatAuction(IPoolManager(_poolManager), _reader, _b, _hook, Currency.wrap(address(_usdg)), 60, _c);
+    _deploy(_c);
   }
 
   /// @dev Answers the seat's slot0 read of a basket's pool, as the PoolManager would; a zero price is uninitialized
@@ -273,23 +273,24 @@ contract UnitStarrSeatAuction is Test {
 
   function _bid(address _who, uint256 _amount) internal {
     vm.prank(_who);
-    _seat.bid(_amount);
+    _seat.bid(_basket, _amount);
   }
 
   function _expectBidRevert(address _who, uint256 _amount, bytes4 _error) internal {
     vm.prank(_who);
     vm.expectRevert(_error);
-    _seat.bid(_amount);
+    _seat.bid(_basket, _amount);
   }
 
-  function _slot(uint256 _index) internal view returns (uint256) {
-    return uint256(vm.load(address(_seat), bytes32(_index)));
+  /// @dev A word of a basket's seat: `_seats` is at slot 13, then auction (2 words), term, rent, rent donated, carry
+  function _seatSlot(address _b, uint256 _offset) internal view returns (uint256) {
+    return uint256(vm.load(address(_seat), bytes32(uint256(keccak256(abi.encode(_b, uint256(13)))) + _offset)));
   }
 
   function _seatAlice() internal {
     _bid(_alice, 100);
     vm.warp(block.timestamp + _AUCTION);
-    _seat.settle();
+    _seat.settle(_basket);
   }
 
   function _config() internal pure returns (IStarrSeatAuction.Config memory _c) {

@@ -92,7 +92,7 @@ contract Demo is Deploy {
 
     vm.startBroadcast();
     (, address _sender,) = vm.readCallers();
-    _seat.settle();
+    _seat.settle(_hook.BASKET());
     vm.recordLogs();
     PoolSwapTest(payable(vm.envAddress('DEMO_SWAP_ROUTER')))
       .swap(
@@ -107,7 +107,7 @@ contract Demo is Deploy {
     _seat.claimFees(_usdg, _earned);
     vm.stopBroadcast();
 
-    console.log('settle: manager / term end (unix s)', _seat.manager(), _seat.term().end);
+    console.log('settle: manager / term end (unix s)', _seat.manager(_hook.BASKET()), _seat.term(_hook.BASKET()).end);
     (uint256 _growthAfter,) = StateLibrary.getFeeGrowthGlobals(_pm, _key.toId());
     vm.assertEq(_growthAfter, _growthBefore, 'LPs earned a fee while seated');
     // The swap sells SPY for USDG, so the fee is on USDG, the unspecified currency
@@ -122,13 +122,14 @@ contract Demo is Deploy {
   /// @notice Run after `seat()` with the same exports: moves half a term ahead and drips one hour of rent to LPs
   function rent() external {
     DeploymentParams memory _p = _deploymentParams[block.chainid];
-    IStarrSeatAuction _seat = StarrHook(vm.envAddress('DEMO_HOOK')).SEAT();
+    StarrHook _hook = StarrHook(vm.envAddress('DEMO_HOOK'));
+    IStarrSeatAuction _seat = _hook.SEAT();
     _warp(_RENT_ADVANCE);
 
     // The auction's USDG is the winning rent
     uint256 _held = IERC20(_p.currency1).balanceOf(address(_seat));
     vm.startBroadcast();
-    _seat.drip();
+    _seat.drip(_hook.BASKET());
     vm.stopBroadcast();
     uint256 _donated = _held - IERC20(_p.currency1).balanceOf(address(_seat));
     console.log('drip 12h into the term, one 1h window: rent held / donated to LPs (USDG units)', _held, _donated);
@@ -262,7 +263,7 @@ contract Demo is Deploy {
     (uint8 _notch,) = _oracle.riskOf(_hook.BASKET());
     uint256 _floor = _seat.minRent(_notch);
     IERC20(_p.currency1).approve(address(_seat), _floor);
-    _seat.bid(_floor);
+    _seat.bid(_hook.BASKET(), _floor);
     console.log('bid: rent floor minRent(notch) (USDG units) / notch', _floor, _notch);
   }
 
