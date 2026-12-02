@@ -3,13 +3,12 @@ import type { RiskPort } from '../../application/ports/risk';
 import type { ShortMarketPort } from '../../application/ports/shortMarket';
 import { feeOf } from '../../domain/fee';
 import { shortPreview } from '../../domain/short';
-import type { Wad } from '../../domain/types';
+import { toWad } from '../../domain/wad';
 
 type Deps = { risk: RiskPort; marketData: MarketDataPort };
 
 const USDG_UNITS = 1e6;
 const WAD_UNITS = 1e18;
-const toWad = (value: number): Wad => BigInt(Math.round(value * 1e9)) * 10n ** 9n;
 
 export function createPreviewShortMarket({ risk, marketData }: Deps): ShortMarketPort {
   return {

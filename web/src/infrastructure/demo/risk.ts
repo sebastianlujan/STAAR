@@ -2,8 +2,8 @@ import type { GradeEvent, LegRisk, RiskPort, RiskSnapshot } from '../../applicat
 import { calibratedFeeSchedule } from '../../domain/fee';
 import { DEFAULT_HYSTERESIS_S } from '../../domain/grade';
 import { contributionsOf, weightsOf } from '../../domain/risk';
-import { WAD } from '../../domain/wad';
-import { BASKET, legToken, priceWadOf, toWad } from './basket';
+import { WAD, toWad } from '../../domain/wad';
+import { BASKET, legToken, priceWadOf } from './basket';
 import type { DemoEngine, EngineSnapshot } from './engine';
 import { BASKET_LEGS, marketVolFor } from './market';
 
