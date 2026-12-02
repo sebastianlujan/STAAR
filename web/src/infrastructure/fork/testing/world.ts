@@ -1,0 +1,68 @@
+import type { Address } from '../../../domain/types';
+import { WAD } from '../../../domain/wad';
+import { factoryAbi, feedAbi, hookAbi, oracleAbi, tokenAbi, vaultAbi } from '../abi';
+import { REVERT, createFakeChain, type Call, type World } from './fakeChain';
+
+export const addr = (n: number): Address => `0x${n.toString(16).padStart(40, '0')}`;
+export const [BASKET, ORACLE, HOOK, FACTORY, SPY, NVDA, SPY_FEED, NVDA_FEED] = [0xb01, 0x0c1, 0x401, 0xfac, 0xa01, 0xa02, 0xf01, 0xf02].map(addr) as [Address, Address, Address, Address, Address, Address, Address, Address];
+export const FEES = [100, 100, 100, 100, 127, 173, 233, 310, 398, 608, 1004, 1500];
+export const BLOCK = 4321n;
+export const NOW = 1_796_000_100n;
+export const LATEST_ROUND = 10n;
+export const PHASE = 1n << 64n;
+export const roundTime = (round: bigint): bigint => NOW - 900n - (LATEST_ROUND - round) * 3600n;
+const PRICE = { [SPY_FEED]: 500n, [NVDA_FEED]: 150n };
+const ABIS = [hookAbi, oracleAbi, vaultAbi, tokenAbi, feedAbi, factoryAbi];
+
+export type WorldOptions = { unregistered?: Address; notch?: number };
+
+export function worldAnswer({ unregistered, notch = 7 }: WorldOptions = {}) {
+  return ({ to: target, functionName, args }: Call): unknown => {
+    const to = target.toLowerCase();
+    switch (functionName) {
+      case 'basketCount':
+        return 1n;
+      case 'basketAt':
+        return BASKET;
+      case 'legs':
+        return [[SPY, NVDA], [WAD, 2n * WAD]];
+      case 'symbol':
+        return to === SPY ? 'SPY' : to === NVDA ? 'NVDA' : to === BASKET ? 'TECH' : REVERT;
+      case 'feedOf':
+        return String(args[0]).toLowerCase() === unregistered ? addr(0) : String(args[0]).toLowerCase() === SPY ? SPY_FEED : NVDA_FEED;
+      case 'moments':
+        return [10n, -5n, 7n];
+      case 'paused':
+        return false;
+      case 'oraclePaused':
+        return to === NVDA ? REVERT : true;
+      case 'assetState':
+        return { lastRound: 9n, samples: 40, lastPrice: 500n * WAD, variance: 1n, covariance: 1n };
+      case 'decimals':
+        return 8;
+      case 'latestRoundData':
+        return [PHASE | LATEST_ROUND, (PRICE[to as keyof typeof PRICE] ?? 0n) * 10n ** 8n, 0n, roundTime(LATEST_ROUND), PHASE | LATEST_ROUND];
+      case 'getRoundData': {
+        const id = args[0] as bigint;
+        return [id, (PRICE[to as keyof typeof PRICE] ?? 0n) * 10n ** 8n, 0n, roundTime(id & (PHASE - 1n)), id];
+      }
+      case 'riskOf':
+        return [notch, false];
+      case 'basketSigma':
+        return REVERT;
+      case 'marketVariance':
+        return 3n;
+      case 'marketState':
+        return { lastRound: 0n, samples: 31, lastPrice: 0n, variance: 0n, covariance: 0n };
+      case 'lastDay':
+        return 20_400;
+      case 'feeByNotch':
+        return FEES[Number(args[0])];
+      default:
+        throw new Error(`unexpected ${functionName}`);
+    }
+  };
+}
+
+export const worldOf = (options: WorldOptions = {}): World => ({ abis: ABIS, block: () => ({ number: BLOCK, timestamp: NOW }), answer: worldAnswer(options) });
+export const createWorldChain = (options: WorldOptions = {}) => createFakeChain(worldOf(options));

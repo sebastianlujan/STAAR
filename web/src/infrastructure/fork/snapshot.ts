@@ -1,8 +1,10 @@
 import type { LegRisk } from '../../application/ports/risk';
+import { priceToWad } from '../../domain/nav';
 import type { Address, FeeSchedule, Notch, Seconds, Wad } from '../../domain/types';
 import { feedAbi, hookAbi, oracleAbi, tokenAbi, vaultAbi } from './abi';
 import { lower, orNull, type ForkClient } from './client';
 
+export type ForkLeg = LegRisk & { feed: Address | null; priceWad: Wad | null };
 export type BasketRead = {
   basket: Address;
   block: bigint;
@@ -13,12 +15,12 @@ export type BasketRead = {
   marketSamples: number;
   lastDay: number;
   fees: FeeSchedule;
-  legs: readonly LegRisk[];
+  legs: readonly ForkLeg[];
 };
 export type SnapshotDeps = { client: ForkClient; hook: Address; oracle: Address };
 export type ForkSnapshot = { read(basket: Address): Promise<BasketRead> };
 
-type LegStatic = { token: Address; units: bigint; symbol: string; feed: Address | null };
+type LegStatic = { token: Address; units: bigint; symbol: string; feed: Address | null; feedDecimals: number };
 
 const NOTCHES = 12;
 const ZERO = /^0x0{40}$/;
@@ -39,12 +41,13 @@ export function createForkSnapshot({ client, hook, oracle }: SnapshotDeps): Fork
           orNull(client.readContract({ address: token, abi: tokenAbi, functionName: 'symbol', blockNumber })),
           client.readContract({ address: oracle, abi: oracleAbi, functionName: 'feedOf', args: [token], blockNumber }),
         ]);
-        return { token: lower(token), units: units[i] ?? 0n, symbol: symbol ?? `${token.slice(0, 6)}...${token.slice(-4)}`, feed: ZERO.test(feed) ? null : lower(feed) };
+        const feedDecimals = ZERO.test(feed) ? 0 : await client.readContract({ address: feed, abi: feedAbi, functionName: 'decimals', blockNumber });
+        return { token: lower(token), units: units[i] ?? 0n, symbol: symbol ?? `${token.slice(0, 6)}...${token.slice(-4)}`, feed: ZERO.test(feed) ? null : lower(feed), feedDecimals };
       }),
     );
   }
 
-  async function legRisk(leg: LegStatic, blockNumber: bigint): Promise<LegRisk> {
+  async function legRisk(leg: LegStatic, blockNumber: bigint): Promise<ForkLeg> {
     const flag = (functionName: 'paused' | 'oraclePaused') => orNull(client.readContract({ address: leg.token, abi: tokenAbi, functionName, blockNumber }));
     const [moments, paused, oraclePaused, state, round] = await Promise.all([
       client.readContract({ address: oracle, abi: oracleAbi, functionName: 'moments', args: [leg.token], blockNumber }),
@@ -65,6 +68,7 @@ export function createForkSnapshot({ client, hook, oracle }: SnapshotDeps): Fork
       paused,
       oraclePaused,
       updatedAt: round === null ? null : Number(round[3]),
+      priceWad: round === null ? null : priceToWad(round[1], leg.feedDecimals),
     };
   }
 

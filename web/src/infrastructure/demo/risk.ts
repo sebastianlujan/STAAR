@@ -1,3 +1,4 @@
+import { RANGE_SECONDS as SPAN_S } from '../../application/ports/marketData';
 import type { GradeEvent, LegRisk, RiskPort, RiskSnapshot } from '../../application/ports/risk';
 import { calibratedFeeSchedule } from '../../domain/fee';
 import { DEFAULT_HYSTERESIS_S } from '../../domain/grade';
@@ -9,7 +10,6 @@ import { BASKET_LEGS, marketVolFor } from './market';
 
 const TRADING_DAYS = 252;
 const GRADE_EVENT_NOTCHES = [10, 7] as const;
-const SPAN_S = { '1D': 86_400, '1W': 604_800, '1M': 2_592_000, '3M': 7_776_000, '1Y': 31_536_000, ALL: 63_072_000 } as const;
 
 const varianceOf = (vol: number) => toWad((vol * vol) / TRADING_DAYS);
 
