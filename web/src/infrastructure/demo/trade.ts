@@ -26,5 +26,6 @@ export function createDemoTrade(engine: DemoEngine): TradePort {
     swap: async () => ({ kind: 'simulated' }),
     mint: async () => ({ kind: 'unavailable' }),
     redeem: async () => ({ kind: 'unavailable' }),
+    claimOwed: async () => ({ kind: 'unavailable' }),
   };
 }

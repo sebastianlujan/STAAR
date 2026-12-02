@@ -11,9 +11,10 @@ export type PoolQuote = {
   venue: 'referencePool' | 'basketPool' | 'simulated';
 };
 
-export interface TradePort extends Capable<'long' | 'mintRedeem'> {
+export interface TradePort extends Capable<'long' | 'mintRedeem' | 'claimOwed'> {
   quote(request: SwapRequest): Promise<PoolQuote>;
   swap(request: SwapRequest, minOut: bigint): Promise<TxResult>;
   mint(basket: Address, shares: Wad): Promise<TxResult>;
   redeem(basket: Address, shares: Wad): Promise<TxResult>;
+  claimOwed(basket: Address, token: Address): Promise<TxResult>;
 }

@@ -193,6 +193,7 @@ Simulate every write first with `eth_call` from the user's address. The simulati
 - Each leg that cannot be sent (paused or blocklisted) is owed instead and emits `LegOwed(address indexed token, address indexed receiver, uint256 amount)`, topic `0x7932387a6916e88908f2110a2983d5f02ba57f24dd7f180222c7a684597b7ec1`.
 
 **Claim an owed leg:** vault `claim(address token, address to) returns (uint256 amount)` (`0x21c0b342`): pays the caller's owed amount of `token` to `to`.
+- The vault on the live fork (checked 2026-12-02) does not contain `0x21c0b342`, so the app reports claim as unavailable until the fork is redeployed.
 - Emits `Claimed(address indexed token, address indexed account, address indexed to, uint256 amount)`, topic `0x913c992353dc81b7a8ba31496c484e9b6306bd2f6c509a649a38fdf5e1c953b2`.
 - Returns 0 and emits nothing when nothing is owed.
 
