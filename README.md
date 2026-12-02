@@ -17,7 +17,7 @@ Basket apps sell the story. STARR prices the risk: one onchain risk grade sets t
 | Working hook on a real v4 PoolManager | [StarrHookPoolManager.t.sol](contracts/test/unit/hook/StarrHookPoolManager.t.sol), [StarrSeatAuctionPoolManager.t.sol](contracts/test/unit/seat/StarrSeatAuctionPoolManager.t.sol) |
 | Mainnet fork end to end | [Demo on a mainnet fork](#demo-on-a-mainnet-fork), [integration tests](contracts/test/integration) |
 | Real-data replay | [Real-data replay](#real-data-replay), [Replay.t.sol](contracts/test/integration/Replay.t.sol) |
-| Security review findings and fixes | A stale grade kept swaps open: fixed in [#65](https://github.com/sebastianlujan/STAAR/pull/65). Drip JIT capture and `initialize` front-running: documented under [Known limits](#known-limits) |
+| Security review findings and fixes | A stale grade kept swaps open: fixed in [#65](https://github.com/sebastianlujan/STAAR/pull/65). Drip JIT capture: fixed in [#209](https://github.com/sebastianlujan/STAAR/issues/209). `initialize` front-running: documented under [Known limits](#known-limits) |
 | No owner after deploy | [Deploy.t.sol](contracts/test/unit/Deploy.t.sol) `test_Deploy_LeavesNoWorkingAdmin`, [Registry.t.sol](contracts/test/unit/oracle/Registry.t.sol), admin-selector tests in [StarrHook.t.sol](contracts/test/unit/hook/StarrHook.t.sol) and [StarrSeatAuction.t.sol](contracts/test/unit/seat/StarrSeatAuction.t.sol) |
 | Tests and CI | [ci.yml](.github/workflows/ci.yml): unit tests, fmt, solhint, web tests, at most 400 changed lines per commit |
 
@@ -98,7 +98,7 @@ pnpm demo:freeze
 ```
 
 - `demo:seat` moves anvil's clock 15 minutes ahead and settles the auction. The bidder becomes the manager, a swap pays it exactly `abs(unspecified delta) × feeByNotch(notch) / 1e6` as claims with no LP fee, and `claimFees` pays the claims out in USDG.
-- `demo:rent` moves the clock 12 hours ahead, half the term, and `drip()` donates one hour of rent to the LPs: one call pays at most one 1-hour window.
+- `demo:rent` moves the clock 12 hours ahead, half the term, and `drip()` pays out the rent accrued since the seated swap, about half of it: the LPs get it as a donation, less the caller's keeper tip.
 - `demo:freeze` moves the clock 5 days ahead, so sampling falls more than one ready day behind, and pokes the basket: `riskOf` reads frozen, a swap reverts with `StarrHook_Frozen`, and the liquidity is still removed.
 
 Forge broadcasts a script's transactions after the script ends, so each scene moves the clock once, before its first transaction. The public RPC serves state only for roughly the last 10 minutes and anvil fetches it lazily, so run all four commands within 10 minutes of starting anvil, or restart anvil. The demo takes about 4 minutes, almost all of it seeding 60 calendar days of feed history; `DEMO_SEED_DAYS` changes the window.
@@ -135,7 +135,7 @@ ROBINHOOD_RPC=https://rpc.mainnet.chain.robinhood.com forge test --match-contrac
 ## Known limits
 
 - Fees (0.01% to 0.15%) and `minRent` (10 to 150 USDG per day) come from an [LVR model](sim/README.md) that assumes a daily volume of 10% of the pool's depth and a 100,000 USD/day reference volume; a pool far from those misprices both.
-- Anyone can call `drip()`, and someone should call it every hour: one call donates at most one 1-hour window of rent and leaves the rest due, so a just-in-time LP added right before a drip shares at most that window.
+- Rent accrues continuously: before every swap, add and removal the hook pays the rent accrued so far to the liquidity in range, so a just-in-time LP earns none of the rent accrued before it joined. In an idle pool the rent waits for a `drip()`, which anyone can call: it pays out the idle time and tips the caller for the time since the last payout, at most one hour's tip. Rent that vests with no liquidity in range joins a carry that later in-range liquidity earns over time.
 - `initialize` can be front-run before the pool is live: the hook checks the pool key, not the sender, so someone else can set the starting price. Low impact, since the pool holds no liquidity yet.
 - A stopped market feed freezes the basket, like a stale leg feed (25h, 73h Saturday to Monday).
 - A keeper must sample each weekday and drip every basket, which pokes its grade. Without one the grade goes stale and the pool fails closed: swaps and bids halt, LP exits still work. `pnpm keeper` in `contracts/` (`Keeper.s.sol`) does both in one forge run, for the fork or manual runs; the [keeper service](infra/keeper/README.md) also mirrors mainnet feeds onto the Robinhood testnet (46630) and runs on a best-effort 15-minute cron.
