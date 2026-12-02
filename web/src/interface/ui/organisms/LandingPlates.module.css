@@ -1,0 +1,25 @@
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  color: var(--ink);
+  text-align: left;
+}
+
+.caption {
+  padding-bottom: var(--space-3);
+  color: var(--muted);
+  font-size: 0.8125rem;
+  text-align: left;
+}
+
+.table th,
+.table td {
+  padding: var(--space-3) var(--space-2);
+  border-top: 1px solid var(--line);
+  font-weight: 400;
+}
+
+.table thead th {
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
