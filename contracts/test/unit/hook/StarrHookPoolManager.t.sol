@@ -23,6 +23,7 @@ import {IRiskSampler} from 'interfaces/IRiskSampler.sol';
 import {IStarrHook} from 'interfaces/IStarrHook.sol';
 import {IStarrRiskOracle} from 'interfaces/IStarrRiskOracle.sol';
 import {IStarrSeatAuction} from 'interfaces/IStarrSeatAuction.sol';
+import {IBasket} from 'interfaces/external/IBasket.sol';
 import {FixedPointMathLib} from 'solady/utils/FixedPointMathLib.sol';
 import {HysteresisOracle} from 'test/unit/oracle/Hysteresis.t.sol';
 import {StarrHarness} from 'test/utils/StarrHarness.sol';
@@ -78,6 +79,13 @@ contract UnitStarrHookPoolManager is StarrHarness {
     manager.initialize(_poolKey, TickMath.getSqrtPriceAtTick(0));
   }
 
+  function test_Initialize_WhenThePriceIsOffTheNAV() external {
+    // 1.0001^100 is 1.01005: just over 1% above the basket's NAV of one quote
+    _expectWrapped(IHooks.beforeInitialize.selector, IStarrHook.StarrHook_InvalidPrice.selector);
+    manager.initialize(_poolKey, TickMath.getSqrtPriceAtTick(100));
+    assertEq(manager.initialize(_poolKey, TickMath.getSqrtPriceAtTick(99)), 99);
+  }
+
   function test_Swap_WhenTheBasketIsNotFrozen() external {
     _initWithLiquidity();
     _reader.setRisk(_basket, _NOTCH, false);
@@ -107,6 +115,9 @@ contract UnitStarrHookPoolManager is StarrHarness {
       address(this), address(new MockAggregator(8)), IStarrRiskOracle.Params(0.97e18, 5 days, 0, 4e18, 1e18)
     );
     _bindHook(_oracle);
+    // The hook prices the pool's opening with the oracle's feed for each leg
+    (address[] memory _legs,) = IBasket(_basket).legs();
+    _oracle.setAsset(_legs[0], _reader.feedOf(_legs[0]), false);
     _initWithLiquidity();
     // 20_502 is a Wednesday; `store` is the write `poke` makes
     vm.warp(20_502 days);

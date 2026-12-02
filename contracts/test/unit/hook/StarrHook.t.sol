@@ -16,7 +16,9 @@ import {StarrHook} from 'contracts/StarrHook.sol';
 import {IRiskSampler} from 'interfaces/IRiskSampler.sol';
 import {IStarrHook} from 'interfaces/IStarrHook.sol';
 import {IStarrSeatAuction} from 'interfaces/IStarrSeatAuction.sol';
+import {NavLib} from 'libraries/NavLib.sol';
 import {StarrHarness} from 'test/utils/StarrHarness.sol';
+import {MockAggregator} from 'test/utils/mocks/MockAggregator.sol';
 import {MockRiskReader} from 'test/utils/mocks/MockRiskReader.sol';
 
 contract UnitStarrHook is StarrHarness {
@@ -166,6 +168,30 @@ contract UnitStarrHook is StarrHarness {
     }
   }
 
+  function test_WhenThePriceIsMoreThanOnePercentFromTheBasketsNAV() external {
+    PoolKey memory _k = _hook.poolKeyOf(_twoLegBasket());
+    // 1.045% above and below the NAV of 22
+    uint256[2] memory _prices = [uint256(22.23e18), 21.77e18];
+    for (uint256 _i; _i < 2; ++_i) {
+      vm.prank(_poolManager);
+      vm.expectRevert(IStarrHook.StarrHook_InvalidPrice.selector);
+      _hook.beforeInitialize(address(this), _k, NavLib.sqrtPriceX96(_prices[_i], 18, 18, 18));
+    }
+  }
+
+  function test_WhenThePriceIsWithinOnePercentOfTheBasketsNAV() external {
+    PoolKey memory _k = _hook.poolKeyOf(_twoLegBasket());
+    // 0.955% above and below the NAV of 22
+    uint256[2] memory _prices = [uint256(22.21e18), 21.79e18];
+    for (uint256 _i; _i < 2; ++_i) {
+      vm.prank(_poolManager);
+      assertEq(
+        _hook.beforeInitialize(address(this), _k, NavLib.sqrtPriceX96(_prices[_i], 18, 18, 18)),
+        IHooks.beforeInitialize.selector
+      );
+    }
+  }
+
   function test_WhenTheBasketIsFrozenOrNeverPoked() external {
     PoolKey memory _k = _key(_c0, _c1, LPFeeLibrary.DYNAMIC_FEE_FLAG, _SPACING);
     SwapParams memory _params;
@@ -244,6 +270,22 @@ contract UnitStarrHook is StarrHarness {
       (bool _ok,) = address(_hook).call(_calls[_i]);
       assertFalse(_ok);
     }
+  }
+
+  /// @dev A basket worth 22 quote a share: 2 legs at 10 on an 8-decimal feed, half a leg at 4 on an 18-decimal feed
+  function _twoLegBasket() internal returns (address) {
+    address[] memory _legs = new address[](2);
+    uint256[] memory _units = new uint256[](2);
+    (uint8[2] memory _decimals, int256[2] memory _answers) = ([8, 18], [int256(10e8), 4e18]);
+    _units[0] = 2e18;
+    _units[1] = 0.5e18;
+    for (uint256 _i; _i < 2; ++_i) {
+      MockAggregator _feed = new MockAggregator(_decimals[_i]);
+      _feed.setRound(1, _answers[_i], block.timestamp);
+      _legs[_i] = address(_feed);
+      _reader.setFeed(_legs[_i], address(_feed));
+    }
+    return _createBasket(_factory, _legs, _units);
   }
 
   function _swap() internal pure returns (SwapParams memory) {

@@ -9,6 +9,7 @@ import {IStarrAccess} from 'interfaces/IStarrAccess.sol';
 import {IStarrHook} from 'interfaces/IStarrHook.sol';
 import {IStarrRiskOracle} from 'interfaces/IStarrRiskOracle.sol';
 import {IStarrSeatAuction} from 'interfaces/IStarrSeatAuction.sol';
+import {NavLib} from 'libraries/NavLib.sol';
 import {Deploy} from 'script/Deploy.sol';
 import {FixedPointMathLib} from 'solady/utils/FixedPointMathLib.sol';
 import {PoolManagerHarness} from 'test/utils/PoolManagerHarness.sol';
@@ -110,7 +111,7 @@ contract UnitDeploy is PoolManagerHarness, Deploy {
 
   function test_SqrtPrice_MatchesTheFeedPrice() external pure {
     // 735.12 USD, 8 feed decimals, SPY 18 decimals against USDG 6 decimals
-    uint160 _sqrtPrice = _sqrtPriceX96(73_512_000_000, 8, 18, 6);
+    uint160 _sqrtPrice = NavLib.sqrtPriceX96(73_512_000_000, 8, 18, 6);
     // price1/price0 in raw units is sqrtP^2 / 2^192, and one SPY is 1e12 raw units of USDG per 1e18
     uint256 _price = FixedPointMathLib.fullMulDiv(uint256(_sqrtPrice) * _sqrtPrice, 1e30, 1 << 192);
     assertApproxEqRel(_price, 735.12e18, 1e-9 ether);
