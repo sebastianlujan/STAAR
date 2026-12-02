@@ -4,6 +4,7 @@ pragma solidity 0.8.39;
 import {IHooks} from '@uniswap/v4-core/src/interfaces/IHooks.sol';
 import {TickMath} from '@uniswap/v4-core/src/libraries/TickMath.sol';
 import {PoolSwapTest} from '@uniswap/v4-core/src/test/PoolSwapTest.sol';
+import {BalanceDelta} from '@uniswap/v4-core/src/types/BalanceDelta.sol';
 import {Currency} from '@uniswap/v4-core/src/types/Currency.sol';
 import {PoolKey} from '@uniswap/v4-core/src/types/PoolKey.sol';
 import {ModifyLiquidityParams, SwapParams} from '@uniswap/v4-core/src/types/PoolOperation.sol';
@@ -76,6 +77,12 @@ contract UnitGasSnapshot is StarrHarness {
       address(_hook).staticcall(abi.encodeCall(IHooks.beforeSwap, (address(swapRouter), _poolKey, _params, '')));
     assertTrue(_ok);
     vm.snapshotGasLastCall('beforeSwap');
+    // unseated it only reads the manager; seated, the claims it mints show in `swap seated`
+    vm.prank(address(manager));
+    (_ok,) = address(_hook)
+      .staticcall(abi.encodeCall(IHooks.afterSwap, (address(swapRouter), _poolKey, _params, BalanceDelta.wrap(0), '')));
+    assertTrue(_ok);
+    vm.snapshotGasLastCall('afterSwap unseated');
     swapRouter.swap(_poolKey, _params, PoolSwapTest.TestSettings(false, false), '');
     vm.snapshotGasLastCall('swap unseated');
 
