@@ -13,7 +13,7 @@ export type ShortPreviewContainerProps = { address: Address; symbol: string };
 export function ShortPreviewContainer({ address, symbol }: ShortPreviewContainerProps) {
   const services = useServices();
   const [collateral, setCollateral] = useState('1000');
-  const [size, setSize] = useState('1');
+  const [size, setSize] = useState('0.3');
   const collateralIn = parseAmount(collateral, 6);
   const sizeIn = parseAmount(size, 18);
   const state = useShortQuote(address, collateralIn, sizeIn);

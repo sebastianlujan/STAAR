@@ -21,15 +21,15 @@ export const illustrativeShortTerms = (notch: Notch): ShortTerms => ({
 export function shortPreview({ notch, collateral, size, entryNav, move, days }: ShortInput): ShortPreview {
   const terms = illustrativeShortTerms(notch);
   const sized = collateral > 0 && size > 0;
-  const ltv = collateral > 0 ? size / collateral : null;
-  const borrowCost = (size * terms.borrowApr * days) / 365;
+  const ltv = collateral > 0 ? (size * entryNav) / collateral : null;
+  const borrowCost = (size * entryNav * terms.borrowApr * days) / 365;
   return {
     ...terms,
     ltv,
     openable: sized && ltv !== null && ltv <= terms.maxLtv,
-    liquidationNav: sized ? (entryNav * terms.maxLtv * collateral) / size : null,
+    liquidationNav: sized ? (terms.maxLtv * collateral) / size : null,
     borrowCost,
-    pnlIfDown: size * move - borrowCost,
-    pnlIfUp: -size * move - borrowCost,
+    pnlIfDown: size * entryNav * move - borrowCost,
+    pnlIfUp: -size * entryNav * move - borrowCost,
   };
 }
