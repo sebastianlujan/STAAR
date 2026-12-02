@@ -1,0 +1,14 @@
+.banner {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--ice);
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+  color: var(--ink);
+  font-size: 0.875rem;
+}
+
+.reason {
+  color: var(--muted);
+}
