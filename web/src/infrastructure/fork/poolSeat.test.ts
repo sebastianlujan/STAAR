@@ -29,7 +29,7 @@ function build(poolId: Hex = POOL_ID) {
   return {
     requests: chain.requests,
     pool: createForkPool({ client, stateView: STATE_VIEW, positionManager: STATE_VIEW, permit2: STATE_VIEW, wallet: createRecordingWallet().wallet, keys, tokenOf }),
-    seat: createForkSeat({ client, seat: HOOK, poolManager: STATE_VIEW, keys, storage, ticker }),
+    seat: createForkSeat({ client, seat: HOOK, poolManager: STATE_VIEW, wallet: createRecordingWallet().wallet, keys, storage, ticker }),
   };
 }
 

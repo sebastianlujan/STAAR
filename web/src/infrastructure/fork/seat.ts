@@ -1,19 +1,25 @@
 import type { SeatPort, SeatSnapshot } from '../../application/ports/seat';
 import type { Address, Notch } from '../../domain/types';
-import { poolManagerAbi, seatAbi } from './abi';
+import type { SeatFeature } from '../../application/ports/seat';
+import type { WalletPort } from '../../application/ports/wallet';
+import { poolManagerAbi, seatAbi, tokenAbi } from './abi';
 import { lower, type ForkClient } from './client';
-import { unavailable } from './errors';
+import { encodeBid, encodeClaimFees, encodeDrip, encodeSetOperator, encodeSettle, encodeWithdrawRefund } from './encode/starr';
+import { erc20Approve } from './encode/uniswap';
 import type { PoolKeys } from './poolKey';
 import type { ForkStorage } from './storage';
 import type { BlockTicker } from './blockTicker';
+import { guarded, signerOf } from './sendPlan';
 import { watchOnBlock } from './watch';
 
-export type SeatDeps = { client: ForkClient; seat: Address; poolManager: Address; keys: PoolKeys; storage: ForkStorage; ticker: BlockTicker };
+export type SeatDeps = { client: ForkClient; seat: Address; poolManager: Address; wallet: WalletPort; keys: PoolKeys; storage: ForkStorage; ticker: BlockTicker };
+
+const WRITES: readonly SeatFeature[] = ['bid', 'settle', 'claim', 'payOutRent'];
 
 const NOTCHES = Array.from({ length: 12 }, (_, i) => i as Notch);
 const ZERO = /^0x0{40}$/;
 
-export function createForkSeat({ client, seat, poolManager, keys, storage, ticker }: SeatDeps): SeatPort {
+export function createForkSeat({ client, seat, poolManager, wallet, keys, storage, ticker }: SeatDeps): SeatPort {
   async function readSeat(basket: Address): Promise<SeatSnapshot> {
     const { number: blockNumber, timestamp } = await client.getBlock({ blockTag: 'latest' });
     const read = { address: seat, abi: seatAbi, blockNumber } as const;
@@ -40,7 +46,7 @@ export function createForkSeat({ client, seat, poolManager, keys, storage, ticke
   }
 
   return {
-    capability: (feature) => (feature === 'keeperRewards' ? 'unavailable' : 'preview'),
+    capability: (feature) => (!WRITES.includes(feature) ? (feature === 'keeperRewards' ? 'unavailable' : 'preview') : signerOf(wallet) === null ? 'preview' : 'live'),
     readSeat,
     watchSeat: (basket) => watchOnBlock(ticker, () => readSeat(basket)),
     async readAccount(basket, owner) {
@@ -55,10 +61,21 @@ export function createForkSeat({ client, seat, poolManager, keys, storage, ticke
       ]);
       return { refund, claims: [first, second], operatorSet };
     },
-    bid: unavailable,
-    settle: unavailable,
-    payOutRent: unavailable,
-    claimFees: unavailable,
-    withdrawRefund: unavailable,
+    // the seat pulls USDG with transferFrom, so approve it directly, not through Permit2
+    bid: (basket, amount) =>
+      guarded(wallet, async (user) => {
+        const { number: blockNumber } = await client.getBlock({ blockTag: 'latest' });
+        const { key } = await keys(basket, blockNumber);
+        const allowed = await client.readContract({ address: key.currency1, abi: tokenAbi, functionName: 'allowance', args: [user, seat], blockNumber });
+        return [...(allowed < amount ? [erc20Approve(key.currency1, seat, amount)] : []), encodeBid(seat, basket, amount)];
+      }),
+    settle: (basket) => guarded(wallet, async () => [encodeSettle(seat, basket)]),
+    payOutRent: (basket) => guarded(wallet, async () => [encodeDrip(seat, basket)]),
+    claimFees: (currency, amount) =>
+      guarded(wallet, async (user) => {
+        const operator = await client.readContract({ address: poolManager, abi: poolManagerAbi, functionName: 'isOperator', args: [user, seat] });
+        return [...(operator ? [] : [encodeSetOperator(poolManager, seat)]), encodeClaimFees(seat, currency, amount)];
+      }),
+    withdrawRefund: () => guarded(wallet, async () => [encodeWithdrawRefund(seat)]),
   };
 }
