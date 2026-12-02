@@ -125,7 +125,7 @@ Open `http://localhost:8080/?rpc=http://127.0.0.1:8545`. Query parameters: `rpc`
 | Aug 24 to Nov 4 | 20% to 26% | C (notch 7) | 0.40% |
 | Nov 5 to Nov 30 | 31% to 46% | D (notch 10) | 0.55% |
 
-A worse grade applies at once; a better one waits out the 5-day hysteresis. Fees are placeholders (500 + 500 × notch pips) until the LVR study calibrates them. Reproduce it (about 7 minutes on the public RPC):
+A worse grade applies at once; a better one waits out the 5-day hysteresis. The fees above are the old placeholders (500 + 500 × notch pips); the [LVR study](sim/README.md) now sets them through `sim/out/params.json`, 0.031% at C and 0.10% at D. Reproduce it (about 7 minutes on the public RPC):
 
 ```sh
 cd contracts
@@ -134,7 +134,7 @@ ROBINHOOD_RPC=https://rpc.mainnet.chain.robinhood.com forge test --match-contrac
 
 ## Known limits
 
-- Fees (500 + 500 × notch pips) and `minRent` (10 to 120 USDG) are placeholders until the LVR study calibrates them.
+- Fees (0.01% to 0.15%) and `minRent` (10 to 150 USDG per day) come from an [LVR model](sim/README.md) that assumes a daily volume of 10% of the pool's depth and a 100,000 USD/day reference volume; a pool far from those misprices both.
 - Anyone can call `drip()`, and someone should call it every hour: one call donates at most one 1-hour window of rent and leaves the rest due, so a just-in-time LP added right before a drip shares at most that window.
 - `initialize` can be front-run before the pool is live: the hook checks the pool key, not the sender, so someone else can set the starting price. Low impact, since the pool holds no liquidity yet.
 - A stopped market feed freezes the basket, like a stale leg feed (25h, 73h Saturday to Monday).
