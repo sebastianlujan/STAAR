@@ -20,6 +20,9 @@ interface IStarrHook {
   /// @notice Thrown when a pool is initialized with a key other than `poolKeyOf` a factory basket
   error StarrHook_InvalidPoolKey();
 
+  /// @notice Thrown when a pool is initialized at a price more than 1% away from the basket's NAV price
+  error StarrHook_InvalidPrice();
+
   /// @notice Thrown when the fee schedule is not monotone non-decreasing or a fee exceeds 999,998 pips
   error StarrHook_InvalidFees();
 
@@ -29,7 +32,7 @@ interface IStarrHook {
   /*///////////////////////////////////////////////////////////////
                             VARIABLES
   //////////////////////////////////////////////////////////////*/
-  /// @notice Returns the risk reader
+  /// @notice Returns the risk oracle, which grades each basket and holds each leg's feed
   /// @return _riskReader The risk reader
   function RISK_READER() external view returns (IRiskReader _riskReader);
 
@@ -59,7 +62,7 @@ interface IStarrHook {
   function feeByNotch(uint8 _notch) external view returns (uint24 _fee);
 
   /// @notice Returns a basket's pool key: the basket, the quote, the dynamic fee flag, the tick spacing and this hook
-  /// @dev Pure derivation; the pool exists only once someone initializes it
+  /// @dev Pure derivation; the pool exists only once someone initializes it at the basket's NAV
   /// @param _basket The basket
   /// @return _key The pool key
   function poolKeyOf(address _basket) external view returns (PoolKey memory _key);

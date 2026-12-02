@@ -26,6 +26,10 @@ UnitStarrHook
 │   └── it should revert with StarrHook_InvalidPoolKey
 ├── when the quote tick spacing or fee differs
 │   └── it should revert with StarrHook_InvalidPoolKey
+├── when the price is more than one percent from the basket's NAV
+│   └── it should revert with StarrHook_InvalidPrice
+├── when the price is within one percent of the basket's NAV
+│   └── it should return the selector
 ├── when the basket is frozen or never poked
 │   └── it should revert with StarrHook_Frozen
 ├── when the basket is not frozen

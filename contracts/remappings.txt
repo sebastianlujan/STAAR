@@ -1,5 +1,6 @@
 contracts/=src/contracts/
 interfaces/=src/interfaces/
+libraries/=src/libraries/
 
 forge-std/=node_modules/forge-std/src/
 solady/=node_modules/solady/src/

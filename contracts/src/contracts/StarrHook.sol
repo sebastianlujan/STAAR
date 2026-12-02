@@ -14,15 +14,18 @@ import {PoolKey} from '@uniswap/v4-core/src/types/PoolKey.sol';
 import {SwapParams} from '@uniswap/v4-core/src/types/PoolOperation.sol';
 import {StarrSeatAuction} from 'contracts/StarrSeatAuction.sol';
 import {IRiskReader} from 'interfaces/IRiskReader.sol';
+import {IRiskSampler} from 'interfaces/IRiskSampler.sol';
 import {IStarrBasketRegistry} from 'interfaces/IStarrBasketRegistry.sol';
 import {IStarrHook} from 'interfaces/IStarrHook.sol';
 import {IStarrSeatAuction} from 'interfaces/IStarrSeatAuction.sol';
+import {NavLib} from 'libraries/NavLib.sol';
+import {ERC20} from 'solady/tokens/ERC20.sol';
 import {FixedPointMathLib} from 'solady/utils/FixedPointMathLib.sol';
 
 /// @title StarrHook
 /// @notice The one hook of every basket pool: charges each swap the fee of the basket's risk notch, and reverts while
 ///         the grade is frozen. The fee goes to LPs, or during a seat term to the seat holder, with the LP fee set to
-///         zero. Anyone can create a basket's pool
+///         zero. Anyone can create a basket's pool, but only at the basket's NAV
 /// @dev Stateless: all configuration is immutable, and a pool's basket is its currency0. Both callbacks read the same
 ///      seat and grade, which nothing can change inside one swap. Only `afterSwap` returns a delta, the seated fee,
 ///      which it settles in the same callback by minting ERC-6909 claims to the manager
@@ -37,6 +40,10 @@ contract StarrHook is BaseHook, IStarrHook {
   ///         (`InvalidFeeForExactOut`); 999,998 keeps the swap fee below 100% under any protocol fee, since the
   ///         maximum 1,000 pips adds 1,000 - floor(1,000 * 999,998 / 1e6) = 1 pip
   uint24 internal constant _MAX_FEE = 999_998;
+  /// @notice The initial pool price may differ from the basket's NAV price by at most 1/100 of it
+  uint256 internal constant _NAV_BAND = 100;
+  /// @notice Baskets are ERC-20 shares with 18 decimals, and NAV is a WAD price
+  uint8 internal constant _BASKET_DECIMALS = 18;
 
   /// @inheritdoc IStarrHook
   IRiskReader public immutable RISK_READER;
@@ -59,7 +66,7 @@ contract StarrHook is BaseHook, IStarrHook {
   /// @notice Fixes the oracle, the basket registry, the quote, the tick spacing and the fee schedule of every basket
   ///         pool, and deploys the seat auction of every basket
   /// @param _poolManager The PoolManager
-  /// @param _riskReader The risk reader
+  /// @param _riskReader The risk oracle, which also holds each leg's feed
   /// @param _registry The basket factory
   /// @param _quote Every basket pool's currency1
   /// @param _tickSpacing Every basket pool's tick spacing
@@ -146,12 +153,28 @@ contract StarrHook is BaseHook, IStarrHook {
 
   /// @inheritdoc BaseHook
   /// @dev Admits only `poolKeyOf` a factory basket, so every pool's currency0 is a graded basket; static-fee pools
-  ///      would silently ignore the override
-  function _beforeInitialize(address, PoolKey calldata _key, uint160) internal view override returns (bytes4) {
+  ///      would silently ignore the override. The price check keeps anyone from opening a basket's only pool at a
+  ///      griefing price, and compares prices, not sqrt prices, with 512-bit products
+  function _beforeInitialize(
+    address,
+    PoolKey calldata _key,
+    uint160 _sqrtPriceX96
+  ) internal view override returns (bytes4) {
+    address _basket = Currency.unwrap(_key.currency0);
     if (
       Currency.unwrap(_key.currency1) != Currency.unwrap(QUOTE) || _key.tickSpacing != TICK_SPACING
-        || _key.fee != LPFeeLibrary.DYNAMIC_FEE_FLAG || !REGISTRY.isBasket(Currency.unwrap(_key.currency0))
+        || _key.fee != LPFeeLibrary.DYNAMIC_FEE_FLAG || !REGISTRY.isBasket(_basket)
     ) revert StarrHook_InvalidPoolKey();
+
+    uint160 _navSqrtPriceX96 = NavLib.sqrtPriceX96(
+      NavLib.nav(_basket, IRiskSampler(address(RISK_READER))),
+      _BASKET_DECIMALS,
+      _BASKET_DECIMALS,
+      ERC20(Currency.unwrap(QUOTE)).decimals()
+    );
+    uint256 _price = FixedPointMathLib.fullMulDiv(_sqrtPriceX96, _sqrtPriceX96, 1 << 96);
+    uint256 _navPrice = FixedPointMathLib.fullMulDiv(_navSqrtPriceX96, _navSqrtPriceX96, 1 << 96);
+    if (FixedPointMathLib.dist(_price, _navPrice) * _NAV_BAND > _navPrice) revert StarrHook_InvalidPrice();
     return this.beforeInitialize.selector;
   }
 

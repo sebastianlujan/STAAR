@@ -15,7 +15,7 @@ import {IERC20} from 'forge-std/interfaces/IERC20.sol';
 import {IStarrRiskOracle} from 'interfaces/IStarrRiskOracle.sol';
 import {IStarrSeatAuction} from 'interfaces/IStarrSeatAuction.sol';
 import {IAggregatorV3} from 'interfaces/external/IAggregatorV3.sol';
-import {FixedPointMathLib} from 'solady/utils/FixedPointMathLib.sol';
+import {NavLib} from 'libraries/NavLib.sol';
 import {SafeCastLib} from 'solady/utils/SafeCastLib.sol';
 
 /// @notice Deploys the oracle, the demo basket, the basket factory and the fee hook
@@ -140,23 +140,9 @@ contract Deploy is Script {
   function _initialSqrtPrice(DeploymentParams memory _p) internal view returns (uint160) {
     IAggregatorV3 _feed = IAggregatorV3(_p.marketFeed);
     (, int256 _answer,,,) = _feed.latestRoundData();
-    return
-      _sqrtPriceX96(
-        uint256(_answer), _feed.decimals(), IERC20(_p.currency0).decimals(), IERC20(_p.currency1).decimals()
-      );
-  }
-
-  /// @dev sqrt(answer * 10^dec1 / 10^(feedDec + dec0)) * 2^96, with the 2^192 scaling inside a 512-bit mulDiv
-  function _sqrtPriceX96(
-    uint256 _answer,
-    uint8 _feedDecimals,
-    uint8 _decimals0,
-    uint8 _decimals1
-  ) internal pure returns (uint160) {
-    uint256 _ratioX192 = FixedPointMathLib.fullMulDiv(
-      _answer * 10 ** _decimals1, 1 << 192, 10 ** (uint256(_feedDecimals) + _decimals0)
+    return NavLib.sqrtPriceX96(
+      uint256(_answer), _feed.decimals(), IERC20(_p.currency0).decimals(), IERC20(_p.currency1).decimals()
     );
-    return SafeCastLib.toUint160(FixedPointMathLib.sqrt(_ratioX192));
   }
 
   /// @dev Reads the sim's calibrated parameters if the file exists, else the placeholder defaults
