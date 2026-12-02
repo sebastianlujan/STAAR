@@ -2,6 +2,10 @@ import type { TxResult } from '../../application/ports/capability';
 import type { TxRequest, TxState, WalletPort } from '../../application/ports/wallet';
 import type { Address } from '../../domain/types';
 
+// the first swap or liquidity change in a block can pay out rent inside the hook, up to about 115k gas
+export const RENT_GAS_MARGIN = 120_000n;
+export const withRentMargin = (tx: TxRequest): TxRequest => ({ ...tx, gasMargin: RENT_GAS_MARGIN });
+
 export const signerOf = (wallet: WalletPort): Address | null => {
   const state = wallet.state();
   return state.kind === 'connected' && state.onForkChain ? state.address : null;

@@ -14,7 +14,7 @@ export type ForkChain = { chainId: number; chainName: string; rpcUrl: string };
 export type WalletDeps = {
   provider: Eip1193 | undefined;
   chain: ForkChain;
-  client: Pick<ForkClient, 'call' | 'waitForTransactionReceipt'>;
+  client: Pick<ForkClient, 'call' | 'estimateGas' | 'waitForTransactionReceipt'>;
   fetch: typeof fetch;
   faucetUrl: string;
 };
@@ -88,7 +88,8 @@ export function createForkWallet({ provider, chain, client, fetch, faucetUrl }: 
       report({ kind: 'signing' });
       try {
         await client.call({ account, to: tx.to, data: tx.data });
-        const hash: Hex = await createWalletClient({ account, transport: custom(provider) }).sendTransaction({ to: tx.to, data: tx.data, value: 0n, chain: null });
+        const gas = tx.gasMargin === undefined ? undefined : (await client.estimateGas({ account, to: tx.to, data: tx.data, blockTag: 'latest' })) + tx.gasMargin;
+        const hash: Hex = await createWalletClient({ account, transport: custom(provider) }).sendTransaction({ to: tx.to, data: tx.data, value: 0n, gas, chain: null });
         report({ kind: 'pending', hash });
         const receipt = await client.waitForTransactionReceipt({ hash: hash as ViemHex });
         return report(receipt.status === 'success' ? { kind: 'confirmed', hash } : reverted('The transaction reverted on chain.'));

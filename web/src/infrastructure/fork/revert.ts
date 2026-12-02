@@ -24,6 +24,8 @@ const REASONS = new Map<string, string>([
   ['0x32f31d3f', 'The start price is more than 1% from the basket\'s NAV. Refresh it and try again.'],
   ['0x7ca21554', 'App bug: open the pool with poolKeyOf of a factory basket.'],
   ['0xfc2cf2a9', 'A leg\'s price feed is stale or not positive, so the pool cannot open now.'],
+  ['0x15b8ba90', 'App bug: only the pool hook may accrue rent.'],
+  ['0xf625a4d7', 'The rent payout fell short, so the swap or liquidity change was refused. Try again.'],
   ['0x7ea5776f', 'Bidding is paused while the grade is frozen.'],
   ['0xecf6c66c', 'A term is running. Bidding reopens when it ends.'],
   ['0xd6c15e27', 'Bidding has closed. Settle the auction.'],

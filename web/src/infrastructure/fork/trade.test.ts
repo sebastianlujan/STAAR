@@ -61,6 +61,7 @@ describe('fork trade', () => {
     const { trade, sent } = build({ wallet: CONNECTED });
     expect(await trade.swap({ basket: BASKET, side: 'buy', amountIn: 100n }, 90n)).toEqual({ kind: 'sent', hash: HASH });
     expect(sent.map((tx) => [tx.to, tx.data.slice(0, 10)])).toEqual([[USDG, '0x095ea7b3'], [PERMIT2, '0x87517c45'], [ROUTER, '0x3593564c']]);
+    expect(sent.map((tx) => tx.gasMargin)).toEqual([undefined, undefined, 120_000n]);
   });
 
   it('only swaps when the basket is sold with approvals in place', async () => {
