@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "build": "next build",
+    "check:budget": "node scripts/check-landing-budget.ts",
     "dev": "next dev",
     "start": "next start",
     "test": "vitest run --passWithNoTests",
