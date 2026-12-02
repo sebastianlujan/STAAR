@@ -1,3 +1,4 @@
+import type { FreezeView } from '../../domain/freeze';
 import type { GradeView } from '../../domain/grade';
 import { changeOf, indexOf } from '../../domain/nav';
 import type { Address, Pips, Wad } from '../../domain/types';
@@ -14,6 +15,7 @@ export type HeroCardData = {
   index: readonly number[];
   grade: GradeView;
   feePips: Pips;
+  freeze: FreezeView;
 };
 
 export async function heroCardOf(ports: Pick<Ports, 'marketData' | 'risk' | 'seat'>): Promise<HeroCardData | null> {
@@ -23,7 +25,7 @@ export async function heroCardOf(ports: Pick<Ports, 'marketData' | 'risk' | 'sea
   const base = points[0]?.navWad ?? basket.navWad;
   return {
     address: basket.address,
-  symbol: basket.symbol,
+    symbol: basket.symbol,
     legs: basket.legs,
     navWad: basket.navWad,
     change: changeOf(basket.navWad, base),
@@ -33,5 +35,6 @@ export async function heroCardOf(ports: Pick<Ports, 'marketData' | 'risk' | 'sea
     }),
     grade: basket.grade,
     feePips: basket.feePips,
+    freeze: basket.freeze,
   };
 }
