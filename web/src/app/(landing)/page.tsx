@@ -1,5 +1,6 @@
 import { StoryContainer } from '@/interface/containers/StoryContainer';
 import { HeroContainer } from '@/interface/containers/HeroContainer';
+import { HookLifecycle } from '@/interface/ui/organisms/HookLifecycle';
 import { PlateOne, PlateThree, PlateTwo } from '@/interface/ui/organisms/LandingPlates';
 
 export default function LandingPage() {
@@ -11,6 +12,7 @@ export default function LandingPage() {
       <PlateThree>
         <StoryContainer />
       </PlateThree>
+      <HookLifecycle />
     </main>
   );
 }
