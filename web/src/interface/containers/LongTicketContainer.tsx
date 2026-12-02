@@ -22,7 +22,6 @@ export function LongTicketContainer({ address, symbol, risk }: LongTicketContain
   const services = useServices();
   const ready = services.status === 'ready' ? services.services : null;
   const [amount, setAmount] = useState('100');
-  const [open, setOpen] = useState(false);
   const [swapping, setSwapping] = useState<Swapping>(null);
   const [wallet, setWallet] = useState<WalletState>(DISCONNECTED);
   const amountIn = parseAmount(amount, PAY_DECIMALS);
@@ -70,8 +69,6 @@ export function LongTicketContainer({ address, symbol, risk }: LongTicketContain
       capability={ready.ports.trade.capability('long')}
       cta={{ ...cta, busy: swapping === 'signing', onClick: submit }}
       status={swapStatusOf(swapping)}
-      open={open}
-      onToggle={() => setOpen((value) => !value)}
     />
   );
 }

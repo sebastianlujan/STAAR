@@ -14,8 +14,6 @@ const props: LongTicketProps = {
   capability: 'live',
   cta: { label: 'Buy', reason: null, disabled: false, busy: false, onClick: () => undefined },
   status: null,
-  open: false,
-  onToggle: () => undefined,
 };
 
 describe('LongTicket', () => {
@@ -34,9 +32,7 @@ describe('LongTicket', () => {
     expect(html).toContain('disabled=""');
   });
 
-  it('marks the preview capability and the open sheet', () => {
-    const html = renderToStaticMarkup(<LongTicket {...props} capability="preview" open />);
-    expect(html).toContain('Coming soon');
-    expect(html).toContain('aria-expanded="true"');
+  it('marks the preview capability', () => {
+    expect(renderToStaticMarkup(<LongTicket {...props} capability="preview" />)).toContain('Coming soon');
   });
 });

@@ -6,7 +6,7 @@ import { Skeleton } from '../ui/atoms/Skeleton';
 import { BasketHeader } from '../ui/organisms/BasketHeader';
 import { BasketChartContainer } from './BasketChartContainer';
 import { basketHeaderProps, type Scrub } from './basketHeaderProps';
-import { LongTicketContainer } from './LongTicketContainer';
+import { TradePanelContainer } from './TradePanelContainer';
 import { useNav, useRisk } from './useBasket';
 import styles from './BasketContainer.module.css';
 
@@ -22,7 +22,7 @@ export function BasketContainer({ address }: { address: Address }) {
       <BasketHeader {...basketHeaderProps(nav.value, risk.value, scrub)} />
       <div className={styles.layout}>
         <BasketChartContainer address={address} symbol={nav.value.symbol} onScrub={setScrub} />
-        <LongTicketContainer address={address} symbol={nav.value.symbol} risk={risk.value} />
+        <TradePanelContainer address={address} symbol={nav.value.symbol} risk={risk.value} />
       </div>
     </>
   );
