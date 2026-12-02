@@ -2,6 +2,8 @@
 
 `lvr.py` sets the swap fee and the seat rent floor of each risk notch from a loss-versus-rebalancing (LVR) model and the basket's feed history. It writes `out/params.json`, which `contracts/script/Deploy.sol` reads (`_loadParams`).
 
+`risk.py` is a floating-point reference of `StarrRiskOracle`'s grade, to check the Solidity results; see [Reference model](#reference-model).
+
 ## Run
 
 From the repository root, with Python 3.10+ and the standard library only:
@@ -69,3 +71,7 @@ Not modeled: fees also cut arbitrage losses (Milionis, Moallemi and Roughgarden 
 | 11 | D- | 55.0% | 3.781% | 1500 | 0.1500% | 150.00 |
 
 `params.json` holds `hook.feeByNotch` and `auction.minRent`, plus a `model` block with these inputs that `Deploy` ignores. It has no `oracle` keys, so the oracle keeps the defaults in `_loadParams`.
+
+## Reference model
+
+`risk.py` replays the oracle's grade from [risk-oracle.md](../docs/risk-oracle.md), one function per oracle step: grid days (`next_day`), the EWMA moments with their `1 − λⁿ` bias correction (`Series`), the beta and idiosyncratic split (`split`), the single-index basket σ (`basket_sigma`), the band's base notch plus the short-history +1 (`notch_of`, `adjustment`) and the upgrade hysteresis (`store`). It uses the parameters the deploy uses, the `_loadParams` defaults (λ = 0.97, 5-day hysteresis), and `test_risk.py` fails if `Deploy.sol` or `params.json` changes them. The distance-to-default step is not built in the oracle, so it is not modeled. Holidays are the caller's job, as in `lvr.daily_closes`: pass only the days the oracle samples.
