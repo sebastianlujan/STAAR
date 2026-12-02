@@ -4,7 +4,7 @@
 
 ## Context
 
-The web package is a read-only grade card on chain 4663. STARR needs a public landing page and an app (markets, basket pages, earn, curate, observatory) that works against the local fork, which allows no `eth_getLogs` and exposes `/rpc`, `/config.json` and `/faucet` on one origin, and that stays honest about everything not built yet. The design artifacts are linked below. [ADR 0005](0005-web-clean-architecture.md) fixed the layers and the manual composition root; this record extends them to a UI. Epic [#109](https://github.com/sebastianlujan/STAAR/issues/109), work unit [#110](https://github.com/sebastianlujan/STAAR/issues/110).
+The web package is a read-only grade card on chain 4663. STARR needs a public landing page and an app (markets, basket pages, earn, curate, protocol) that works against the local fork, which allows no `eth_getLogs` and exposes `/rpc`, `/config.json` and `/faucet` on one origin, and that stays honest about everything not built yet. The design artifacts are linked below. [ADR 0005](0005-web-clean-architecture.md) fixed the layers and the manual composition root; this record extends them to a UI. Epic [#109](https://github.com/sebastianlujan/STAAR/issues/109), work unit [#110](https://github.com/sebastianlujan/STAAR/issues/110).
 
 ## Decision
 

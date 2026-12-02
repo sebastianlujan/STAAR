@@ -6,14 +6,14 @@ import { NavBar } from './NavBar';
 describe('NavBar', () => {
   it('links the demo button to /app and sticks to the top', () => {
     const html = renderToStaticMarkup(<NavBar />);
-    expect(html).toMatch(/<a [^>]*href="\/app"[^>]*>Explore the demo</);
+    expect(html).toMatch(/<a [^>]*href="\/app"[^>]*>Launch app</);
     expect(html).toContain('<header');
   });
 
   it('offers the kit links to real anchors', () => {
     const html = renderToStaticMarkup(<NavBar />);
-    for (const href of ['#observatory', '#plate-1']) expect(html).toContain(`href="${href}"`);
-    expect(html).toContain('>Research<');
+    for (const href of ['#baskets', '#plate-1']) expect(html).toContain(`href="${href}"`);
+    expect(html).toContain('>Docs<');
   });
 });
 

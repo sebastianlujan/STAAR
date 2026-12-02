@@ -9,19 +9,19 @@ export function Hero() {
       </picture>
       <div className={styles.scrim} aria-hidden="true" />
       <div className={styles.copy}>
-        <p className={styles.eyebrow}>Risk-priced liquidity</p>
+        <p className={styles.eyebrow}>A Uniswap v4 basket protocol · Robinhood Chain</p>
         <h1 id="hero-title" className={styles.title}>
-          Risk, in perspective. <span className={styles.accent}>Fees, by design.</span>
+          Buy and sell stock baskets. <span className={styles.accent}>Priced by their risk.</span>
         </h1>
         <p className={styles.lede}>
-          <strong>Basket apps sell the story. STARR prices the risk.</strong> Each tokenized-stock basket gets a grade from A to D by how much it moves, and every swap pays one grade fee set by that grade. A worse grade applies at once; a better one takes 5 days.
+          <strong>Basket apps sell the story. STARR prices the risk.</strong> Each basket is a token backed by tokenized stocks. One onchain grade sets its swap fee and the rent its curator pays LPs.
         </p>
         <div className={styles.actions}>
           <a className={styles.primary} href="/app">
-            Open the app
+            Trade baskets
           </a>
           <a className={styles.ghost} href="#plate-1">
-            How the grade works
+            How the protocol works
           </a>
         </div>
         <p className={styles.note}>Built for Robinhood Chain · Fork-tested research prototype</p>

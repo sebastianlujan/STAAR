@@ -1,10 +1,10 @@
-export type AppRoute = { key: 'markets' | 'earn' | 'curate' | 'observatory'; label: string; href: string };
+export type AppRoute = { key: 'markets' | 'earn' | 'curate' | 'protocol'; label: string; href: string };
 
 export const APP_ROUTES: readonly AppRoute[] = [
   { key: 'markets', label: 'Markets', href: '/app' },
   { key: 'earn', label: 'Earn', href: '/app/earn' },
   { key: 'curate', label: 'Curate', href: '/app/curate' },
-  { key: 'observatory', label: 'Observatory', href: '/app/observatory' },
+  { key: 'protocol', label: 'Protocol', href: '/app/protocol' },
 ];
 
 export function activeRouteOf(pathname: string): AppRoute['key'] | null {

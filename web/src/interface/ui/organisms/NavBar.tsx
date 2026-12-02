@@ -3,9 +3,9 @@ import { StarrSymbol } from '../atoms/Symbol';
 import styles from './NavBar.module.css';
 
 const LINKS = [
-  { href: '#observatory', label: 'Observatory' },
+  { href: '#baskets', label: 'Baskets' },
   { href: '#plate-1', label: 'How it works' },
-  { href: 'https://github.com/sebastianlujan/STAAR/blob/develop/docs/risk-oracle.md', label: 'Research' },
+  { href: 'https://github.com/sebastianlujan/STAAR/blob/develop/README.md', label: 'Docs' },
 ] as const;
 
 export function NavBar() {
@@ -22,7 +22,7 @@ export function NavBar() {
           </a>
         ))}
         <Link className={styles.app} href="/app">
-          Explore the demo
+          Launch app
         </Link>
       </nav>
     </header>
