@@ -11,49 +11,45 @@ import {BeforeSwapDelta, BeforeSwapDeltaLibrary} from '@uniswap/v4-core/src/type
 import {Currency} from '@uniswap/v4-core/src/types/Currency.sol';
 import {PoolKey} from '@uniswap/v4-core/src/types/PoolKey.sol';
 import {SwapParams} from '@uniswap/v4-core/src/types/PoolOperation.sol';
-import {ImmutableState} from '@uniswap/v4-periphery/src/base/ImmutableState.sol';
+import {StarrBasketFactory} from 'contracts/StarrBasketFactory.sol';
 import {StarrHook} from 'contracts/StarrHook.sol';
-import {Test} from 'forge-std/Test.sol';
-import {IRiskReader} from 'interfaces/IRiskReader.sol';
+import {IRiskSampler} from 'interfaces/IRiskSampler.sol';
 import {IStarrHook} from 'interfaces/IStarrHook.sol';
 import {IStarrSeatAuction} from 'interfaces/IStarrSeatAuction.sol';
+import {StarrHarness} from 'test/utils/StarrHarness.sol';
 import {MockRiskReader} from 'test/utils/mocks/MockRiskReader.sol';
 
-contract UnitStarrHook is Test {
-  uint160 internal constant _FLAGS =
-    Hooks.BEFORE_INITIALIZE_FLAG | Hooks.BEFORE_SWAP_FLAG | Hooks.AFTER_SWAP_FLAG | Hooks.AFTER_SWAP_RETURNS_DELTA_FLAG;
-  int24 internal constant _SPACING = 60;
-
+contract UnitStarrHook is StarrHarness {
   address internal _poolManager = makeAddr('poolManager');
-  address internal _basket = makeAddr('basket');
-  Currency internal _c0 = Currency.wrap(address(0x1000));
-  Currency internal _c1 = Currency.wrap(address(0x2000));
   MockRiskReader internal _reader = new MockRiskReader();
+  StarrBasketFactory internal _factory;
+  address internal _basket;
+  Currency internal _c0;
+  Currency internal _c1;
   StarrHook internal _hook;
 
   function setUp() public {
+    // No PoolManager code: the callbacks are called directly, pranked as the PoolManager
+    manager = IPoolManager(_poolManager);
+    _c1 = _deployQuote();
+    _factory = new StarrBasketFactory(IRiskSampler(address(_reader)), _QUOTE);
+    _basket = _createBasket(_factory, _reader);
+    _c0 = Currency.wrap(_basket);
     _hook = _deploy(_fees());
   }
 
-  function test_WhenAManagerReaderOrBasketIsZero() external {
-    vm.expectRevert(IStarrHook.StarrHook_ZeroAddress.selector);
-    deployCodeTo(
-      'StarrHook.sol:StarrHook',
-      abi.encode(address(0), _reader, _basket, _c0, _c1, _SPACING, _fees(), _seatConfig()),
-      _hookAddress()
-    );
-    vm.expectRevert(IStarrHook.StarrHook_ZeroAddress.selector);
-    deployCodeTo(
-      'StarrHook.sol:StarrHook',
-      abi.encode(_poolManager, address(0), _basket, _c0, _c1, _SPACING, _fees(), _seatConfig()),
-      _hookAddress()
-    );
-    vm.expectRevert(IStarrHook.StarrHook_ZeroAddress.selector);
-    deployCodeTo(
-      'StarrHook.sol:StarrHook',
-      abi.encode(_poolManager, _reader, address(0), _c0, _c1, _SPACING, _fees(), _seatConfig()),
-      _hookAddress()
-    );
+  function test_WhenThePoolManagerReaderRegistryOrQuoteIsZero() external {
+    address[4] memory _args = [_poolManager, address(_reader), address(_factory), _QUOTE];
+    for (uint256 _i; _i < 4; ++_i) {
+      address[4] memory _zeroed = _args;
+      _zeroed[_i] = address(0);
+      vm.expectRevert(IStarrHook.StarrHook_ZeroAddress.selector);
+      deployCodeTo(
+        'StarrHook.sol:StarrHook',
+        abi.encode(_zeroed[0], _zeroed[1], _zeroed[2], _zeroed[3], _SPACING, _fees(), _seatConfig()),
+        _HOOK
+      );
+    }
   }
 
   function test_WhenTheFeesAreNotMonotone() external {
@@ -83,26 +79,29 @@ contract UnitStarrHook is Test {
   function test_WhenDeployedAtAnAddressWithoutTheFlags() external {
     address _predicted = vm.computeCreateAddress(address(this), vm.getNonce(address(this)));
     vm.expectRevert(abi.encodeWithSelector(Hooks.HookAddressNotValid.selector, _predicted));
-    new StarrHook(IPoolManager(_poolManager), _reader, _basket, _c0, _c1, _SPACING, _fees(), _seatConfig());
+    new StarrHook(IPoolManager(_poolManager), _reader, _factory, _c1, _SPACING, _fees(), _seatConfig());
   }
 
   function test_WhenTheInputsAreValid() external view {
     assertEq(address(_hook.RISK_READER()), address(_reader));
-    assertEq(_hook.BASKET(), _basket);
-    assertEq(Currency.unwrap(_hook.CURRENCY0()), Currency.unwrap(_c0));
-    assertEq(Currency.unwrap(_hook.CURRENCY1()), Currency.unwrap(_c1));
+    assertEq(address(_hook.REGISTRY()), address(_factory));
+    assertEq(Currency.unwrap(_hook.QUOTE()), _QUOTE);
     assertEq(_hook.TICK_SPACING(), _SPACING);
     for (uint8 _n; _n < 12; ++_n) {
       assertEq(_hook.feeByNotch(_n), _fees()[_n]);
     }
 
-    IStarrSeatAuction _seat = _hook.SEAT();
+    IStarrSeatAuction _seat = _hook.SEATS();
     assertEq(_seat.HOOK(), address(_hook));
     assertEq(_seat.AUCTION_DURATION(), 15 minutes);
     assertEq(_seat.TERM_DURATION(), 1 days);
     for (uint8 _n; _n < 12; ++_n) {
       assertEq(_seat.minRent(_n), _seatConfig().minRent[_n]);
     }
+  }
+
+  function test_WhenReadingABasketsPoolKey() external view {
+    assertEq(abi.encode(_hook.poolKeyOf(_basket)), abi.encode(_key(_c0, _c1, LPFeeLibrary.DYNAMIC_FEE_FLAG, _SPACING)));
   }
 
   function test_WhenReadingPermissions() external view {
@@ -140,24 +139,30 @@ contract UnitStarrHook is Test {
     _hook.afterSwap(address(this), _k, _params, BalanceDelta.wrap(0), '');
   }
 
-  function test_WhenTheKeyIsBoundAndDynamic() external {
+  function test_WhenTheKeyIsABasketsPoolKey() external {
+    PoolKey memory _k = _hook.poolKeyOf(_basket);
     vm.prank(_poolManager);
-    bytes4 _selector = _hook.beforeInitialize(address(this), _key(_c0, _c1, LPFeeLibrary.DYNAMIC_FEE_FLAG, _SPACING), 0);
+    bytes4 _selector = _hook.beforeInitialize(address(this), _k, 1 << 96);
     assertEq(_selector, IHooks.beforeInitialize.selector);
   }
 
-  function test_WhenTheKeyDiffers() external {
-    Currency _other = Currency.wrap(address(0x3000));
-    PoolKey[4] memory _keys = [
-      _key(_other, _c1, LPFeeLibrary.DYNAMIC_FEE_FLAG, _SPACING),
-      _key(_c0, _other, LPFeeLibrary.DYNAMIC_FEE_FLAG, _SPACING),
+  function test_WhenCurrency0IsNotAFactoryBasket() external {
+    PoolKey memory _k = _hook.poolKeyOf(makeAddr('token'));
+    vm.prank(_poolManager);
+    vm.expectRevert(IStarrHook.StarrHook_InvalidPoolKey.selector);
+    _hook.beforeInitialize(address(this), _k, 1 << 96);
+  }
+
+  function test_WhenTheQuoteTickSpacingOrFeeDiffers() external {
+    PoolKey[3] memory _keys = [
+      _key(_c0, Currency.wrap(address(0x3000)), LPFeeLibrary.DYNAMIC_FEE_FLAG, _SPACING),
       _key(_c0, _c1, LPFeeLibrary.DYNAMIC_FEE_FLAG, 10),
       _key(_c0, _c1, 3000, _SPACING)
     ];
     for (uint256 _i; _i < _keys.length; ++_i) {
       vm.prank(_poolManager);
       vm.expectRevert(IStarrHook.StarrHook_InvalidPoolKey.selector);
-      _hook.beforeInitialize(address(this), _keys[_i], 0);
+      _hook.beforeInitialize(address(this), _keys[_i], 1 << 96);
     }
   }
 
@@ -191,7 +196,7 @@ contract UnitStarrHook is Test {
 
   function test_WhenAManagerIsSeated() external {
     _reader.setRisk(_basket, 5, false);
-    vm.mockCall(address(_hook.SEAT()), abi.encodeCall(IStarrSeatAuction.manager, (_basket)), abi.encode(address(1)));
+    vm.mockCall(address(_hook.SEATS()), abi.encodeCall(IStarrSeatAuction.manager, (_basket)), abi.encode(address(1)));
     vm.prank(_poolManager);
     (,, uint24 _fee) =
       _hook.beforeSwap(address(this), _key(_c0, _c1, LPFeeLibrary.DYNAMIC_FEE_FLAG, _SPACING), _swap(), '');
@@ -199,7 +204,7 @@ contract UnitStarrHook is Test {
   }
 
   function test_WhenNoManagerIsSeatedAfterASwap() external {
-    // the pool manager has no code, so a mint would revert
+    // the PoolManager has no code, so a mint would revert
     vm.prank(_poolManager);
     (bytes4 _selector, int128 _delta) = _hook.afterSwap(
       address(this), _key(_c0, _c1, LPFeeLibrary.DYNAMIC_FEE_FLAG, _SPACING), _swap(), BalanceDelta.wrap(-1), ''
@@ -246,17 +251,10 @@ contract UnitStarrHook is Test {
   }
 
   function _deploy(uint24[12] memory _f) internal returns (StarrHook _h) {
-    address _where = _hookAddress();
     deployCodeTo(
-      'StarrHook.sol:StarrHook',
-      abi.encode(_poolManager, _reader, _basket, _c0, _c1, _SPACING, _f, _seatConfig()),
-      _where
+      'StarrHook.sol:StarrHook', abi.encode(_poolManager, _reader, _factory, _c1, _SPACING, _f, _seatConfig()), _HOOK
     );
-    _h = StarrHook(_where);
-  }
-
-  function _hookAddress() internal pure returns (address) {
-    return address(uint160(0x4444 << 144) | _FLAGS);
+    _h = StarrHook(_HOOK);
   }
 
   function _fees() internal pure returns (uint24[12] memory _f) {

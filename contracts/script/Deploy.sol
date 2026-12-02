@@ -3,14 +3,12 @@ pragma solidity 0.8.39;
 
 import {Script} from 'forge-std/Script.sol';
 
-import {IHooks} from '@uniswap/v4-core/src/interfaces/IHooks.sol';
 import {IPoolManager} from '@uniswap/v4-core/src/interfaces/IPoolManager.sol';
 import {Hooks} from '@uniswap/v4-core/src/libraries/Hooks.sol';
-import {LPFeeLibrary} from '@uniswap/v4-core/src/libraries/LPFeeLibrary.sol';
 import {Currency} from '@uniswap/v4-core/src/types/Currency.sol';
-import {PoolKey} from '@uniswap/v4-core/src/types/PoolKey.sol';
 import {HookMiner} from '@uniswap/v4-hooks-public/src/utils/HookMiner.sol';
 import {FixedBasket} from 'contracts/FixedBasket.sol';
+import {StarrBasketFactory} from 'contracts/StarrBasketFactory.sol';
 import {StarrHook} from 'contracts/StarrHook.sol';
 import {StarrRiskOracle} from 'contracts/StarrRiskOracle.sol';
 import {IERC20} from 'forge-std/interfaces/IERC20.sol';
@@ -20,7 +18,7 @@ import {IAggregatorV3} from 'interfaces/external/IAggregatorV3.sol';
 import {FixedPointMathLib} from 'solady/utils/FixedPointMathLib.sol';
 import {SafeCastLib} from 'solady/utils/SafeCastLib.sol';
 
-/// @notice Deploys the oracle, the demo basket and the fee hook, then initializes the hook's pool
+/// @notice Deploys the oracle, the demo basket, the basket factory and the fee hook
 contract Deploy is Script {
   /// @notice The `feeByNotch` array must have one entry per notch
   error Deploy_InvalidFeeCount();
@@ -126,34 +124,16 @@ contract Deploy is Script {
     // The registry is frozen before the pool goes live
     _oracle.lock();
     _basket = new FixedBasket(_p.tokens, _p.basketUnits);
+    // The hook only admits factory baskets, so no pool opens here
+    StarrBasketFactory _factory = new StarrBasketFactory(_oracle, _p.currency1);
 
-    bytes memory _args =
-      abi.encode(_p.poolManager, _oracle, address(_basket), _p.currency0, _p.currency1, _p.tickSpacing, _fees, _seat);
+    bytes memory _args = abi.encode(_p.poolManager, _oracle, _factory, _p.currency1, _p.tickSpacing, _fees, _seat);
     (address _hookAddress, bytes32 _salt) =
       HookMiner.find(_create2Deployer(), _HOOK_FLAGS, type(StarrHook).creationCode, _args);
     _hook = new StarrHook{salt: _salt}(
-      IPoolManager(_p.poolManager),
-      _oracle,
-      address(_basket),
-      Currency.wrap(_p.currency0),
-      Currency.wrap(_p.currency1),
-      _p.tickSpacing,
-      _fees,
-      _seat
+      IPoolManager(_p.poolManager), _oracle, _factory, Currency.wrap(_p.currency1), _p.tickSpacing, _fees, _seat
     );
     assert(address(_hook) == _hookAddress);
-
-    IPoolManager(_p.poolManager)
-      .initialize(
-        PoolKey(
-          Currency.wrap(_p.currency0),
-          Currency.wrap(_p.currency1),
-          LPFeeLibrary.DYNAMIC_FEE_FLAG,
-          _p.tickSpacing,
-          IHooks(address(_hook))
-        ),
-        _initialSqrtPrice(_p)
-      );
   }
 
   /// @dev Starting price is the market feed's latest answer, treating currency1 as one USD

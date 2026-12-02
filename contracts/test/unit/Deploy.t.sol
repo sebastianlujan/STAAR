@@ -5,7 +5,6 @@ import {Hooks} from '@uniswap/v4-core/src/libraries/Hooks.sol';
 import {Currency} from '@uniswap/v4-core/src/types/Currency.sol';
 import {StarrHook} from 'contracts/StarrHook.sol';
 import {StarrRiskOracle} from 'contracts/StarrRiskOracle.sol';
-import {IERC20} from 'forge-std/interfaces/IERC20.sol';
 import {IStarrAccess} from 'interfaces/IStarrAccess.sol';
 import {IStarrHook} from 'interfaces/IStarrHook.sol';
 import {IStarrRiskOracle} from 'interfaces/IStarrRiskOracle.sol';
@@ -72,7 +71,7 @@ contract UnitDeploy is PoolManagerHarness, Deploy {
     );
     // BaseHook's constructor reverts unless the address flags match the permissions exactly
     deployCodeTo('StarrHook.sol:StarrHook', _hookArgs(_fees, _minRent), _hookAddress());
-    IStarrSeatAuction _seat = StarrHook(_hookAddress()).SEAT();
+    IStarrSeatAuction _seat = StarrHook(_hookAddress()).SEATS();
     assertEq(_seat.HOOK(), _hookAddress());
     assertEq(_seat.AUCTION_DURATION(), 15 minutes);
     assertEq(_seat.TERM_DURATION(), 1 days);
@@ -99,9 +98,6 @@ contract UnitDeploy is PoolManagerHarness, Deploy {
     (IStarrRiskOracle.Params memory _o, uint24[12] memory _fees, uint256[12] memory _minRent) =
       _loadParams('test/fixtures/missing.json');
     address _newFeed = address(new MockAggregator(8));
-    // The harness tokens have no `decimals`, which the initial price reads
-    vm.mockCall(_p.currency0, abi.encodeWithSelector(IERC20.decimals.selector), abi.encode(uint8(18)));
-    vm.mockCall(_p.currency1, abi.encodeWithSelector(IERC20.decimals.selector), abi.encode(uint8(6)));
 
     // The oracle owner is the caller and the hook is mined for this contract's CREATE2 address
     vm.startPrank(address(this));
@@ -125,9 +121,8 @@ contract UnitDeploy is PoolManagerHarness, Deploy {
   }
 
   function _hookArgs(uint24[12] memory _fees, uint256[12] memory _minRent) internal returns (bytes memory) {
-    return abi.encode(
-      makeAddr('pm'), makeAddr('oracle'), makeAddr('basket'), address(1), address(2), 60, _fees, _seatConfig(_minRent)
-    );
+    return
+      abi.encode(makeAddr('pm'), makeAddr('oracle'), makeAddr('registry'), address(2), 60, _fees, _seatConfig(_minRent));
   }
 
   function _create2Deployer() internal view override returns (address) {

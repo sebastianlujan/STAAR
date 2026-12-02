@@ -65,14 +65,14 @@ contract Demo is Deploy {
     _oracle.poke(address(_basket));
     uint24 _fee = _logGrade(_oracle, address(_basket), _hook);
     (PoolSwapTest _swapper, PoolModifyLiquidityTest _liquidity) = _trade(_p, _hook, _sender, _fee);
-    _unseated(_p, _oracle, _hook);
+    _unseated(_p, _oracle, _hook, address(_basket));
     vm.stopBroadcast();
 
     console.log('--- addresses: paste these exports, then run pnpm demo:seat ---');
     console.log(string.concat('export DEMO_ORACLE=', vm.toString(address(_oracle))));
     console.log(string.concat('export DEMO_BASKET=', vm.toString(address(_basket))));
     console.log(string.concat('export DEMO_HOOK=', vm.toString(address(_hook))));
-    console.log(string.concat('export DEMO_SEAT=', vm.toString(address(_hook.SEAT()))));
+    console.log(string.concat('export DEMO_SEAT=', vm.toString(address(_hook.SEATS()))));
     console.log(string.concat('export DEMO_POOL_ID=', vm.toString(PoolId.unwrap(_keyOf(_p, _hook).toId()))));
     console.log(string.concat('export DEMO_SWAP_ROUTER=', vm.toString(address(_swapper))));
     console.log(string.concat('export DEMO_LIQUIDITY_ROUTER=', vm.toString(address(_liquidity))));
@@ -83,7 +83,7 @@ contract Demo is Deploy {
   function seat() external {
     DeploymentParams memory _p = _deploymentParams[block.chainid];
     StarrHook _hook = StarrHook(vm.envAddress('DEMO_HOOK'));
-    IStarrSeatAuction _seat = _hook.SEAT();
+    IStarrSeatAuction _seat = _hook.SEATS();
     IPoolManager _pm = IPoolManager(_p.poolManager);
     PoolKey memory _key = _keyOf(_p, _hook);
     Currency _usdg = Currency.wrap(_p.currency1);
@@ -92,7 +92,7 @@ contract Demo is Deploy {
 
     vm.startBroadcast();
     (, address _sender,) = vm.readCallers();
-    _seat.settle(_hook.BASKET());
+    _seat.settle(vm.envAddress('DEMO_BASKET'));
     vm.recordLogs();
     PoolSwapTest(payable(vm.envAddress('DEMO_SWAP_ROUTER')))
       .swap(
@@ -107,11 +107,15 @@ contract Demo is Deploy {
     _seat.claimFees(_usdg, _earned);
     vm.stopBroadcast();
 
-    console.log('settle: manager / term end (unix s)', _seat.manager(_hook.BASKET()), _seat.term(_hook.BASKET()).end);
+    console.log(
+      'settle: manager / term end (unix s)',
+      _seat.manager(vm.envAddress('DEMO_BASKET')),
+      _seat.term(vm.envAddress('DEMO_BASKET')).end
+    );
     (uint256 _growthAfter,) = StateLibrary.getFeeGrowthGlobals(_pm, _key.toId());
     vm.assertEq(_growthAfter, _growthBefore, 'LPs earned a fee while seated');
     // The swap sells SPY for USDG, so the fee is on USDG, the unspecified currency
-    (uint8 _notch,) = _hook.RISK_READER().riskOf(_hook.BASKET());
+    (uint8 _notch,) = _hook.RISK_READER().riskOf(vm.envAddress('DEMO_BASKET'));
     uint256 _expected = FixedPointMathLib.abs(_poolAmount1(_p.poolManager)) * _hook.feeByNotch(_notch) / 1e6;
     console.log('seated swap: grade fee earned as claims / expected (USDG units)', _earned, _expected);
     vm.assertEq(_earned, _expected, 'manager fee is not abs(unspecified delta) * feeByNotch(notch) / 1e6');
@@ -123,13 +127,13 @@ contract Demo is Deploy {
   function rent() external {
     DeploymentParams memory _p = _deploymentParams[block.chainid];
     StarrHook _hook = StarrHook(vm.envAddress('DEMO_HOOK'));
-    IStarrSeatAuction _seat = _hook.SEAT();
+    IStarrSeatAuction _seat = _hook.SEATS();
     _warp(_RENT_ADVANCE);
 
     // The auction's USDG is the winning rent
     uint256 _held = IERC20(_p.currency1).balanceOf(address(_seat));
     vm.startBroadcast();
-    _seat.drip(_hook.BASKET());
+    _seat.drip(vm.envAddress('DEMO_BASKET'));
     vm.stopBroadcast();
     uint256 _donated = _held - IERC20(_p.currency1).balanceOf(address(_seat));
     console.log('drip 12h into the term, one 1h window: rent held / donated to LPs (USDG units)', _held, _donated);
@@ -146,9 +150,9 @@ contract Demo is Deploy {
     _warp(_FREEZE_ADVANCE);
 
     vm.startBroadcast();
-    _oracle.poke(_hook.BASKET());
+    _oracle.poke(vm.envAddress('DEMO_BASKET'));
     vm.stopBroadcast();
-    (uint8 _notch, bool _frozen) = _oracle.riskOf(_hook.BASKET());
+    (uint8 _notch, bool _frozen) = _oracle.riskOf(vm.envAddress('DEMO_BASKET'));
     vm.assertTrue(_frozen, 'basket not frozen');
     console.log(
       string.concat(
@@ -258,12 +262,12 @@ contract Demo is Deploy {
   }
 
   /// @dev The unseated swap paid its fee to the LPs; the sender now bids its notch's rent floor for the fee stream
-  function _unseated(DeploymentParams memory _p, StarrRiskOracle _oracle, StarrHook _hook) internal {
-    IStarrSeatAuction _seat = _hook.SEAT();
-    (uint8 _notch,) = _oracle.riskOf(_hook.BASKET());
+  function _unseated(DeploymentParams memory _p, StarrRiskOracle _oracle, StarrHook _hook, address _basket) internal {
+    IStarrSeatAuction _seat = _hook.SEATS();
+    (uint8 _notch,) = _oracle.riskOf(_basket);
     uint256 _floor = _seat.minRent(_notch);
     IERC20(_p.currency1).approve(address(_seat), _floor);
-    _seat.bid(_hook.BASKET(), _floor);
+    _seat.bid(_basket, _floor);
     console.log('bid: rent floor minRent(notch) (USDG units) / notch', _floor, _notch);
   }
 

@@ -9,7 +9,6 @@ import {IPoolManager} from '@uniswap/v4-core/src/interfaces/IPoolManager.sol';
 import {IERC20Minimal} from '@uniswap/v4-core/src/interfaces/external/IERC20Minimal.sol';
 import {CustomRevert} from '@uniswap/v4-core/src/libraries/CustomRevert.sol';
 import {Hooks} from '@uniswap/v4-core/src/libraries/Hooks.sol';
-import {LPFeeLibrary} from '@uniswap/v4-core/src/libraries/LPFeeLibrary.sol';
 import {TickMath} from '@uniswap/v4-core/src/libraries/TickMath.sol';
 import {PoolSwapTest} from '@uniswap/v4-core/src/test/PoolSwapTest.sol';
 import {BalanceDelta, toBalanceDelta} from '@uniswap/v4-core/src/types/BalanceDelta.sol';
@@ -53,9 +52,9 @@ contract StarrHookSequenceHandler is StarrHarness {
     StarrBasketFactory _factory = new StarrBasketFactory(IRiskSampler(address(reader)), _QUOTE);
     basket = _createBasket(_factory, reader);
     currency0 = Currency.wrap(basket);
-    hook = _deployHook(basket, reader, _RENT);
-    seat = hook.SEAT();
-    _poolKey = PoolKey(currency0, currency1, LPFeeLibrary.DYNAMIC_FEE_FLAG, _SPACING, IHooks(_HOOK));
+    hook = _deployHook(address(_factory), reader, _RENT);
+    seat = hook.SEATS();
+    _poolKey = hook.poolKeyOf(basket);
     manager.initialize(_poolKey, TickMath.getSqrtPriceAtTick(0));
     // A full-range position that never exits keeps every bounded swap inside the price limits
     int24 _max = TickMath.maxUsableTick(_SPACING);
