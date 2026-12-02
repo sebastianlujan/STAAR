@@ -1,0 +1,16 @@
+.baseline {
+  stroke: var(--line);
+  stroke-width: 1;
+}
+
+.line {
+  fill: none;
+  stroke: var(--ice);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+
+.area {
+  fill: var(--ice);
+  fill-opacity: 0.08;
+}

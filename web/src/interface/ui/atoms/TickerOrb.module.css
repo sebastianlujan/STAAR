@@ -1,0 +1,17 @@
+.orb {
+  display: inline-grid;
+  place-items: center;
+  border-radius: 50%;
+  background: radial-gradient(circle at 32% 28%, var(--surface-2), var(--bg) 78%);
+  box-shadow: inset -4px -6px 10px rgba(0, 0, 0, 0.45), inset 0 0 0 1px var(--line);
+  color: var(--ink);
+}
+
+.logo {
+  filter: brightness(0) invert(0.95);
+}
+
+.monogram {
+  font: 600 0.75rem/1 var(--font-sans), system-ui, sans-serif;
+  letter-spacing: 0.04em;
+}
