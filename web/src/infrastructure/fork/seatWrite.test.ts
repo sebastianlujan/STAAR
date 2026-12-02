@@ -51,6 +51,13 @@ describe('fork seat writes', () => {
     expect(selectors(sent)).toEqual(['0x5c46ff99']);
   });
 
+  it('forwards the state of the approval and the bid', async () => {
+    const { seat } = build();
+    const seen: string[] = [];
+    await seat.bid(BASKET, 10n, (state) => seen.push(state.kind));
+    expect(seen).toEqual(['confirmed', 'confirmed']);
+  });
+
   it('pokes the grade at the oracle', async () => {
     const { risk, sent } = build();
     await risk.refresh(BASKET);

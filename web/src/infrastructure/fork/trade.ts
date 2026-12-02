@@ -45,15 +45,15 @@ export function createForkTrade({ claimDeployed, client, quoter, stateView, rout
         venue: 'referencePool',
       };
     },
-    swap: ({ basket, side, amountIn }, minOut) =>
+    swap: ({ basket, side, amountIn }, minOut, onState) =>
       guarded(wallet, async (user): Promise<readonly TxRequest[] | TxResult> => {
         if (amountIn <= 0n || amountIn > MAX_UINT128) return { kind: 'rejected', error: { kind: 'invalid', detail: 'amount out of range' } };
         const { number: blockNumber, timestamp: now } = await client.getBlock({ blockTag: 'latest' });
         const { key } = await keys(basket, blockNumber);
         return planSwap({ client, router, permit2, user, key, zeroForOne: side === 'sell', amountIn, minOut, blockNumber, now });
-      }),
-    mint: (basket, shares) => guarded(wallet, (user) => planMint(client, basket, user, shares)),
-    redeem: (basket, shares) => guarded(wallet, async (user) => [encodeVaultRedeem(basket, shares, user)]),
-    claimOwed: (basket, token) => (claimDeployed ? guarded(wallet, async (user) => [encodeVaultClaim(basket, token, user)]) : unavailable()),
+      }, onState),
+    mint: (basket, shares, onState) => guarded(wallet, (user) => planMint(client, basket, user, shares), onState),
+    redeem: (basket, shares, onState) => guarded(wallet, async (user) => [encodeVaultRedeem(basket, shares, user)], onState),
+    claimOwed: (basket, token, onState) => (claimDeployed ? guarded(wallet, async (user) => [encodeVaultClaim(basket, token, user)], onState) : unavailable()),
   };
 }

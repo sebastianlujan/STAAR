@@ -1,4 +1,5 @@
 import type { Address, Seconds } from '../../domain/types';
+import type { TxProgress } from './wallet';
 import type { Capable, TxResult, Watch } from './capability';
 
 export type SeatSnapshot = {
@@ -19,9 +20,9 @@ export interface SeatPort extends Capable<SeatFeature> {
   readSeat(basket: Address): Promise<SeatSnapshot>;
   watchSeat(basket: Address): Watch<SeatSnapshot>;
   readAccount(basket: Address, owner: Address): Promise<SeatAccount>;
-  bid(basket: Address, amount: bigint): Promise<TxResult>;
-  settle(basket: Address): Promise<TxResult>;
-  payOutRent(basket: Address): Promise<TxResult>;
-  claimFees(currency: Address, amount: bigint): Promise<TxResult>;
-  withdrawRefund(): Promise<TxResult>;
+  bid(basket: Address, amount: bigint, onState?: TxProgress): Promise<TxResult>;
+  settle(basket: Address, onState?: TxProgress): Promise<TxResult>;
+  payOutRent(basket: Address, onState?: TxProgress): Promise<TxResult>;
+  claimFees(currency: Address, amount: bigint, onState?: TxProgress): Promise<TxResult>;
+  withdrawRefund(onState?: TxProgress): Promise<TxResult>;
 }

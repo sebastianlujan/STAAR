@@ -1,4 +1,5 @@
 import type { Address, Hex, TokenRef } from '../../domain/types';
+import type { TxProgress } from './wallet';
 import type { Capable, TxResult } from './capability';
 
 export type PoolSnapshot = {
@@ -14,6 +15,6 @@ export type LiquidityOrder = { basket: Address; tickLower: number; tickUpper: nu
 
 export interface PoolPort extends Capable<'addRemove'> {
   readPool(basket: Address): Promise<PoolSnapshot>;
-  addLiquidity(order: LiquidityOrder): Promise<TxResult>;
-  removeLiquidity(tokenId: bigint, liquidity: bigint): Promise<TxResult>;
+  addLiquidity(order: LiquidityOrder, onState?: TxProgress): Promise<TxResult>;
+  removeLiquidity(tokenId: bigint, liquidity: bigint, onState?: TxProgress): Promise<TxResult>;
 }

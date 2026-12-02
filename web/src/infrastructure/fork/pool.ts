@@ -32,7 +32,7 @@ export function createForkPool({ client, stateView, positionManager, permit2, wa
       ]);
       return { basket, poolId, currencies: [currency0, currency1], tickSpacing: key.tickSpacing, sqrtPriceX96: slot0[0], tick: slot0[1], liquidity };
     },
-    addLiquidity: ({ basket, tickLower, tickUpper, amount0Max, amount1Max }: LiquidityOrder) =>
+    addLiquidity: ({ basket, tickLower, tickUpper, amount0Max, amount1Max }: LiquidityOrder, onState) =>
       guarded(wallet, async (user) => {
         const { number: blockNumber, timestamp: now } = await client.getBlock({ blockTag: 'latest' });
         const { key, poolId } = await keys(basket, blockNumber);
@@ -48,9 +48,9 @@ export function createForkPool({ client, stateView, positionManager, permit2, wa
         const approvals = await planApprovals({ client, permit2, spender: positionManager, user, funds, blockNumber, now });
         const mint = encodeMintPosition({ positionManager, key, tickLower, tickUpper, liquidity, amount0Max, amount1Max, owner: user, deadline: now + DEADLINE_TTL });
         return [...approvals, withRentMargin(mint)];
-      }),
+      }, onState),
     // minimums stay zero so an exit never fails on price movement, even while the grade is frozen
-    removeLiquidity: (tokenId, liquidity) =>
+    removeLiquidity: (tokenId, liquidity, onState) =>
       guarded(wallet, async (user) => {
         const { number: blockNumber, timestamp: now } = await client.getBlock({ blockTag: 'latest' });
         const read = { address: positionManager, abi: positionsAbi, blockNumber } as const;
@@ -61,6 +61,6 @@ export function createForkPool({ client, stateView, positionManager, permit2, wa
         const exit = { positionManager, key, tokenId, amount0Min: 0n, amount1Min: 0n, recipient: user, deadline: now + DEADLINE_TTL };
         const call = liquidity >= held ? encodeBurnPosition(exit) : encodeDecreaseLiquidity({ ...exit, liquidity });
         return [withRentMargin(call)];
-      }),
+      }, onState),
   };
 }
