@@ -18,7 +18,7 @@ export function MarketsContainer() {
     setQuery((q) => ({ ...q, sort, dir: q.sort === sort && q.dir === 'asc' ? 'desc' : 'asc' }));
   return (
     <MarketsTable
-      rows={arrangeMarkets(markets.rows, query).map(toTableRow)}
+      rows={arrangeMarkets(markets.value, query).map(toTableRow)}
       sort={{ key: query.sort, dir: query.dir }}
       band={query.band}
       text={query.text}
