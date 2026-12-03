@@ -4,14 +4,22 @@ import { createServer } from 'node:http';
 import { readFile, realpath, stat } from 'node:fs/promises';
 import { extname, resolve, sep } from 'node:path';
 import { faucetTxs, isAddress, rateLimiter, rpcError, vet } from './policy.mjs';
+import { TESTNET_CONFIG } from './testnet-config.mjs';
 
 const env = process.env;
 const REPO = resolve(import.meta.dirname, '../..');
 const HOST = '127.0.0.1';
 const PORT = Number(env.STARR_PORT || 8095);
-const ANVIL = env.STARR_ANVIL || 'http://127.0.0.1:8545';
+// Testnet mode is the 46630 gateway: a keyed upstream in place of anvil, and bounded eth_getLogs.
+const TESTNET = env.STARR_MODE === 'testnet';
+const UPSTREAM = TESTNET ? env.STARR_UPSTREAM_RPC : env.STARR_ANVIL || 'http://127.0.0.1:8545';
+const MAX_LOG_RANGE = TESTNET ? Number(env.STARR_MAX_LOG_RANGE || 5_000) : undefined;
+if (TESTNET && (!UPSTREAM || !Number.isSafeInteger(MAX_LOG_RANGE) || MAX_LOG_RANGE < 1)) {
+  console.error('serve: testnet mode needs STARR_UPSTREAM_RPC and a positive integer STARR_MAX_LOG_RANGE');
+  process.exit(1);
+}
 const ROOT = await realpath(resolve(REPO, env.STARR_WEB_ROOT || 'web/grade-card'));
-const CONFIG = resolve(REPO, env.STARR_CONFIG || 'ops/fork/config.json');
+const CONFIG = resolve(REPO, env.STARR_CONFIG || (TESTNET ? TESTNET_CONFIG : 'ops/fork/config.json'));
 const MAX_BODY = 64 * 1024;
 const CORS = { 'access-control-allow-origin': '*' };
 const TYPES = {
@@ -63,7 +71,7 @@ async function readBody(req) {
 }
 
 async function forward(payload) {
-  const r = await fetch(ANVIL, {
+  const r = await fetch(UPSTREAM, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify(payload),
@@ -80,9 +88,9 @@ async function proxyRpc(req, res) {
     const big = e.message === 'too large';
     return json(res, big ? 413 : 400, rpcError(null, big ? -32600 : -32700, big ? 'request too large' : 'parse error'), CORS);
   }
-  const vetted = vet(body);
+  const vetted = vet(body, { maxLogRange: MAX_LOG_RANGE });
   if (!vetted) return json(res, 400, rpcError(null, -32600, 'invalid request'), CORS);
-  // Denied requests never reach anvil; allowed ones go out rebuilt from vetted fields only.
+  // Denied requests never reach the upstream; allowed ones go out rebuilt from vetted fields only.
   const { batch, out, pass } = vetted;
   if (pass.length) {
     try {
@@ -107,6 +115,7 @@ const enqueue = (fn) => {
 };
 
 async function faucet(req, res) {
+  if (TESTNET) return json(res, 503, { error: 'faucet not configured' });
   if (!String(req.headers['content-type']).startsWith('application/json')) return json(res, 415, { error: 'expected application/json' });
   let address;
   try {
@@ -159,4 +168,4 @@ createServer((req, res) => {
   if (req.method !== 'GET' && req.method !== 'HEAD') return send(res, 405, 'text/plain', 'method not allowed');
   if (path === '/config.json') return serveConfig(req, res).catch(() => send(res, 500, 'text/plain', 'internal error'));
   return serveStatic(req, res).catch(() => send(res, 500, 'text/plain', 'internal error'));
-}).listen(PORT, HOST, () => console.log(`fork server on http://${HOST}:${PORT}: ${ROOT}, /rpc -> ${ANVIL}, config ${CONFIG}`));
+}).listen(PORT, HOST, () => console.log(`fork server on http://${HOST}:${PORT}: ${ROOT}, /rpc -> ${TESTNET ? 'STARR_UPSTREAM_RPC (testnet)' : UPSTREAM}, config ${CONFIG}`));

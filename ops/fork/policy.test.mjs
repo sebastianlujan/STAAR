@@ -87,3 +87,31 @@ test('faucet transactions encode the fixed amounts', () => {
   assert.equal(faucetTxs({ faucet: B, tokens: { USDG: B } }, A), null);
   assert.equal(faucetTxs(null, A), null);
 });
+
+test('the testnet gateway passes eth_getLogs only over a bounded range', () => {
+  const logs = (filter, max = 5_000) => vet({ jsonrpc: '2.0', id: 1, method: 'eth_getLogs', params: [filter] }, { maxLogRange: max });
+  const ok = [
+    { fromBlock: '0x0', toBlock: '0x1387', address: A },
+    { fromBlock: '0x10', toBlock: '0x10' },
+    { blockHash: '0x' + 'ab'.repeat(32) },
+  ];
+  for (const f of ok) assert.deepEqual(logs(f).pass[0][1].params, [f], JSON.stringify(f));
+  const bad = [
+    { fromBlock: '0x0', toBlock: '0x1388' },
+    { fromBlock: '0x0', toBlock: 'latest' },
+    { fromBlock: 'earliest', toBlock: 'latest' },
+    { fromBlock: '0x10' },
+    {},
+    { fromBlock: '0x11', toBlock: '0x10' },
+    { fromBlock: '0x01', toBlock: '0x02' },
+    { fromBlock: 16, toBlock: 17 },
+    { blockHash: '0x' + 'ab'.repeat(32), fromBlock: '0x0', toBlock: '0x0' },
+    { blockHash: 'latest' },
+  ];
+  for (const f of bad) assert.equal(logs(f).out[0].error.code, -32602, JSON.stringify(f));
+  assert.equal(vet({ id: 1, method: 'eth_getLogs', params: [] }, { maxLogRange: 10 }).out[0].error.code, -32602);
+  assert.equal(logs({ fromBlock: '0x0', toBlock: '0x9' }, 10).pass.length, 1);
+  assert.equal(logs({ fromBlock: '0x0', toBlock: '0xa' }, 10).out[0].error.code, -32602);
+  assert.equal(vet({ id: 1, method: 'eth_newFilter', params: [{}] }, { maxLogRange: 10 }).out[0].error.code, -32601);
+  assert.equal(codeOf('eth_getLogs'), -32601, 'the fork still denies every log scan');
+});
