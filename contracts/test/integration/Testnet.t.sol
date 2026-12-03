@@ -6,13 +6,16 @@ import {IERC20} from 'forge-std/interfaces/IERC20.sol';
 
 import {IPoolManager} from '@uniswap/v4-core/src/interfaces/IPoolManager.sol';
 import {StateLibrary} from '@uniswap/v4-core/src/libraries/StateLibrary.sol';
+import {PoolKey} from '@uniswap/v4-core/src/types/PoolKey.sol';
 import {IFaucetToken} from 'interfaces/IFaucetToken.sol';
 import {IMirrorAggregator} from 'interfaces/IMirrorAggregator.sol';
 import {IStarrRiskOracle} from 'interfaces/IStarrRiskOracle.sol';
+import {IPositionManager} from 'interfaces/external/IPositionManager.sol';
 import {Testnet} from 'script/Testnet.s.sol';
 
 /// @notice Forks Robinhood Chain testnet (46630) and runs both testnet phases end to end: the stand-ins, a synthetic
-/// 151-day history written into the mirrors in place of the keeper's `mirror`, then the deploy, seeding and a grade.
+/// 151-day history written into the mirrors in place of the keeper's `mirror`, then the deploy, seeding and a grade,
+/// and the liquidity seed through the real PositionManager.
 /// Reads mainnet metadata through `ROBINHOOD_RPC`, like the other integration tests
 contract IntegrationTestnet is Test, Testnet {
   /// @notice One round every 12 hours for 151 days, the last one now
@@ -24,7 +27,37 @@ contract IntegrationTestnet is Test, Testnet {
   }
 
   function test_Testnet_DeploysOnStandInsAndGrades() external {
-    (DeploymentParams memory _p, string[] memory _sources) = _standIns(address(this));
+    (DeploymentParams memory _p, Deployment memory _d) = _deployGraded();
+
+    // Anyone mints the legs from the faucets and the basket from the legs
+    for (uint256 _i; _i < _p.tokens.length; ++_i) {
+      IFaucetToken(_p.tokens[_i]).mint(address(this), 1e18);
+      IERC20(_p.tokens[_i]).approve(address(_d.basket), 1e18);
+    }
+    _d.basket.mint(1e18, address(this));
+    assertEq(_d.basket.balanceOf(address(this)), 1e18);
+  }
+
+  function test_Testnet_SeedsLiquidityAroundNav() external {
+    (DeploymentParams memory _p, Deployment memory _d) = _deployGraded();
+    PoolKey memory _key = _d.hook.poolKeyOf(address(_d.basket));
+    (int24 _lower, int24 _upper) = _range(_p, _d.oracle, address(_d.basket));
+
+    (uint256 _tokenId, uint128 _liquidity) = _seedLiquidity(_p, _d.hook, address(_d.basket), address(this));
+    assertGt(_liquidity, 0, 'no liquidity');
+    assertEq(IPositionManager(_p.positionManager).ownerOf(_tokenId), address(this), 'position owner');
+    assertEq(IPositionManager(_p.positionManager).getPositionLiquidity(_tokenId), _liquidity, 'position liquidity');
+    // The pool opened at NAV, inside the range, so the position is the pool's whole in-range liquidity
+    (, int24 _tick,,) = StateLibrary.getSlot0(IPoolManager(_p.poolManager), _key.toId());
+    assertTrue(_lower <= _tick && _tick < _upper, 'pool price outside the range');
+    assertEq(StateLibrary.getLiquidity(IPoolManager(_p.poolManager), _key.toId()), _liquidity, 'pool liquidity');
+    assertEq(_d.basket.balanceOf(address(this)) + _d.basket.balanceOf(_p.poolManager), _SEED_SHARES, 'shares');
+  }
+
+  /// @dev Both phases on the fork with synthetic history, then seeds the oracle and grades the basket
+  function _deployGraded() internal returns (DeploymentParams memory _p, Deployment memory _d) {
+    string[] memory _sources;
+    (_p, _sources) = _standIns(address(this));
     assertEq(_sources[0], 'robinhood:SPY');
     assertEq(IMirrorAggregator(_p.marketFeed).description(), 'RHSPY / USD');
     assertEq(IERC20(_p.quote).decimals(), 6);
@@ -33,7 +66,7 @@ contract IntegrationTestnet is Test, Testnet {
     (IStarrRiskOracle.Params memory _oracleParams, uint24[12] memory _fees, uint256[12] memory _minRent) = _loadParams();
     // The oracle owner is the caller and the hook is mined for this contract's CREATE2 address
     vm.startPrank(address(this));
-    Deployment memory _d = _deploy(_p, _oracleParams, _fees, _seatConfig(_minRent));
+    _d = _deploy(_p, _oracleParams, _fees, _seatConfig(_minRent));
     vm.stopPrank();
     (uint160 _sqrtPrice,,,) =
       StateLibrary.getSlot0(IPoolManager(_p.poolManager), _d.hook.poolKeyOf(address(_d.basket)).toId());
@@ -45,14 +78,6 @@ contract IntegrationTestnet is Test, Testnet {
     (uint8 _notch, bool _frozen) = _d.oracle.riskOf(address(_d.basket));
     console.log('days sampled / notch', _days, _notch);
     assertFalse(_frozen, 'basket frozen');
-
-    // Anyone mints the legs from the faucets and the basket from the legs
-    for (uint256 _i; _i < _p.tokens.length; ++_i) {
-      IFaucetToken(_p.tokens[_i]).mint(address(this), 1e18);
-      IERC20(_p.tokens[_i]).approve(address(_d.basket), 1e18);
-    }
-    _d.basket.mint(1e18, address(this));
-    assertEq(_d.basket.balanceOf(address(this)), 1e18);
   }
 
   function _create2Deployer() internal view override returns (address) {
