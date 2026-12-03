@@ -18,5 +18,7 @@ export interface TradePort extends Capable<'long' | 'mintRedeem' | 'claimOwed'> 
   mint(basket: Address, shares: Wad, onState?: TxProgress): Promise<TxResult>;
   redeem(basket: Address, shares: Wad, onState?: TxProgress): Promise<TxResult>;
   claimOwed(basket: Address, token: Address, onState?: TxProgress): Promise<TxResult>;
+  // a leg left with the vault after a redeem whose transfer failed
+  owedOf(basket: Address, token: Address, owner: Address): Promise<bigint>;
   balanceOf(token: Address, owner: Address): Promise<bigint | null>;
 }

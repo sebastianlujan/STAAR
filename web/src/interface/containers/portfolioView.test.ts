@@ -2,7 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { BASKET, USDG } from '../../application/testing/fakes';
 import { WAD } from '../../domain/wad';
 import type { DataSource } from '../composition';
-import { holdingRowOf, isEmptyPortfolio, viewerOf } from './portfolioView';
+import type { Portfolio } from '../../application/use-cases/listPortfolio';
+import { collectRowsOf, holdingRowOf, isEmptyPortfolio, viewerOf } from './portfolioView';
+
+const SPY = { address: '0x0000000000000000000000000000000000000a01', symbol: 'SPY', decimals: 18 } as const;
 
 const fork: DataSource = { kind: 'fork', chainId: 1, chainName: 'Fork', watchHealth: () => () => undefined };
 const demo: DataSource = { kind: 'demo', reason: 'config-unavailable', seed: 1 };
@@ -38,9 +41,23 @@ describe('holdingRowOf', () => {
   });
 });
 
+const nothing: Portfolio = { holdings: [], positions: [], owed: [], refund: null, feeClaims: [] };
+
+describe('collectRowsOf', () => {
+  it('turns owed legs, the refund and fee claims into one action each', () => {
+    const rows = collectRowsOf({ ...nothing, owed: [{ basket: BASKET, symbol: 'TECH', token: SPY, amount: WAD / 4n }], refund: { token: USDG, amount: 12_500_000n }, feeClaims: [{ token: USDG, amount: 3_000_000n }] });
+    expect(rows.map(({ action, write }) => [action, write])).toEqual([
+      ['Claim 0.25 SPY', { kind: 'owed', basket: BASKET, token: SPY.address }],
+      ['Withdraw 12.5 USDG', { kind: 'refund' }],
+      ['Claim 3 USDG', { kind: 'fee', token: USDG.address, amount: 3_000_000n }],
+    ]);
+  });
+});
+
 describe('isEmptyPortfolio', () => {
-  it('is empty only with no holdings and no positions', () => {
-    expect(isEmptyPortfolio({ holdings: [], positions: [] })).toBe(true);
-    expect(isEmptyPortfolio({ holdings: [], positions: [{ basket: BASKET, symbol: 'TECH', tick: 0, positions: [] }] })).toBe(false);
+  it('is empty only with nothing held and nothing to collect', () => {
+    expect(isEmptyPortfolio(nothing)).toBe(true);
+    expect(isEmptyPortfolio({ ...nothing, positions: [{ basket: BASKET, symbol: 'TECH', tick: 0, positions: [] }] })).toBe(false);
+    expect(isEmptyPortfolio({ ...nothing, refund: { token: USDG, amount: 1n } })).toBe(false);
   });
 });

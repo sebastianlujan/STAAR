@@ -4,7 +4,7 @@ import type { PoolQuote, TradePort } from '../../application/ports/trade';
 import type { TxRequest, WalletPort } from '../../application/ports/wallet';
 import { spotOutOf } from '../../domain/pool';
 import type { Address } from '../../domain/types';
-import { quoterAbi, stateViewAbi, tokenAbi } from './abi';
+import { quoterAbi, stateViewAbi, tokenAbi, vaultAbi } from './abi';
 import type { ForkClient } from './client';
 import { PortFailure, unavailable } from './errors';
 import { encodeVaultClaim, encodeVaultRedeem } from './encode/starr';
@@ -56,5 +56,6 @@ export function createForkTrade({ claimDeployed, client, quoter, stateView, rout
     redeem: (basket, shares, onState) => guarded(wallet, async (user) => [encodeVaultRedeem(basket, shares, user)], onState),
     balanceOf: (token, owner) => client.readContract({ address: token, abi: tokenAbi, functionName: 'balanceOf', args: [owner] }),
     claimOwed: (basket, token, onState) => (claimDeployed ? guarded(wallet, async (user) => [encodeVaultClaim(basket, token, user)], onState) : unavailable()),
+    owedOf: (basket, token, owner) => client.readContract({ address: basket, abi: vaultAbi, functionName: 'owed', args: [token, owner] }),
   };
 }

@@ -54,6 +54,11 @@ describe('fork trade', () => {
     expect(await build().trade.balanceOf(BASKET, ACCOUNT)).toBe(5n);
   });
 
+  it('reads what the vault owes the holder per leg', async () => {
+    const { trade } = build();
+    expect([await trade.owedOf(BASKET, SPY, ACCOUNT), await trade.owedOf(BASKET, NVDA, ACCOUNT)]).toEqual([3n, 0n]);
+  });
+
   it('is live for long only with a wallet on the fork chain', () => {
     expect(build().trade.capability('long')).toBe('preview');
     expect(build({ wallet: { kind: 'connected', address: ACCOUNT, onForkChain: false } }).trade.capability('long')).toBe('preview');

@@ -28,6 +28,7 @@ export function createDemoTrade(engine: DemoEngine): TradePort {
     mint: async () => ({ kind: 'unavailable' }),
     redeem: async () => ({ kind: 'unavailable' }),
     claimOwed: async () => ({ kind: 'unavailable' }),
+    owedOf: async () => 0n,
     // a fixed demo holding so the portfolio has something to show; the page labels it demo data
     balanceOf: async () => DEMO_BALANCE,
   };

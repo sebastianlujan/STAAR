@@ -1,5 +1,5 @@
 import type { WalletState } from '../../application/ports/wallet';
-import type { Holding, Portfolio } from '../../application/use-cases/listPortfolio';
+import type { Collectable, Holding, Portfolio } from '../../application/use-cases/listPortfolio';
 import { formatAmount } from '../../domain/amount';
 import type { Address } from '../../domain/types';
 import type { DataSource } from '../composition';
@@ -25,4 +25,27 @@ export const holdingRowOf = ({ basket, symbol, balance, value }: Holding): Holdi
   sellHref: `/app/b/${basket}?side=sell`,
 });
 
-export const isEmptyPortfolio = ({ holdings, positions }: Portfolio): boolean => holdings.length === 0 && positions.length === 0;
+export type CollectWrite = { kind: 'owed'; basket: Address; token: Address } | { kind: 'refund' } | { kind: 'fee'; token: Address; amount: bigint };
+export type CollectRow = { key: string; action: string; detail: string; write: CollectWrite };
+
+const money = ({ amount, token }: Collectable) => `${formatAmount(amount, token.decimals, 4)} ${token.symbol}`;
+
+export function collectRowsOf({ owed, refund, feeClaims }: Portfolio): CollectRow[] {
+  return [
+    ...owed.map((leg): CollectRow => ({
+      key: `owed:${leg.basket}:${leg.token.address}`,
+      action: `Claim ${money(leg)}`,
+      detail: `Held for you by the ${leg.symbol} vault after a redeem`,
+      write: { kind: 'owed', basket: leg.basket, token: leg.token.address },
+    })),
+    ...(refund ? [{ key: 'refund', action: `Withdraw ${money(refund)}`, detail: 'Refund of an outbid seat bid', write: { kind: 'refund' } } satisfies CollectRow] : []),
+    ...feeClaims.map((claim): CollectRow => ({
+      key: `fee:${claim.token.address}`,
+      action: `Claim ${money(claim)}`,
+      detail: 'Fees earned while holding the seat',
+      write: { kind: 'fee', token: claim.token.address, amount: claim.amount },
+    })),
+  ];
+}
+
+export const isEmptyPortfolio = (portfolio: Portfolio): boolean => portfolio.holdings.length === 0 && portfolio.positions.length === 0 && collectRowsOf(portfolio).length === 0;
