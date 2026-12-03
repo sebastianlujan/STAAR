@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { anchorPrices, basketVolOf, marketVolFor, stepPrices, type Prices } from './market';
+import { ALL_LEGS, anchorPrices, basketVolOf, marketVolFor, stepPrices, type Prices } from './market';
 import { mulberry32 } from './prng';
 
 const path = (seed: number, steps: number, open = true): Prices => {
@@ -28,7 +28,8 @@ describe('stepPrices', () => {
 
   it('moves every leg while the market is open', () => {
     const moved = path(42, 10);
-    expect(Object.keys(moved)).toEqual(['SPY', 'QQQ', 'NVDA', 'TSLA']);
+    expect(Object.keys(moved)).toEqual(ALL_LEGS.map((l) => l.symbol));
+    expect(Object.keys(moved)).toHaveLength(20);
     expect(Object.entries(moved).every(([symbol, price]) => price !== anchorPrices[symbol])).toBe(true);
   });
 

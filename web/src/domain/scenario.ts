@@ -29,8 +29,7 @@ const volWad = (vol: number): bigint => BigInt(Math.round(vol * VOL_SCALE)) * 10
 const conditionsOf = (s: ScenarioState) =>
   frozenConditions({ now: s.now, lastDay: s.lastDay, marketSamples: s.samples, legs: [] });
 
-export function initialScenario(): ScenarioState {
-  const vol = 0.24;
+export function initialScenario(vol = 0.24): ScenarioState {
   const notch = notchOf(volWad(vol), false);
   const stored = { notch, frozen: false, pendingNotch: notch, pendingSince: 0, pokedAt: SCENARIO_START };
   return { now: SCENARIO_START, vol, samples: MIN_SAMPLES, sampling: true, lastDay: dayOf(SCENARIO_START), stored };

@@ -1,0 +1,21 @@
+import { describe, expect, it } from 'vitest';
+import { BASKET_INFO, basketInfoOf } from './basketInfo';
+
+describe('basketInfoOf', () => {
+  it('finds a basket by symbol or display name, in any case', () => {
+    expect(basketInfoOf('BALLAST')?.name).toBe('Ballast');
+    expect(basketInfoOf('moonshot')?.name).toBe('Moonshots');
+    expect(basketInfoOf('Megacaps')?.symbol).toBe('MEGA');
+    expect(basketInfoOf('DEFN')).toBeNull();
+  });
+
+  it('gives every basket a name, a one-line thesis and an art path by symbol', () => {
+    expect(BASKET_INFO.map((b) => b.symbol)).toEqual(['BALLAST', 'MEGA', 'TECH', 'CHIPS', 'MOONSHOT']);
+    for (const { symbol, name, thesis, art } of BASKET_INFO) {
+      expect(name.length).toBeGreaterThan(0);
+      expect(thesis.endsWith('.')).toBe(true);
+      expect(thesis.length).toBeLessThan(110);
+      expect(art).toBe(`/art/baskets/${symbol.toLowerCase()}.webp`);
+    }
+  });
+});

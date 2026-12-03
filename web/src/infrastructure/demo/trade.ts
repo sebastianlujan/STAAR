@@ -1,6 +1,6 @@
 import type { PoolQuote, SwapRequest, TradePort } from '../../application/ports/trade';
 import { WAD } from '../../domain/wad';
-import { TECH, USDG, navOfSnapshot } from './basket';
+import { USDG, demoBasketOf, navOfSnapshot } from './basket';
 import type { DemoEngine } from './engine';
 
 const VIRTUAL_USDG = 5_000_000n * 10n ** 6n;
@@ -8,16 +8,17 @@ const USDG_TO_WAD = 10n ** 12n;
 const DEMO_BALANCE = 25n * WAD;
 
 export function createDemoTrade(engine: DemoEngine): TradePort {
-  const quote = ({ side, amountIn }: SwapRequest): PoolQuote => {
+  const quote = ({ basket, side, amountIn }: SwapRequest): PoolQuote => {
+    const ref = demoBasketOf(basket);
     const reserveUsdg = VIRTUAL_USDG;
-    const reserveBasket = (reserveUsdg * USDG_TO_WAD * WAD) / navOfSnapshot(engine.snapshot());
+    const reserveBasket = (reserveUsdg * USDG_TO_WAD * WAD) / navOfSnapshot(engine.snapshot(), ref);
     const [reserveIn, reserveOut] = side === 'buy' ? [reserveUsdg, reserveBasket] : [reserveBasket, reserveUsdg];
     return {
       amountIn,
       amountOut: (amountIn * reserveOut) / (reserveIn + amountIn),
       spotAmountOut: (amountIn * reserveOut) / reserveIn,
-      tokenIn: side === 'buy' ? USDG : TECH,
-      tokenOut: side === 'buy' ? TECH : USDG,
+      tokenIn: side === 'buy' ? USDG : ref.token,
+      tokenOut: side === 'buy' ? ref.token : USDG,
       venue: 'simulated',
     };
   };
