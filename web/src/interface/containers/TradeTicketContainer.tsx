@@ -9,7 +9,7 @@ import { minOutOf } from '../../domain/pool';
 import type { Address } from '../../domain/types';
 import { useServices } from '../ServicesProvider';
 import { TradeTicket } from '../ui/organisms/TradeTicket';
-import { ctaOf, fillOf, freezeReasonOf, isFrozen, quoteRowsOf, refreshable } from './ticketView';
+import { ctaOf, fillOf, freezeReasonOf, isFrozen, isLiquidityShort, quoteNoteOf, quoteRowsOf, refreshable } from './ticketView';
 import { useHoldings, useUsdg } from './useHoldings';
 import { useQuote } from './useQuote';
 import { useSubmit } from './useSubmit';
@@ -47,8 +47,9 @@ export function TradeTicketContainer({ side, address, symbol, risk, onInKind }: 
     wallet,
     hasQuote: quote !== null,
     amountValid: amountIn !== null && amountIn > 0n,
+    liquidityShort: isLiquidityShort(state),
   });
-  const quoteNote = amountIn === null || amountIn === 0n ? 'Enter an amount to see a quote' : state.status === 'error' ? 'The quote could not be loaded. Try again.' : 'Fetching a quote';
+  const quoteNote = quoteNoteOf(amountIn, state);
 
   const change = (value: string) => {
     submit.reset();

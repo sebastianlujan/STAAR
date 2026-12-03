@@ -12,6 +12,9 @@ export type PoolQuote = {
   venue: 'referencePool' | 'basketPool' | 'simulated';
 };
 
+// quote throws this when the pool cannot fill the whole size
+export class NotEnoughLiquidity extends Error {}
+
 export interface TradePort extends Capable<'long' | 'mintRedeem' | 'claimOwed'> {
   quote(request: SwapRequest): Promise<PoolQuote>;
   swap(request: SwapRequest, minOut: bigint, onState?: TxProgress): Promise<TxResult>;

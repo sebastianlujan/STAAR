@@ -50,19 +50,26 @@ const bytesAt = (data: Hex, types: Parameters<typeof decodeAbiParameters>[0], in
   return decoded[index] as Hex;
 };
 
-export function reasonOfData(data: Hex): string {
-  if (data === '0x') return EMPTY;
+// the revert data with the quoter, hook and execution wrappers peeled off
+function innermost(data: Hex): Hex {
   const selector = data.slice(0, 10);
   try {
-    if (selector === EXECUTION_FAILED) return reasonOfData(bytesAt(data, [{ type: 'uint256' }, { type: 'bytes' }], 1));
+    if (selector === EXECUTION_FAILED) return innermost(bytesAt(data, [{ type: 'uint256' }, { type: 'bytes' }], 1));
     if (selector === WRAPPED_ERROR) {
       const types = [{ type: 'address' }, { type: 'bytes4' }, { type: 'bytes' }, { type: 'bytes' }] as const;
-      return reasonOfData(bytesAt(data, types, 2));
+      return innermost(bytesAt(data, types, 2));
     }
-    if (selector === UNEXPECTED_REVERT_BYTES) return reasonOfData(bytesAt(data, [{ type: 'bytes' }], 0));
+    if (selector === UNEXPECTED_REVERT_BYTES) return innermost(bytesAt(data, [{ type: 'bytes' }], 0));
   } catch {
-    return `Reverted (${selector}).`;
+    return data;
   }
+  return data;
+}
+
+export function reasonOfData(data: Hex): string {
+  const inner = innermost(data);
+  if (inner === '0x') return EMPTY;
+  const selector = inner.slice(0, 10);
   return REASONS.get(selector) ?? `Reverted (${selector}).`;
 }
 
@@ -74,6 +81,12 @@ function dataOf(error: unknown): Hex | null {
       ? (error.walk((cause: unknown) => typeof cause === 'object' && cause !== null && 'data' in cause && isHex(cause.data)) as { data: Hex } | null)
       : null;
   return hit?.data ?? null;
+}
+
+// the innermost custom error selector of a revert, or null when the error carries no revert data
+export function selectorOfError(error: unknown): Hex | null {
+  const data = dataOf(error);
+  return data === null ? null : (innermost(data).slice(0, 10) as Hex);
 }
 
 export function reasonOfError(error: unknown): string {

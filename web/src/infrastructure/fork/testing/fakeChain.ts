@@ -13,6 +13,9 @@ export type Request = { method: string; params: readonly unknown[] };
 
 export const REVERT = Symbol('revert');
 export const OFFLINE = Symbol('offline');
+export class Revert {
+  constructor(readonly data: Hex) {}
+}
 
 function decode(abis: readonly Abi[], data: Hex): { abi: Abi; functionName: string; args: readonly unknown[] } {
   for (const abi of abis) {
@@ -44,7 +47,7 @@ export function createFakeChain(world: World): { transport: Transport; requests:
         const { abi, functionName, args } = decode(world.abis, data);
         const result = world.answer({ to, functionName, args, block: String(params[1]) });
         if (result === OFFLINE) throw new Error('connection lost');
-        if (result === REVERT) throw Object.assign(new Error('execution reverted'), { code: 3, data: '0x' });
+        if (result === REVERT || result instanceof Revert) throw Object.assign(new Error('execution reverted'), { code: 3, data: result === REVERT ? '0x' : result.data });
         return encodeFunctionResult({ abi, functionName, result } as Parameters<typeof encodeFunctionResult>[0]);
       }
       default:
