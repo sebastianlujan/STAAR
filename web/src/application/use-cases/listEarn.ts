@@ -1,5 +1,6 @@
 import { aprBreakdown, inRangeValueEstimate, type AprBreakdown } from '../../domain/earn';
 import { lpFeeOf } from '../../domain/fee';
+import { isSeated } from '../../domain/seat';
 import type { Address, Pips, Seconds } from '../../domain/types';
 import type { Watch } from '../ports/capability';
 import type { PoolSnapshot } from '../ports/pool';
@@ -34,7 +35,7 @@ export async function listEarn({ marketData, risk, seat, pool }: Reads): Promise
         const [snapshot, seatSnapshot, poolSnapshot] = await Promise.all([risk.readRisk(address), seat.readSeat(address), pool.readPool(address)]);
         const view = riskViewOf(snapshot);
         const { now, rent, term } = seatSnapshot;
-        const seated = term !== null && now < term.end;
+        const seated = isSeated(term, now);
         const tvl = inRangeValueEstimate(poolSnapshot.liquidity, poolSnapshot.sqrtPriceX96);
         return {
           address,

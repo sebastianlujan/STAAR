@@ -10,6 +10,7 @@ import {
   breakEvenVolume,
   curatorPnl,
   epochOf,
+  isSeated,
   floorOf,
   minNextBid,
   calibratedRentFloors,
@@ -141,5 +142,11 @@ describe('floorOf', () => {
   it('adds the 5% increment after the first bid on top of the floor', () => {
     expect(minNextBid(floorOf(10n, 25n).amount, 100n)).toBe(105n);
     expect(minNextBid(floorOf(10n, 25n).amount, 0n)).toBe(25n);
+  });
+
+  it('is seated only while a term runs', () => {
+    expect(isSeated(null, 100)).toBe(false);
+    expect(isSeated({ manager: ZERO, end: 101 }, 100)).toBe(true);
+    expect(isSeated({ manager: ZERO, end: 100 }, 100)).toBe(false);
   });
 });

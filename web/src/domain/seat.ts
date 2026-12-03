@@ -30,6 +30,8 @@ export type RentState = { rent: bigint; carry: bigint; donated: bigint; termEnd:
 const max = (a: bigint, b: bigint): bigint => (a > b ? a : b);
 const min = (a: bigint, b: bigint): bigint => (a < b ? a : b);
 
+export const isSeated = (term: TermRaw | null, now: Seconds): boolean => term !== null && now < term.end;
+
 export function epochOf(auction: AuctionRaw, term: TermRaw, now: Seconds): SeatEpoch {
   if (now < term.end) return { kind: 'term', manager: term.manager, end: term.end };
   if (auction.bidder === ZERO_ADDRESS) return { kind: 'idle' };

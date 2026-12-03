@@ -9,6 +9,10 @@
   min-width: 0;
 }
 
+.section {
+  margin-top: var(--space-6);
+}
+
 @media (max-width: 949px) {
   .layout {
     grid-template-columns: minmax(0, 1fr);

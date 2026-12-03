@@ -9,6 +9,7 @@ import type { TradeSide } from '../ui/organisms/TradeCard';
 import { BasketExplainersContainer } from './BasketExplainersContainer';
 import { BasketChartContainer } from './BasketChartContainer';
 import { basketHeaderProps, type Scrub } from './basketHeaderProps';
+import { MoneyFlowContainer } from './MoneyFlowContainer';
 import { ShortPreviewContainer } from './ShortPreviewContainer';
 import { TradePanelContainer } from './TradePanelContainer';
 import { isFrozen } from './ticketView';
@@ -28,6 +29,7 @@ export function BasketContainer({ address, side }: { address: Address; side: Tra
         <BasketHeader {...basketHeaderProps(nav.value, risk.value, scrub)} />
         <StatusStrip swapsOpen={!isFrozen(risk.value.freeze)} gradeFresh={!risk.value.gradeStale} />
         <BasketChartContainer address={address} symbol={nav.value.symbol} onScrub={setScrub} />
+        <MoneyFlowContainer address={address} symbol={nav.value.symbol} className={styles.section} />
         <BasketExplainersContainer address={address} />
         <ShortPreviewContainer address={address} symbol={nav.value.symbol} />
       </div>
