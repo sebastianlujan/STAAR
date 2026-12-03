@@ -8,6 +8,7 @@ export type TradeSide = 'buy' | 'sell';
 export type TradeCardProps = {
   label: string;
   tabs: ReactNode;
+  difficulty: ReactNode;
   footer: ReactNode;
   frozen: boolean;
   open: boolean;
@@ -17,12 +18,13 @@ export type TradeCardProps = {
 };
 
 // desktop: a sticky card; below 950px: a bottom sheet opened from the sticky Buy / Sell bar
-export function TradeCard({ label, tabs, footer, frozen, open, onOpen, onClose, children }: TradeCardProps) {
+export function TradeCard({ label, tabs, difficulty, footer, frozen, open, onOpen, onClose, children }: TradeCardProps) {
   return (
     <>
       <aside className={styles.card} data-open={open} data-frozen={frozen} aria-label={`${label} ticket`}>
         <div className={styles.head}>
           <div className={styles.tabs}>{tabs}</div>
+          {difficulty}
           <button type="button" className={styles.close} aria-label="Close" onClick={onClose}>
             <Icon name="close" size={18} />
           </button>

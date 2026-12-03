@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import type { RiskView } from '../../application/use-cases/riskView';
 import type { Address } from '../../domain/types';
+import { Difficulty } from '../ui/atoms/Difficulty';
 import { RangeTabs } from '../ui/molecules/RangeTabs';
 import { TradeCard, type TradeSide } from '../ui/organisms/TradeCard';
 import { MintRedeemContainer } from './MintRedeemContainer';
@@ -31,9 +32,11 @@ export function TradePanelContainer({ address, symbol, risk, side: initial }: Tr
           <RangeTabs ranges={KINDS} active={kind} onSelect={setKind} label="In-kind side" />
         )
       }
+      difficulty={<Difficulty action={kind === null ? 'trade' : 'inKind'} />}
       footer={
         <button type="button" onClick={() => setKind(kind === null ? 'Mint' : null)}>
           {kind === null ? 'Trade in kind (mint / redeem)' : 'Back to Buy / Sell'}
+          {kind === null ? <Difficulty action="inKind" /> : null}
         </button>
       }
       frozen={kind === null && isFrozen(risk.freeze)}

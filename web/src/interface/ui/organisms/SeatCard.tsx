@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { Badge } from '../atoms/Badge';
+import { Difficulty } from '../atoms/Difficulty';
 import { Button } from '../atoms/Button';
 import { StatTile } from '../molecules/StatTile';
 import { TxStatus, type TxStatusProps } from '../molecules/TxStatus';
@@ -32,6 +33,7 @@ export function SeatCard({ symbol, name, phase, holder, term, feeRights, auction
         <h2>
           {symbol} seat {name ? <span className={styles.name}>{name}</span> : null}
         </h2>
+        <Difficulty action="seat" />
         <Badge tone={phase === 'term' ? 'up' : 'neutral'}>{phase === 'term' ? 'Seated' : 'Open seat'}</Badge>
       </header>
       <p className={styles.note}>{feeRights}</p>
