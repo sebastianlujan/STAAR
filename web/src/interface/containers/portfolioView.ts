@@ -49,3 +49,6 @@ export function collectRowsOf({ owed, refund, feeClaims }: Portfolio): CollectRo
 }
 
 export const isEmptyPortfolio = (portfolio: Portfolio): boolean => portfolio.holdings.length === 0 && portfolio.positions.length === 0 && collectRowsOf(portfolio).length === 0;
+
+// compact suffixes (K, M) would still leak the magnitude, so they are masked with the digits
+export const maskFigures = (text: string): string => text.replace(/\d[\d,.]*[KMBT]?/g, '•••');

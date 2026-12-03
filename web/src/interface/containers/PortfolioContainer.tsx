@@ -1,15 +1,18 @@
 'use client';
 
+import { useEffect, useState } from 'react';
 import type { TxProgress } from '../../application/ports/wallet';
 import { listPortfolio } from '../../application/use-cases/listPortfolio';
 import { poll } from '../../application/use-cases/poll';
 import { MAX_UINT128 } from '../../domain/liquidity';
 import { useServices } from '../ServicesProvider';
+import { Button } from '../ui/atoms/Button';
+import { Icon } from '../ui/atoms/Icon';
 import { Skeleton } from '../ui/atoms/Skeleton';
 import { CapabilityGate } from '../ui/molecules/CapabilityGate';
 import { CollectList, type CollectItem } from '../ui/organisms/CollectList';
 import { Portfolio } from '../ui/organisms/Portfolio';
-import { collectRowsOf, holdingRowOf, isEmptyPortfolio, viewerOf, type CollectWrite } from './portfolioView';
+import { collectRowsOf, holdingRowOf, isEmptyPortfolio, maskFigures, viewerOf, type CollectWrite } from './portfolioView';
 import { positionItemOf } from './positionView';
 import { useGateOf } from './useGateOf';
 import { useTxFlow } from './useTxFlow';
@@ -18,12 +21,35 @@ import { useWatched } from './useWatched';
 
 const PORTFOLIO_REFRESH_MS = 10_000;
 const idle = () => () => undefined;
+const HIDE_KEY = 'starr:hide-balances';
+
+function useHiddenBalances(): [boolean, () => void] {
+  const [hidden, setHidden] = useState(false);
+  useEffect(() => {
+    try {
+      setHidden(sessionStorage.getItem(HIDE_KEY) === '1');
+    } catch {
+      // storage blocked: the toggle still works for this page view
+    }
+  }, []);
+  const toggle = () => {
+    setHidden(!hidden);
+    try {
+      sessionStorage.setItem(HIDE_KEY, hidden ? '0' : '1');
+    } catch {
+      // storage blocked: keep the in-memory state only
+    }
+  };
+  return [hidden, toggle];
+}
 
 export function PortfolioContainer() {
   const services = useServices();
   const wallet = useWalletState();
   const flow = useTxFlow();
   const gateOf = useGateOf();
+  const [hidden, toggleHidden] = useHiddenBalances();
+  const mask = (text: string) => (hidden ? maskFigures(text) : text);
   const ready = services.status === 'ready' ? services.services : null;
   const viewer = ready === null ? null : viewerOf(ready.source, wallet);
   const owner = viewer === null || viewer.kind === 'connect' ? null : viewer.owner;
@@ -53,25 +79,34 @@ export function PortfolioContainer() {
   };
   const collect = collectRowsOf(value).map(({ write, ...row }): CollectItem => {
     const { gate, send } = writeOf(write);
-    return { ...row, kind: write.kind, gate, onClick: () => flow.run(send) };
+    return { ...row, action: mask(row.action), kind: write.kind, gate, onClick: () => flow.run(send) };
   });
   return (
-    <Portfolio
-      empty={isEmptyPortfolio(value)}
-      holdings={value.holdings.map(holdingRowOf)}
-      positions={value.positions.map((group) => ({
-        key: group.basket,
-        symbol: group.symbol,
-        positions: group.positions.map((position) => ({
-          ...positionItemOf(position, group.tick),
-          disabled: flow.busy,
-          onRemove: () => flow.run((onState) => pool.removeLiquidity(position.tokenId, MAX_UINT128, onState)),
-        })),
-      }))}
-      positionsGate={gateOf(pool.capability('addRemove'))}
-      status={flow.status}
-    >
-      <CollectList items={collect} busy={flow.busy} />
-    </Portfolio>
+    <>
+      <Button variant="ghost" aria-pressed={hidden} aria-label="Hide balances" onClick={toggleHidden}>
+        <Icon name={hidden ? 'eyeOff' : 'eye'} />
+      </Button>
+      <Portfolio
+        empty={isEmptyPortfolio(value)}
+        holdings={value.holdings.map(holdingRowOf).map((row) => ({ ...row, balance: mask(row.balance), value: mask(row.value) }))}
+        positions={value.positions.map((group) => ({
+          key: group.basket,
+          symbol: group.symbol,
+          positions: group.positions.map((position) => {
+            const item = positionItemOf(position, group.tick);
+            return {
+              ...item,
+              liquidity: mask(item.liquidity),
+              disabled: flow.busy,
+              onRemove: () => flow.run((onState) => pool.removeLiquidity(position.tokenId, MAX_UINT128, onState)),
+            };
+          }),
+        }))}
+        positionsGate={gateOf(pool.capability('addRemove'))}
+        status={flow.status}
+      >
+        <CollectList items={collect} busy={flow.busy} />
+      </Portfolio>
+    </>
   );
 }
