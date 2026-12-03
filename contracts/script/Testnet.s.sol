@@ -35,6 +35,8 @@ contract Testnet is Deploy {
   /// the leg feeds, the legs and the quote replaced
   function setUp() public virtual override {
     super.setUp();
+    // The periphery is known before phase A; the PoolManager stays unset until then, so `run()` still refuses
+    _setPeriphery(_deploymentParams[_TESTNET]);
     // Foundry rejects a read permission whose directory does not exist yet, so a revert here means no file
     bool _found;
     try vm.exists(_STAND_INS_PATH) returns (bool _exists) {
