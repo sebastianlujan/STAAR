@@ -3,7 +3,7 @@ import { BASKET, USDG } from '../../application/testing/fakes';
 import { WAD } from '../../domain/wad';
 import type { DataSource } from '../composition';
 import type { Portfolio } from '../../application/use-cases/listPortfolio';
-import { collectRowsOf, holdingRowOf, isEmptyPortfolio, viewerOf } from './portfolioView';
+import { collectRowsOf, holdingRowOf, isEmptyPortfolio, maskFigures, viewerOf } from './portfolioView';
 
 const SPY = { address: '0x0000000000000000000000000000000000000a01', symbol: 'SPY', decimals: 18 } as const;
 
@@ -59,5 +59,17 @@ describe('isEmptyPortfolio', () => {
     expect(isEmptyPortfolio(nothing)).toBe(true);
     expect(isEmptyPortfolio({ ...nothing, positions: [{ basket: BASKET, symbol: 'TECH', tick: 0, positions: [] }] })).toBe(false);
     expect(isEmptyPortfolio({ ...nothing, refund: { token: USDG, amount: 1n } })).toBe(false);
+  });
+});
+
+describe('maskFigures', () => {
+  it('hides every figure and keeps the words and symbols', () => {
+    expect(maskFigures('≈ 1,234.56 USDG at the pool price')).toBe('≈ ••• USDG at the pool price');
+    expect(maskFigures('Claim 0.5 SPY')).toBe('Claim ••• SPY');
+    expect(maskFigures('1.2K')).toBe('•••');
+  });
+
+  it('leaves text without figures untouched', () => {
+    expect(maskFigures('No pool price right now')).toBe('No pool price right now');
   });
 });
