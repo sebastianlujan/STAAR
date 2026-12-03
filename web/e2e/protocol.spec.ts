@@ -24,8 +24,17 @@ test.describe('F8 Protocol', () => {
   });
 
   test('keeper functions name their basket', async ({ page }) => {
-    test.fail(true, 'Protocol repeats an unnamed "Keeper functions" region per basket, so the five are indistinguishable');
     await page.goto('/app/protocol');
     await expect(page.getByRole('region', { name: 'TECH keeper functions' })).toBeVisible({ timeout: 3_000 });
+  });
+
+  test('one basket selector drives a single set of panels', async ({ page }) => {
+    await page.goto('/app/protocol');
+    await expect(page.getByRole('region', { name: /fee ladder$/ })).toHaveCount(1);
+    await expect(page.getByRole('region', { name: /keeper functions$/ })).toHaveCount(1);
+    await page.getByRole('combobox', { name: 'Basket' }).selectOption({ label: 'MEGA · Megacaps' });
+    await expect(page.getByRole('region', { name: 'MEGA keeper functions' })).toBeVisible();
+    await expect(page.getByRole('region', { name: 'MEGA fee ladder' })).toBeVisible();
+    await expect(page.getByRole('region', { name: 'TECH oracle health' })).toHaveCount(0);
   });
 });

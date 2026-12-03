@@ -39,13 +39,13 @@ export function seatCardOf(row: CurateRow, now: Seconds): SeatCardView {
   };
 }
 
-export const seatOptionsOf = (rows: readonly CurateRow[]) =>
+export const seatOptionsOf = (rows: readonly { address: Address; symbol: string }[]) =>
   rows.map((row) => {
     const name = basketInfoOf(row.symbol)?.name;
     return { value: row.address, label: name ? `${row.symbol} · ${name}` : row.symbol };
   });
 
-export const pickedRow = (rows: readonly CurateRow[], picked: Address | null): CurateRow | undefined => rows.find((row) => row.address === picked) ?? rows[0];
+export const pickedRow = <R extends { address: Address }>(rows: readonly R[], picked: Address | null): R | undefined => rows.find((row) => row.address === picked) ?? rows[0];
 
 export function accountOf(row: CurateRow, account: SeatAccount) {
   const [first, second] = row.currencies;
