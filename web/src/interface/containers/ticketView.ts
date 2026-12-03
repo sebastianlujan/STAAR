@@ -6,6 +6,8 @@ import { formatAmount } from '../../domain/amount';
 import { feeText } from '../../domain/fee';
 import { reasonText, swapsOpen, type FreezeView } from '../../domain/freeze';
 import type { GradeView } from '../../domain/grade';
+import { priceToWad, vsNavBps } from '../../domain/nav';
+import type { Wad } from '../../domain/types';
 import type { QuoteRowsProps } from '../ui/molecules/QuoteRows';
 import type { TxStatusProps } from '../ui/molecules/TxStatus';
 import { txStatusOf } from './txView';
@@ -88,6 +90,16 @@ export function quoteRowsOf(quote: Extract<SwapQuote, { status: 'ok' }>, minOut:
     priceImpact: impact,
     minReceived: `${formatAmount(minOut, tokenOut.decimals)} ${tokenOut.symbol}`,
   };
+}
+
+// the receive line's "+0.4% vs NAV": USDG is the pay side on a buy and the receive side on a sell
+export function vsNavOf({ quote }: Extract<SwapQuote, { status: 'ok' }>, side: 'buy' | 'sell', navWad: Wad | null): string | null {
+  const [usd, shares] = side === 'buy' ? [quote.tokenIn, quote.tokenOut] : [quote.tokenOut, quote.tokenIn];
+  const [usdAmount, shareAmount] = side === 'buy' ? [quote.amountIn, quote.amountOut] : [quote.amountOut, quote.amountIn];
+  const bps = vsNavBps(priceToWad(usdAmount, usd.decimals), priceToWad(shareAmount, shares.decimals), navWad);
+  if (bps === null) return null;
+  const pct = Math.round(bps / 10) / 10;
+  return `${pct > 0 ? '+' : pct < 0 ? '−' : ''}${Math.abs(pct).toFixed(1)}% vs NAV`;
 }
 
 export function swapStatusOf(swapping: Swapping): TxStatusProps | null {

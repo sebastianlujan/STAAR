@@ -35,7 +35,7 @@ export function BasketContainer({ address, side }: { address: Address; side?: Tr
         <ShortPreviewContainer address={address} symbol={nav.value.symbol} />
       </div>
       <div className={styles.side}>
-        <TradePanelContainer address={address} symbol={nav.value.symbol} risk={risk.value} side={side} />
+        <TradePanelContainer address={address} symbol={nav.value.symbol} navWad={nav.value.navWad} risk={risk.value} side={side} />
         <FaqChips />
       </div>
     </div>
