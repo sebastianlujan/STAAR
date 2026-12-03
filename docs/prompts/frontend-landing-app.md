@@ -376,3 +376,364 @@ Technical:
 - **Scroll:** ScrollTrigger drives the hand-off and the slide down.
 - **Fallback:** with no WebGL, or with `prefers-reduced-motion`, show the Blender-rendered `poster.webp` and no autoplay.
 - Originality: borrow only the mood of the tiled-portal reference (tiles, arched portals, a path into space, a warm sun). Never its composition, objects or characters.
+
+## 6. App (`/app`)
+
+**Shell:**
+- Top bar: symbol · Markets · Earn · Curate · Observatory.
+- Data badge: `FORK LIVE` or `DEMO DATA`.
+- Network pill (Robinhood Chain · fork).
+- Wallet button (P1).
+- Mobile: a bottom tab bar.
+
+### 6.1 Markets (`/app`): the basket shelf
+
+Each row or card shows:
+- constellation glyph, name and code
+- constituent ticker orbs (logos)
+- index NAV, 24h change and a sparkline
+- grade badge (serif letter, band color)
+- LP fee now
+- status: Open / Paused / Upgrade pending
+- seat rent per day
+
+Filter by grade band; sort by grade, fee or change. The table density follows Pendle-style markets tables, and asset clarity follows Ondo-style lists.
+
+### 6.2 Basket (`/app/b/[id]`): the core screen
+
+Robinhood calm with a Hyperliquid layout.
+
+- **Header:**
+  - name and constellation
+  - a big NAV number as an odometer, with the change (absolute and %)
+  - a status chip from `stateOf`
+  - when an upgrade is pending: "Grade A pending · fee drops to 0.10% in 3 days"
+- **Chart** (center):
+  - the live index, normalized to 100 at the window start, togglable to USD NAV
+  - ranges 1D 1W 1M 3M 1Y ALL
+  - crosshair scrub updates the header
+  - grade-band background shading
+  - copper markers at grade changes, frost bands over paused periods
+  - overlays: Index | LP fee (step line) | Constituents
+- **Ticket** (right; a bottom sheet on mobile):
+  - A **Long | Short** toggle in Hyperliquid style: Long in ice, Short in copper.
+  - **Long:** Buy, with an amount in USDG. An open long closes with Sell, from the position row.
+  - **Short:** a preview calculator labelled `Illustrative` (P&L if the index moves ±X%, borrow cost and max LTV by grade, liquidation level). The CTA is disabled and marked "Coming soon". Its state comes from the short port's capability (section 14), never from a hard-coded flag.
+  - Common to both:
+  - quote rows: You receive · LP fee (grade, %) · Manager fee (at most 0.05%) · Price impact · Min received
+  - CTA: in demo mode, "Simulate buy"; on the fork, a real swap on the reference pool (P1)
+  - when paused: the ticket frosts and the CTA disables with the reason, plus "LP exits stay open"
+  - a "Mint / Redeem at NAV" tab marked **Coming soon** (vault)
+- **Below:**
+  - "Inside the basket": allocation versus risk contribution, via `weightsOf`/`contributionsOf`/`sharesOf` (keep the prototype's panel)
+  - "Why this fee": vol, beta, samples, band, grade
+  - grade history timeline
+  - activity (P1)
+
+### 6.3 Earn (`/app/earn`): LP
+
+- Per pool:
+  - TVL and the LP fee now
+  - an **APR breakdown** stacked bar (swap fees + rent to LPs + unseated manager fee) labelled "estimate", in a Pendle/Ethena-style breakdown tooltip
+  - a live "rent paid to LPs" counter and the next-drip countdown (hourly)
+  - the guarantee badge "Exits never freeze"
+- Add/remove liquidity:
+  - P0: a simulated estimate
+  - P1: through PositionManager on the fork
+  - include an in-range indicator: "Rent reaches active liquidity only"
+
+### 6.4 Curate (`/app/curate`): seat manager
+
+- **Seat card:**
+  - holder and term countdown (1 day)
+  - manager fee (at most 5 bps)
+  - auction status: time left, extension rule, high bid
+  - the floor `minRent(notch)` = 10 × (notch + 1) USDG/day
+- **Bid form** (P2 on the fork): the amount must be at least max(floor, 1.05 × high bid), with a preview and refund withdrawal.
+- **Break-even calculator:** volume needed = 2,000 × rent, with a volume slider → P&L per day.
+- **Copy:** "The riskier the basket, the more a curator pays LPs to run it."
+
+The auction is **built**. Do not mark it Coming soon.
+
+### 6.5 Observatory (`/app/observatory`): transparency
+
+An Ethena-style transparency dashboard plus a port of the prototype:
+- **Oracle health:** per-leg feed age versus max age, samples, last sampled weekday, freeze reasons (`frozenReasons`/`reasonText`), stored flag versus live state.
+- **Grade inputs** and the scenario simulator (vol slider, history, apply snapshot, advance 5 days, simulate refresh), with the prototype's semantics.
+- **Fee ladder:** 12 columns.
+- **Keeper panel:** "Anyone can call" `sample`/`poke`/`drip`.
+  - P0: read-only status
+  - P2: fork buttons
+  - keeper rewards: Coming soon
+- **Integrator snippet:** `riskOf(basket)` with viem.
+
+### 6.6 Coming soon pattern
+
+A muted copper "Coming soon" chip, one line on what the feature will do, and a link to its ADR or issue. Controls stay visible but inert, so judges see the roadmap inside the product.
+
+Each port exposes `capability(): 'unavailable' | 'preview' | 'live'`, and the Coming soon chip renders from that value. DRY: one rule, so the flip to live happens only in the adapter.
+
+It applies to:
+- Short (section 14)
+- the basket token (mint/redeem)
+- the factory and the other baskets
+- keeper bot and rewards
+- distance-to-default
+- calibrated fees
+- the live 4663 deploy
+
+## 7. Live index per vault
+
+- **Definition.** NAV(t) = Σ units_i × price_i(t). The domain keeps BigInt WAD; convert to Number only at the view edge. For the reference basket (1 unit each), NAV = P_QQQ + P_NVDA + P_TSLA. The chart shows NAV normalized to 100, like an ETF, with USD in the tooltip.
+- **Fork adapter (truth):**
+  - Read basket `legs()` and each leg's feed `latestRoundData` through the `ops/fork/serve.mjs` `/rpc` proxy, with addresses from `/config.json`.
+  - Poll every new block or every 10 s.
+  - Port the read logic of `web/grade-card/chain.mjs` to viem.
+  - History: walk back Chainlink rounds per leg with `getRoundData`. The history exists on 4663, as `contracts/test/integration/Replay.t.sol` replays 100+ days. Cache it per range.
+  - Equity feeds update on a 0.5% deviation or a 24h heartbeat, so between updates show "Updated Xm ago". Never invent ticks.
+- **Demo adapter** (labelled `DEMO DATA`):
+  - A seeded, deterministic single-index simulation consistent with the model: r_M ~ N(0, σ_M²), r_i = β_i·r_M + ε_i.
+  - Start prices: QQQ 500, NVDA 150, TSLA 250, with SPY as the market.
+  - 1 s ticks.
+  - Market-hours aware: when closed, a flat line and a "Market closed" chip.
+  - Scenario injection (storm, stale feed) for the Plate III story.
+- **Chain IDs.** Mainnet is 4663; the local fork is 466399. The grade card hard-checks 4663, so accept the chainId that `/config.json` declares.
+
+## 8. Design system
+
+- **Tokens:**
+
+  | Token | Value | Use |
+  |---|---|---|
+  | `--bg` | `#051e25` | background |
+  | `--surface` | `#092b33` | surface |
+  | `--surface-2` | `#0c323b` | raised surface |
+  | `--ink` | `#f2efe6` | text (ivory) |
+  | `--muted` | `#a1bbc1` | secondary text |
+  | `--faint` | `#76959f` | faint text |
+  | `--line` | `rgba(169,217,229,.18)` | lines |
+  | `--ice` | `#b5e2ec` | primary action |
+  | `--copper` | `#e2a575` | UI accent |
+  | `--green` | `#a9d9c1` | up |
+  | `--red` | `#f2aaa0` | down |
+
+  Solar orange appears only as rare accents.
+- **Grade colors:** A `#b5e2ce`, B `#b5e2ec`, C `#e5c69d`, D `#e7a084`.
+- **Type:** Noto Serif Display for headlines, grade letters and big numbers; Open Sans for the UI. Load both with `next/font`. Tabular numerals everywhere; mono for addresses.
+- **Symbol.** A star / paper plane: the blue half (`#A9D9E5`) and the orange half (`#C66B3E`) are the same wing reflected, with one constant-width gap. Keep this geometry exactly:
+  ```svg
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs><path id="wing" d="M1.32 -0.035 L0.309016994375 -0.259513988290 L0.309016994375 -0.986056516295 L-0.118033988750 -0.398271264003 L-0.809016994375 -0.622785252292 L-0.381966011250 -0.035 Z"/></defs><g transform="translate(229 273) rotate(-18) scale(180)"><use href="#wing" fill="#A9D9E5"/><use href="#wing" fill="#C66B3E" transform="scale(1 -1)"/></g></svg>
+  ```
+- **Constellations.** Each basket's identifier is generated from its constituents: one star per leg, star size by weight, a fixed line order.
+- **Ticker orbs.** Each asset is a small planet sphere (radial gradient plus inner shadow) with its logo rendered in monochrome ivory on top.
+  - Logos are local SVGs in `web/public/logos/`, with their sources listed in `LOGOS.md`; fall back to a monogram.
+  - Tickers: QQQ, NVDA, TSLA, SPY, USDG, plus the constituents of any illustrative basket.
+- **Charts:**
+  - one 1.5 px line in ice on petroleum, with an 8% area fade
+  - no gridlines except a faint baseline
+  - copper event markers; grade-band shading at 4%
+  - serif only for the big number
+- **Inspiration.** Borrow patterns only, never branding:
+  - **Robinhood:** one big number, one line, range tabs, scrub-to-inspect, a sticky Buy/Sell, plain words.
+  - **Hyperliquid:** chart center, ticket right, activity below; an instant toggle; keyboard-first, tabular density.
+  - **markets.xyz:** the user referenced it. Review it if reachable and borrow only what fits.
+  - **Ondo Finance:** tokenized-stock asset pages with market-hours and backing status, logos, links to proofs.
+  - **Pendle:** markets tables with yield columns, APY breakdown tooltips, term countdowns.
+  - **Ethena:** a transparency dashboard with live composition, yield history and revenue counters.
+
+## 9. Motion and dopamine
+
+- **Principles:**
+  - Every interaction answers within 100 ms.
+  - Motion explains a state change (grade, fee, pause) and never decorates noise.
+  - Durations: 150-300 ms for UI, 600-1,200 ms for storytelling. Use an out-expo ease for entrances.
+  - One signature moment per screen.
+- **Patterns:**
+  - Odometer digits on ticks, with a brief glow: ice for up, copper for down.
+  - A grade change sweeps the ring segment and crossfades the letter. The fee chip counts up.
+  - Pausing: frost creeps over the ticket while the exit button stays bright.
+  - The chart line draws in; crosshair scrubbing snaps to points.
+  - Headlines rise from a mask with staggered timing.
+  - Primary buttons get a magnetic hover.
+  - After a buy or bid succeeds, the symbol folds and launches like a paper plane.
+- **Restraint:** no confetti, no bounce, no sound.
+- **Accessibility:**
+  - Reduced motion disables autoplay and parallax and swaps animations for fades.
+  - Price changes are announced only on focus or request, never as aria-live spam.
+  - Everything is keyboard reachable with a visible focus ring. Contrast meets AA.
+
+## 10. Architecture
+
+Follow ADR-0005: Next.js 16 (App Router) + TypeScript in strict mode + vitest + viem + zod, clean architecture, a manual composition root. All app code is TypeScript (`.ts`/`.tsx`); the only exception is the Blender bpy script, which is Python. Leave `web/grade-card` untouched and keep its tests passing.
+
+```
+web/
+  package.json  next.config.ts  tsconfig.json  vitest.config.ts
+  scene/blender/     build_observatory.py (bpy, source of truth for the 3D scene)
+  public/            scene/observatory.glb, scene/poster.webp, logos/, og image
+  src/
+    app/             thin routes only: (landing)/page.tsx, app/layout.tsx, app/page.tsx,
+                     app/b/[id]/page.tsx, app/earn, app/curate, app/observatory
+    domain/          pure TS, no I/O, BigInt WAD: grade, fee, risk, freeze, nav, time
+                     (ported from web/grade-card/model.mjs with its tests)
+    application/     ports (MarketData, Risk, Pool, Seat, Trade, ShortMarket) + use cases (watchBasketNav,
+                     getBasketHistory, getBasketRisk, quoteSwap, getLpYield, getSeatState, simulateScenario)
+    infrastructure/  fork/ (viem client, ABIs generated from contracts/out, readers),
+                     demo/ (seeded single-index market + scenario engine),
+                     config.ts (zod-validated /config.json, isAllowedRpcUrl)
+    interface/
+      ui/atoms|molecules|organisms   presentational: props in, events out, no fetching
+      containers/    hooks that connect use cases to presentational components
+      scene/         three.js intro + hero background (client only)
+      motion/        GSAP helpers, reduced-motion guard
+      composition.ts manual root: fork adapters when /config.json + RPC answer with the
+                     expected chainId, otherwise demo adapters; exposes the data badge state
+```
+
+- **Dependency rule:** `app → interface → application → domain`. Infrastructure implements the application ports. Domain imports nothing.
+- **Allowed dependencies:** next, react, typescript, viem, zod, three (with its `GLTFLoader` and `MeshoptDecoder` addons), gsap (ScrollTrigger), lightweight-charts (keep its attribution), vitest, and `@gltf-transform/cli` as a dev dependency. Justify anything else in its PR.
+  - No UI kit or CSS framework: use CSS Modules and tokens.
+  - Use wagmi only if P1 wallet work proves bare viem `custom(window.ethereum)` insufficient.
+- **Dependency policy:** pnpm enforces `minimumReleaseAge` of 7 days and `trustPolicy: no-downgrade`, so pick versions published at least 7 days ago. Pin exact versions and commit the lockfile.
+- **Security:**
+  - a strict CSP like `web/grade-card/index.html`
+  - an RPC allowlist (`isAllowedRpcUrl`)
+  - zod at every boundary
+  - no secrets in client code
+  - nothing beyond the proxy's allowlist
+- **Performance budgets:**
+  - Landing LCP under 2.5 s with the intro on.
+  - three.js and GSAP load after first paint.
+  - Landing JS, excluding three, at most 200 KB gzipped.
+  - The intro holds 60 fps on a 2020 MacBook Air and degrades (fewer stars, no bloom) below 45 fps.
+
+## 11. Delivery
+
+- **Gitflow (ADR-0006):**
+  - one GitHub issue per slice, or an epic with sub-issues
+  - branches `feature/<issue>-<slug>` from `develop`, PRs into `develop`, squash merge
+  - conventional commits
+  - no AI attribution in commits, PRs or issues
+- **CI caps 400 changed lines per PR and per commit** (lockfiles excluded), so ship chained PRs:
+  0. docs: ADR-0009 + SDD artifacts + this prompt. Also open the section 14 protocol issue and hand it off.
+  1. chore(web): scaffold Next 16, tokens, fonts; change the CI `web` job to pnpm install + vitest + next build.
+  2. feat(web): port the domain + NAV + tests.
+  3. feat(web): fork and demo adapters, composition root, data badge.
+  4. feat(web): atoms and molecules: Button, Badge, GradeBadge, GradeRing, TickerOrb, Constellation, Odometer, Sparkline, StatusPill, ComingSoon.
+  5. feat(web): landing shell: nav with App button and Hooks menu, hero, Plates I-II.
+  6. feat(web): Plate III, the interactive story.
+  7. feat(web): Plates IV-VII, proof, FAQ, footer.
+  8. feat(web): Blender scene. Covers the `blender-scene` skill, `build_observatory.py`, the `scene:build` script, plus the GLB and poster. The binaries do not count as lines.
+  8b. feat(web): three.js intro player (GLTFLoader + AnimationMixer + GSAP), hand-off, poster fallback.
+  9. feat(web): app shell + Markets.
+  10. feat(web): Basket page: live chart + ticket (Long live or demo; Short as preview + Coming soon through the capability).
+  11. feat(web): Earn + Curate read views.
+  12. feat(web): Observatory port.
+  - P1: real swap on the reference pool on the fork (UniversalRouter/Permit2); LP add/remove via PositionManager.
+  - P2: seat bid/settle/refund; keeper buttons.
+- **If time runs short,** ship in this order: 0, 1, 2, 3, 5, 9, 10, 6, 8, 8b, 7, 11, 12. If Blender work stalls, ship 8b against the poster alone; the landing must never depend on the GLB to render. The demo must work against `ops/fork`, and also in demo mode with no RPC.
+
+## 12. Acceptance criteria
+
+- **Domain tests** reproduce the prototype checks:
+  - start state: C, vol 24%, fee 0.40%
+  - 2,500 USDG × 0.40% = 10 USDG
+  - vol 65% → D at once; then 5% → pending; +5 days → A
+  - lag → refresh → frozen; resolve → cleared; refresh → live
+
+  The `web/grade-card` tests pass unchanged.
+- **NAV and demo tests:** NAV with WAD rounding is unit-tested; the demo generator is deterministic for a given seed.
+- **Code rules:** both of these return nothing:
+  - `rg -nU '^\s*//.*\n\s*//' web/src web/scene` (two consecutive comment lines)
+  - `rg -n '/\*' web/src` (block comments)
+
+  No `any` appears in `web/src`. Use cases are tested with injected fakes only.
+- **3D scene:**
+  - `pnpm --filter web scene:build` regenerates the GLB and the poster from the bpy script in one command
+  - the GLB passes `gltf-transform validate`, is at most 1.5 MB, and contains every node in the naming contract
+- **Landing:**
+  - the intro plays once, can be skipped, and is static under reduced motion
+  - "App" goes to `/app`
+  - Hooks menu items scroll to the right callback
+  - the FAQ works by keyboard
+  - no horizontal overflow at 360 px
+  - Lighthouse accessibility score of 95 or more
+- **App:**
+  - Markets → Basket works, and the quote updates live
+  - the paused scenario disables Buy, shows the reason and keeps "LP exits open"
+  - the Short tab shows an `Illustrative` preview with a disabled "Coming soon" CTA, driven by `ShortMarketPort.capability()`
+  - the section 14 GitHub issue exists and is linked from ADR-0009
+  - chart ranges and scrub work
+  - the data badge tells the truth
+  - every planned feature shows Coming soon
+- **Fork:** with `ops/fork` running, the Basket page's grade and fee equal the grade card's for the same hook.
+- **Docs and design:**
+  - each PR carries screenshots (desktop and mobile)
+  - the Figma pages exist and match what shipped
+  - SDD tasks are checked off, and ADR-0009 is merged
+
+## 13. Out of scope
+
+- A native perp engine.
+- Leverage beyond what a lending market's loan-to-value (LTV) limit allows.
+- Executable shorts before section 14 ships.
+- Hindsight backtests ("if you had invested").
+- Points, a token, a fiat onramp, push notifications.
+
+## 14. Long/Short: council verdict and notes for the protocol (backend) agent
+
+**The user decided:** the app will offer Long and Short for each basket. A council of experts weighed it:
+
+| Voice | Verdict | Key reason |
+|---|---|---|
+| v4 mechanism designer | Good, if composed | A short is "borrow the basket token, sell it on the STARR pool". The grade can price margin too (LTV, borrow rate): one grade, three jobs. |
+| Security auditor | Bad to build now | Liquidations on feeds silent up to 73h. A paused leg can block buybacks. Wrapper-price exploits in tokenized-stock lending. The hook is already in the HIGH risk tier, so keep this out of the hook. |
+| Hackathon judge (UHI11) | Bad before Dec 3 | A half-built short dilutes "one grade, two jobs". Perps-in-a-hook winners made perps the whole project. |
+| Product (Robinhood/Hyperliquid lens) | Good | Two-sided markets, Hyperliquid's long/short language, and LPs and curators can hedge their exposure. |
+| LP economist | Good, net | Shorts add round-trip volume that pays grade-priced fees, and lending basket tokens becomes a new yield. Informed short flow is partly priced by the grade. |
+| Compliance | Caution | Stock Tokens are debt securities, not offered to US persons. Short or leveraged exposure raises the regulatory profile, so label it demo/research. |
+
+**Resolution:**
+- Ship Long now.
+- Ship Short as a preview + Coming soon, wired through a port.
+- Build the short **by composition**: a borrowable basket token plus STARR as the risk oracle and the swap venue. Never as a perp engine.
+
+**Handoff.** In PR 0:
+- Open a GitHub issue titled "Long/Short for baskets: protocol requirements", with the notes below, and link it from ADR-0009.
+- If a protocol agent session is running (`ListAgents`), send it the issue link with `SendMessage`.
+
+**Notes for the protocol agent:**
+1. **The basket must be a token.** Merge `StarrBasketVault` (`feature/83-basket-vault`) first.
+2. **Make it borrowable.**
+   - Prefer an existing audited isolated-lending market, if one is deployed on chain 4663. Morpho/Euler availability there is unverified, so check it.
+   - Fall back to a minimal fork-only market for the demo, clearly labelled.
+   - Do not write a general lending protocol.
+3. **Basket price oracle:**
+   - NAV comes from the legs' Chainlink feeds, using STARR's freeze conditions: staleness 25h/73h, paused or `oraclePaused` legs, sampling lag.
+   - While frozen, block opening shorts and new borrows; repay and close always work. This mirrors "LP exits never freeze".
+4. **Risk-priced margin:**
+   - max LTV and the borrow rate are pure functions of the grade, in one place.
+   - Size the LTV buffers for the worst weekend gap (73h of feed silence).
+5. **Liquidations:**
+   - Never liquidate on a stale or frozen price.
+   - Define the paused-leg case explicitly: a grace period, interest accrual, no forced liquidation while frozen.
+6. **One-click router (zap):**
+   - Open: deposit USDG → borrow the basket → sell it on the STARR pool (or redeem in kind and sell the legs).
+   - Close: buy the basket back → repay → withdraw.
+   - Every swap pays the grade-priced fee, which brings more volume to LPs.
+7. **Keep it out of the hook.** Use separate contracts, with no new hook permissions.
+8. **Tests:**
+   - an invariant of "no bad debt" under a 73h gap and a paused-leg scenario
+   - fork tests on the 106-day real-data replay
+   - the OpenZeppelin base where applicable
+   - an audit before any mainnet use
+9. **Process:** write ADR-0010 "Short exposure via a borrowable basket token" before code. Use gitflow and issue-first, with PRs of at most 400 lines.
+10. **Interface the frontend expects.** The frontend's `ShortMarketPort` maps 1:1 to these reads, writes and events:
+    - `capability`
+    - `quoteOpen(basket, collateral, size)` → `{ borrowRateApr, maxLtv, entryNav, liquidationNav, lpFee, managerFee }`
+    - `open`
+    - `close(positionId)`
+    - `positions(account)` → `{ size, entryNav, borrowed, collateral, healthFactor, liquidationNav, accruedInterest }`
+    - events: `PositionOpened` / `PositionClosed` / `PositionLiquidated`
+
+    When these exist on the fork, only the adapter changes, and the UI flips from preview to live.
