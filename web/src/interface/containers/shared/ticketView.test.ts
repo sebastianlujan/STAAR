@@ -1,0 +1,79 @@
+import { describe, expect, it } from 'vitest';
+import type { WalletState } from '../../../application/ports/wallet';
+import type { SwapQuote } from '../../../application/use-cases/quoteSwap';
+import { ctaOf, freezeReasonOf, isFrozen, quoteRowsOf, swapStatusOf, type CtaInput } from './ticketView';
+
+const connected: WalletState = { kind: 'connected', address: '0x0000000000000000000000000000000000000001', onForkChain: true };
+const base: CtaInput = { action: 'buy', short: null, frozen: false, capability: 'live', simulated: false, wallet: connected, hasQuote: true, amountValid: true };
+const usdg = { address: '0x0000000000000000000000000000000000000d01', symbol: 'USDG', decimals: 6 } as const;
+const tech = { address: '0x0000000000000000000000000000000000000b01', symbol: 'TECH', decimals: 18 } as const;
+
+const ok = (feeTo: 'lps' | 'seatHolder'): Extract<SwapQuote, { status: 'ok' }> => ({
+  status: 'ok',
+  quote: { amountIn: 100_000_000n, amountOut: 80n * 10n ** 15n, spotAmountOut: 81n * 10n ** 15n, tokenIn: usdg, tokenOut: tech, venue: 'referencePool' },
+  feePips: 310,
+  lpFeePips: feeTo === 'lps' ? 310 : 0,
+  feeTo,
+  feeAmount: 31_000n,
+  feeToken: usdg,
+  impactBps: 123n,
+  thinLiquidity: true,
+});
+
+describe('ctaOf', () => {
+  it('blocks a sale larger than the holdings and labels mint and redeem', () => {
+    expect(ctaOf({ ...base, action: 'sell', short: 'TECH' })).toMatchObject({ disabled: true, reason: 'Not enough TECH' });
+    expect(ctaOf({ ...base, action: 'mint' }).label).toBe('Mint');
+    expect(ctaOf({ ...base, action: 'redeem', simulated: true }).label).toBe('Simulate redeem');
+  });
+
+  it('goes live only with a quote and a connected wallet on the fork chain', () => {
+    expect(ctaOf(base)).toEqual({ label: 'Buy', reason: null, disabled: false });
+    expect(ctaOf({ ...base, wallet: { kind: 'disconnected' } }).reason).toMatch(/top bar/);
+    expect(ctaOf({ ...base, wallet: { ...connected, onForkChain: false } }).reason).toMatch(/Switch network/);
+    expect(ctaOf({ ...base, wallet: { kind: 'unavailable' } }).reason).toBe('No wallet found');
+  });
+
+  it('simulates in demo without a wallet', () => {
+    expect(ctaOf({ ...base, simulated: true, wallet: { kind: 'unavailable' } }).label).toBe('Simulate buy');
+    expect(ctaOf({ ...base, action: 'sell', simulated: true }).label).toBe('Simulate sell');
+  });
+
+  it('stays disabled in preview, when frozen, and without an amount or quote', () => {
+    expect(ctaOf({ ...base, capability: 'preview' })).toMatchObject({ disabled: true, reason: 'Coming soon' });
+    expect(ctaOf({ ...base, capability: 'preview', wallet: { kind: 'disconnected' } }).reason).toMatch(/top bar/);
+    expect(ctaOf({ ...base, action: 'sell', frozen: true }).label).toBe('Sell paused');
+    expect(ctaOf({ ...base, frozen: true })).toMatchObject({ disabled: true, label: 'Buy paused', reason: expect.stringContaining('LP exits stay open') });
+    expect(ctaOf({ ...base, amountValid: false }).reason).toBe('Enter an amount');
+    expect(ctaOf({ ...base, hasQuote: false }).reason).toBe('Waiting for a quote');
+  });
+});
+
+describe('quoteRowsOf', () => {
+  it('formats the four rows with the calibrated fee and the seat recipient', () => {
+    const rows = quoteRowsOf(ok('lps'), 79n * 10n ** 15n, { kind: 'graded', notch: 7, letter: 'C' });
+    expect(rows.receive).toBe('0.08 TECH');
+    expect(rows.fee).toEqual({ letter: 'C', percent: '0.031%', amount: '0.031 USDG', recipient: 'lps' });
+    expect(rows.priceImpact).toBe('1.23% · thin liquidity');
+    expect(rows.minReceived).toBe('0.079 TECH');
+    expect(quoteRowsOf(ok('seatHolder'), 0n, { kind: 'ungraded' }).fee).toMatchObject({ letter: null, recipient: 'seatHolder' });
+  });
+});
+
+describe('freeze and swap status', () => {
+  it('derives the pause reason from the first condition', () => {
+    const frozen = { state: 'frozen', conditions: [{ code: 'paused', leg: 'TSLA' }] } as const;
+    expect(isFrozen(frozen)).toBe(true);
+    expect(freezeReasonOf(frozen)).toBe('TSLA is paused.');
+    expect(isFrozen({ state: 'live' })).toBe(false);
+    expect(freezeReasonOf({ state: 'live' })).toBeUndefined();
+  });
+
+  it('maps swap outcomes onto the transaction status', () => {
+    expect(swapStatusOf(null)).toBeNull();
+    expect(swapStatusOf('signing')?.text).toBe('Confirm in your wallet');
+    expect(swapStatusOf({ kind: 'simulated' })?.text).toMatch(/no funds moved/);
+    expect(swapStatusOf({ kind: 'sent', hash: '0x01' })?.text).toBe('Waiting for the block');
+    expect(swapStatusOf({ kind: 'rejected', error: { kind: 'reverted', reason: 'Too little received' } })).toMatchObject({ tone: 'bad', text: 'Too little received' });
+  });
+});

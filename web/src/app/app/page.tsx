@@ -1,4 +1,4 @@
-import { MarketsContainer } from '@/interface/containers/MarketsContainer';
+import { MarketsContainer } from '@/interface/containers/markets/MarketsContainer';
 
 export default function AppPage() {
   return (

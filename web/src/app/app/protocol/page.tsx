@@ -1,4 +1,4 @@
-import { ProtocolContainer } from '@/interface/containers/ProtocolContainer';
+import { ProtocolContainer } from '@/interface/containers/protocol/ProtocolContainer';
 
 export default function ProtocolPage() {
   return (

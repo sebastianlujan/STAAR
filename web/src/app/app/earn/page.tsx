@@ -1,4 +1,4 @@
-import { EarnContainer } from '@/interface/containers/EarnContainer';
+import { EarnContainer } from '@/interface/containers/earn/EarnContainer';
 
 export default function EarnPage() {
   return (

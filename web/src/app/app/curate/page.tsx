@@ -1,4 +1,4 @@
-import { CurateContainer } from '@/interface/containers/CurateContainer';
+import { CurateContainer } from '@/interface/containers/curate/CurateContainer';
 
 export default function CuratePage() {
   return (

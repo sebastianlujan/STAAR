@@ -1,12 +1,12 @@
-import { BasketShelfContainer } from '@/interface/containers/BasketShelfContainer';
-import { StoryContainer } from '@/interface/containers/StoryContainer';
-import { HeroContainer } from '@/interface/containers/HeroContainer';
+import { BasketShelfContainer } from '@/interface/containers/landing/BasketShelfContainer';
+import { StoryContainer } from '@/interface/containers/landing/StoryContainer';
+import { HeroContainer } from '@/interface/containers/landing/HeroContainer';
 import { OrbitalDivider } from '@/interface/ui/atoms/OrbitalDivider';
-import { Faq } from '@/interface/ui/organisms/Faq';
-import { FinalCta } from '@/interface/ui/organisms/FinalCta';
-import { HookLifecycle } from '@/interface/ui/organisms/HookLifecycle';
-import { ProtocolActions } from '@/interface/ui/organisms/ProtocolActions';
-import { PlateOne, PlateSeven, PlateThree, PlateTwo } from '@/interface/ui/organisms/LandingPlates';
+import { Faq } from '@/interface/ui/organisms/landing/Faq';
+import { FinalCta } from '@/interface/ui/organisms/landing/FinalCta';
+import { HookLifecycle } from '@/interface/ui/organisms/landing/HookLifecycle';
+import { ProtocolActions } from '@/interface/ui/organisms/landing/ProtocolActions';
+import { PlateOne, PlateSeven, PlateThree, PlateTwo } from '@/interface/ui/organisms/landing/LandingPlates';
 
 export default function LandingPage() {
   return (
