@@ -1,0 +1,13 @@
+{
+  "name": "STARR",
+  "repository": "https://github.com/sebastianlujan/STAAR",
+  "showcase_url": null,
+  "public_demo_url": "https://beans-developments-superb-fold.trycloudflare.com",
+  "documented_local_demo": "http://localhost:8080",
+  "review_date": "2026-12-02",
+  "branch": "feature/web-component-folders",
+  "commit": "e7f77fc27ae2e2b0848fe890298304e867e2f5b2",
+  "initial_porcelain_rows": 240,
+  "fork_chain_id": 466399,
+  "configured_fork_hook": "0x269E0b4D3F70301b7fB22f0441Ff104B67e8aac4"
+}
