@@ -1,5 +1,5 @@
 import type { PoolPort } from '../../application/ports/pool';
-import { BASKET, POOL_ID, TECH, USDG, navOfSnapshot } from './basket';
+import { USDG, demoBasketOf, navOfSnapshot } from './basket';
 import type { DemoEngine } from './engine';
 
 const TICK_SPACING = 60;
@@ -10,12 +10,13 @@ const Q48 = 2 ** 48;
 export function createDemoPool(engine: DemoEngine): PoolPort {
   return {
     capability: () => 'preview',
-    readPool: async () => {
-      const price = (Number(navOfSnapshot(engine.snapshot())) / 1e18) * 1e-12;
+    readPool: async (basket) => {
+      const ref = demoBasketOf(basket);
+      const price = (Number(navOfSnapshot(engine.snapshot(), ref)) / 1e18) * 1e-12;
       return {
-        basket: BASKET,
-        poolId: POOL_ID,
-        currencies: [TECH, USDG],
+        basket: ref.address,
+        poolId: ref.poolId,
+        currencies: [ref.token, USDG],
         tickSpacing: TICK_SPACING,
         sqrtPriceX96: BigInt(Math.round(Math.sqrt(price) * Q48)) * 2n ** 48n,
         tick: Math.floor(Math.log(price) / Math.log(1.0001)),

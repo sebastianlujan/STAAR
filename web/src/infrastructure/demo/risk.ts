@@ -4,18 +4,20 @@ import { calibratedFeeSchedule } from '../../domain/fee';
 import { DEFAULT_HYSTERESIS_S } from '../../domain/grade';
 import { contributionsOf, weightsOf } from '../../domain/risk';
 import { WAD, toWad } from '../../domain/wad';
-import { BASKET, legToken, priceWadOf } from './basket';
+import type { Address } from '../../domain/types';
+import { demoBasketOf, legToken, priceWadOf, scenarioOf } from './basket';
 import type { DemoEngine, EngineSnapshot } from './engine';
-import { BASKET_LEGS, marketVolFor } from './market';
+import { marketVolFor } from './market';
 
 const TRADING_DAYS = 252;
 const GRADE_EVENT_NOTCHES = [10, 7] as const;
 
 const varianceOf = (vol: number) => toWad((vol * vol) / TRADING_DAYS);
 
-function riskOf(snapshot: EngineSnapshot): RiskSnapshot {
-  const { scenario } = snapshot;
-  const legs: LegRisk[] = BASKET_LEGS.map((leg) => ({
+function riskOf(snapshot: EngineSnapshot, basket: Address): RiskSnapshot {
+  const ref = demoBasketOf(basket);
+  const scenario = scenarioOf(snapshot, ref);
+  const legs: LegRisk[] = ref.legs.map((leg) => ({
     symbol: leg.symbol,
     token: legToken(leg).address,
     feed: legToken(leg).address,
@@ -28,9 +30,9 @@ function riskOf(snapshot: EngineSnapshot): RiskSnapshot {
     beta: toWad(leg.beta),
     idio: varianceOf(leg.idioVol),
   }));
-  const marketVariance = varianceOf(marketVolFor(scenario.vol));
+  const marketVariance = varianceOf(marketVolFor(snapshot.scenario.vol));
   return {
-    basket: BASKET,
+    basket: ref.address,
     block: null,
     now: snapshot.now,
     onchain: { notch: scenario.stored.notch ?? 11, frozen: scenario.stored.frozen },
@@ -49,13 +51,15 @@ export function createDemoRisk(engine: DemoEngine): RiskPort {
   return {
     capability: (feature) =>
       feature === 'gradeHistory' ? 'live' : feature === 'refresh' || feature === 'calibratedFees' ? 'preview' : 'unavailable',
-    readRisk: async () => riskOf(engine.snapshot()),
-    watchRisk: () => (onValue) => {
-      onValue(riskOf(engine.snapshot()));
-      return engine.subscribe((snapshot) => onValue(riskOf(snapshot)));
+    readRisk: async (basket) => riskOf(engine.snapshot(), basket),
+    watchRisk: (basket) => (onValue) => {
+      onValue(riskOf(engine.snapshot(), basket));
+      return engine.subscribe((snapshot) => onValue(riskOf(snapshot, basket)));
     },
-    gradeHistory: async (_basket, range): Promise<readonly GradeEvent[]> => {
-      const { now, scenario } = engine.snapshot();
+    gradeHistory: async (basket, range): Promise<readonly GradeEvent[]> => {
+      const snapshot = engine.snapshot();
+      const { now } = snapshot;
+      const scenario = scenarioOf(snapshot, demoBasketOf(basket));
       const current = scenario.stored.notch ?? 11;
       const earlier = GRADE_EVENT_NOTCHES.find((notch) => notch !== current) ?? 10;
       return [
