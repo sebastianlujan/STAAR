@@ -55,7 +55,6 @@
   font-size: 0.75rem;
 }
 
-/* full screen on phones; the sticky header keeps the close button in view */
 @media (max-width: 40rem) {
   .dialog {
     width: 100vw;
