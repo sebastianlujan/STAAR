@@ -14,7 +14,7 @@ test.describe('F2 Sell', () => {
     const ticket = await openTicket(page, info, 'Buy');
     await ticket.getByRole('group', { name: 'Trade side' }).getByRole('button', { name: 'Sell' }).click();
     await expect(ticket.getByRole('heading', { name: 'Sell TECH' })).toBeVisible();
-    await expect(ticket.getByRole('textbox', { name: 'You pay TECH' })).toBeVisible();
+    await expect(ticket.getByRole('textbox', { name: /^You pay.*TECH$/ })).toBeVisible();
     await ticket.getByLabel('You pay').fill('2');
     await expect(ticket.getByText(/You'll receive ≈/)).toContainText('USDG');
     await expect(ticket.getByRole('term').filter({ hasText: 'Min received' })).toBeVisible();
@@ -22,5 +22,14 @@ test.describe('F2 Sell', () => {
     await expect(ticket.getByRole('status').filter({ hasText: 'Simulated, no funds moved' })).toBeVisible();
     await expect(ticket.getByText(/You hold [\d.,]+ TECH/)).toBeVisible();
     await expect(ticket.getByRole('link', { name: 'View in Portfolio' })).toHaveAttribute('href', '/app/portfolio');
+  });
+
+  test('Half and Max fill the amount from the demo holding', async ({ page }) => {
+    await gotoBasket(page, 'TECH', 'sell');
+    const ticket = page.getByRole('complementary', { name: 'Sell TECH ticket' });
+    await ticket.getByRole('button', { name: 'Half' }).click();
+    await expect(ticket.getByLabel('You pay')).toHaveValue('12.5');
+    await ticket.getByRole('button', { name: 'Max' }).click();
+    await expect(ticket.getByLabel('You pay')).toHaveValue('25');
   });
 });

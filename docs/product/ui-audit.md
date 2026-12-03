@@ -166,7 +166,8 @@ Each is one PR under 400 lines; the matching `test.fail` flips to a pass.
 | 7 | Done | The phone Buy / Sell bar sits flush on the bottom tabs and owns the safe-area inset when tabs hide; `basket.spec.ts` checks both stay usable |
 | 10 | Done | Risk grade card, money flow and FAQ chips sit in one closed "How it works" `Disclosure`; the ladder is only on Protocol |
 | 12 | Done | After a simulated or confirmed Buy / Sell the ticket reads "You hold N TECH · View in Portfolio" (demo applies the fill to the demo book); `buy.spec.ts`, `sell.spec.ts` |
-| 13 | Done | "Earn on this pool" and "Curate this basket" under the trade card; Curate opens the basket's seat via `?basket=`, Earn has no per-pool link yet |
+| 13 | Done | "Earn on this pool" and "Curate this basket" under the trade card; both pass `?basket=`: Curate opens that seat, Earn opens that pool's Add panel and scrolls to it; `basket.spec.ts`, `earn.spec.ts` |
 | 6 | Done | No floating badge: the data source chip (checking, fork live, fork offline) sits in the top bar beside the network pill; demo is labelled once, by the Simulation pill |
 | 11 | Done | A `Glossary` line of `Hint` terms under the Earn, Curate and Protocol intros: grade, notch, NAV, seat, rent, in kind. Keeper actions already read plain verb, then code name ("Refresh grade" `poke`) |
-| 15 | Done for Earn | Demo LP add / remove take input and simulate like Buy ("Simulated, no funds moved"), with Half / Max from the demo balances; `earn.spec.ts`. Buy's Half / Max stays with the trade ticket work |
+| 15 | Done | Demo LP add / remove take input and simulate like Buy ("Simulated, no funds moved"), with Half / Max from the demo balances; the Buy / Sell ticket reads the same demo book, so its Half / Max show too; `earn.spec.ts`, `buy.spec.ts`, `sell.spec.ts` |
+| Safe area | Done | The viewport sets `viewport-fit=cover`, so the `env(safe-area-inset-*)` rules apply; the body, top bars, bottom tabs, phone trade bar and sheet, and full-screen chart dialog pad the side and top insets so landscape content clears the notch; `navigation.spec.ts` |

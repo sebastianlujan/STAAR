@@ -4,6 +4,11 @@ import { BASKETS, type BasketSymbol, expectNoHorizontalScroll, gotoBasket, isPho
 const SECTIONS = ['Baskets', 'Portfolio', 'Earn', 'Curate', 'Protocol'];
 
 test.describe('Navigation', () => {
+  test('the viewport covers the notch so safe-area insets apply', async ({ page }) => {
+    await page.goto('/app');
+    await expect(page.locator('meta[name="viewport"]')).toHaveAttribute('content', /viewport-fit=cover/);
+  });
+
   test('top bar on desktop, bottom tabs on phone, reach every section', async ({ page }, info) => {
     await page.goto('/app');
     const top = page.getByRole('banner').getByRole('navigation', { name: 'App' });
