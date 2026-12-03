@@ -1,0 +1,43 @@
+.difficulty {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--muted);
+  font: 600 0.6875rem/1 var(--font-sans), system-ui, sans-serif;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.dots {
+  display: inline-flex;
+  gap: 3px;
+}
+
+.dots i {
+  width: 6px;
+  height: 6px;
+  border: 1px solid var(--ice);
+  border-radius: 50%;
+}
+
+.dots i[data-on='true'] {
+  background: var(--ice);
+}
+
+.difficulty[data-level='3'] .dots i {
+  border-color: var(--copper);
+}
+
+.difficulty[data-level='3'] .dots i[data-on='true'] {
+  background: var(--copper);
+}
+
+.hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
