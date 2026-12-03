@@ -59,7 +59,13 @@ interface IStarrSeatAuction {
   /// @param _termEnd When the term ends
   event Settled(address indexed _basket, address indexed _manager, uint256 _rent, uint40 _termEnd);
 
-  /// @notice Emitted when an outbid bidder withdraws a refund
+  /// @notice Emitted when activation expires and the full winning bid becomes withdrawable
+  /// @param _basket The basket
+  /// @param _bidder The high bidder whose bid was refunded
+  /// @param _amount The credit in currency1 units
+  event AuctionExpired(address indexed _basket, address indexed _bidder, uint256 _amount);
+
+  /// @notice Emitted when a bidder withdraws a refund
   /// @param _bidder The bidder
   /// @param _amount The refund, in currency1 units
   event RefundWithdrawn(address indexed _bidder, uint256 _amount);
@@ -125,8 +131,9 @@ interface IStarrSeatAuction {
   /// @param _amount The bid, in currency1 units
   function bid(address _basket, uint256 _amount) external;
 
-  /// @notice Seats a basket's high bidder for `TERM_DURATION` and closes its auction
-  /// @dev Anyone may call it once the auction has ended; it reads no oracle
+  /// @notice Finalizes a basket's auction permissionlessly after bidding closes
+  /// @dev Before the activation deadline the grade must be healthy. At or after the deadline the winning
+  ///      bid is credited to refunds without consulting the oracle or changing previously earned rent.
   /// @param _basket The basket
   function settle(address _basket) external;
 
@@ -170,6 +177,10 @@ interface IStarrSeatAuction {
   /// @notice Returns how long an auction runs from its first bid
   /// @return _duration The duration, in seconds
   function AUCTION_DURATION() external view returns (uint40 _duration);
+
+  /// @notice Duration after bidding ends during which the winning seat can be activated
+  /// @return _duration The activation window in seconds
+  function ACTIVATION_WINDOW() external view returns (uint40 _duration);
 
   /// @notice Returns how long a winner holds the seat
   /// @return _duration The duration, in seconds

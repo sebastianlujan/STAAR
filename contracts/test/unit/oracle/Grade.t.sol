@@ -164,6 +164,23 @@ contract UnitGrade is Test {
     assertFalse(_frozen);
   }
 
+  function test_WhenAnAssetLosesFortyPercentItsGradeWorsensAndPersists() external {
+    _day(0, 100e8, 100e8, 100e8);
+    _day(1, 100e8, 100e8, 100e8);
+    _oracle.poke(address(_single));
+    (uint8 _before, bool _frozenBefore) = _oracle.riskOf(address(_single));
+    assertFalse(_frozenBefore);
+    _day(2, 100e8, 60e8, 100e8);
+    _oracle.poke(address(_single));
+    (uint8 _after, bool _frozenAfter) = _oracle.riskOf(address(_single));
+    assertFalse(_frozenAfter);
+    assertGt(_after, _before);
+    _day(3, 100e8, 60e8, 100e8);
+    _oracle.poke(address(_single));
+    (uint8 _next,) = _oracle.riskOf(address(_single));
+    assertEq(_next, _after);
+  }
+
   function test_WhenRiskOfIsCalled() external {
     _simulate(250);
     _oracle.poke(address(_single));

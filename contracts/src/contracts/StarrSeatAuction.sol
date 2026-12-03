@@ -48,6 +48,8 @@ contract StarrSeatAuction is SafeCallback, IStarrSeatAuction {
   uint256 internal constant _MIN_INCREMENT_BPS = 500;
   /// @notice Anti-sniping window: a bid closer than this to the end moves the end to now plus this
   uint40 internal constant _EXTENSION = 5 minutes;
+  /// @inheritdoc IStarrSeatAuction
+  uint40 public constant ACTIVATION_WINDOW = 1 hours;
   /// @notice Longest auction or term, so end times cannot overflow uint40
   uint40 internal constant _MAX_DURATION = 365 days;
   /// @notice The tip basis: a drip tips `KEEPER_TIP` per this much time since the last payout, counting at most this
@@ -166,6 +168,15 @@ contract StarrSeatAuction is SafeCallback, IStarrSeatAuction {
     Auction memory _winning = _seat.auction;
     if (_winning.bidder == address(0)) revert StarrSeatAuction_NoAuction();
     if (block.timestamp < _winning.end) revert StarrSeatAuction_AuctionNotEnded();
+
+    if (block.timestamp >= uint256(_winning.end) + ACTIVATION_WINDOW) {
+      delete _seat.auction;
+      refunds[_winning.bidder] += _winning.amount;
+      emit AuctionExpired(_basket, _winning.bidder, _winning.amount);
+      return;
+    }
+    (, bool _frozen) = _RISK_READER.riskOf(_basket);
+    if (_frozen) revert StarrSeatAuction_Frozen();
 
     uint40 _termEnd = uint40(block.timestamp) + TERM_DURATION;
     _seat.term = Term({manager: _winning.bidder, end: _termEnd});

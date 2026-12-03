@@ -29,10 +29,10 @@ UnitSample
 ├── when an asset is sampled for the first time
 │   └── it should set the reference, keep the sample count at zero and emit Sampled
 ├── when a return is at least plus one half
-│   └── it should drop the return but advance the reference
+│   └── it should count the return and advance the reference
 ├── when a return is at most minus one half
-│   └── it should drop the return but advance the reference
+│   └── it should count the return and advance the reference
 ├── when a return is just under one half
 │   └── it should count the return
-└── when the market return is dropped
-    └── it should not count the asset return
+└── when the market has a large return
+    └── it should count the paired asset return
