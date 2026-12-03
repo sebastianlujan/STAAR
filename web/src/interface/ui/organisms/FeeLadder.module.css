@@ -59,7 +59,7 @@
   background: var(--ice);
 }
 
-.rung[data-state='planned'] {
+.rung[data-state='unreachable'] {
   opacity: 0.45;
 }
 

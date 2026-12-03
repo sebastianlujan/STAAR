@@ -1,6 +1,7 @@
 import type { Letter, Notch, Seconds, Wad } from './types';
 
 export const LETTERS = ['A+', 'A', 'A-', 'B+', 'B', 'B-', 'C+', 'C', 'C-', 'D+', 'D', 'D-'] as const satisfies readonly Letter[];
+// StarrRiskOracle._notchOf: base 1/4/7/10 plus _adjustment, which is only 0 or +1, so 0/3/6/9 never apply
 export const REACHABLE_NOTCHES = [1, 2, 4, 5, 7, 8, 10, 11] as const satisfies readonly Notch[];
 export const DEFAULT_HYSTERESIS_S: Seconds = 432_000;
 export const MIN_SAMPLES = 30;
