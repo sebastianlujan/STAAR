@@ -4,6 +4,7 @@ import { useState } from 'react';
 import type { Address } from '../../domain/types';
 import { Skeleton } from '../ui/atoms/Skeleton';
 import { BasketHeader } from '../ui/organisms/BasketHeader';
+import type { TradeSide } from '../ui/organisms/TradeCard';
 import { BasketExplainersContainer } from './BasketExplainersContainer';
 import { BasketChartContainer } from './BasketChartContainer';
 import { basketHeaderProps, type Scrub } from './basketHeaderProps';
@@ -12,7 +13,7 @@ import { TradePanelContainer } from './TradePanelContainer';
 import { useNav, useRisk } from './useBasket';
 import styles from './BasketContainer.module.css';
 
-export function BasketContainer({ address }: { address: Address }) {
+export function BasketContainer({ address, side }: { address: Address; side: TradeSide }) {
   const nav = useNav(address);
   const risk = useRisk(address);
   const [scrub, setScrub] = useState<Scrub | null>(null);
@@ -20,14 +21,14 @@ export function BasketContainer({ address }: { address: Address }) {
   if (nav.status === 'error' || risk.status === 'error') return <p role="alert">This basket was not found or cannot be read right now.</p>;
   if (nav.status === 'loading' || risk.status === 'loading') return <Skeleton lines={4} label="Loading basket" />;
   return (
-    <>
-      <BasketHeader {...basketHeaderProps(nav.value, risk.value, scrub)} />
-      <div className={styles.layout}>
+    <div className={styles.layout}>
+      <div className={styles.main}>
+        <BasketHeader {...basketHeaderProps(nav.value, risk.value, scrub)} />
         <BasketChartContainer address={address} symbol={nav.value.symbol} onScrub={setScrub} />
-        <TradePanelContainer address={address} symbol={nav.value.symbol} risk={risk.value} />
+        <BasketExplainersContainer address={address} />
+        <ShortPreviewContainer address={address} symbol={nav.value.symbol} />
       </div>
-      <BasketExplainersContainer address={address} />
-      <ShortPreviewContainer address={address} symbol={nav.value.symbol} />
-    </>
+      <TradePanelContainer address={address} symbol={nav.value.symbol} risk={risk.value} side={side} />
+    </div>
   );
 }

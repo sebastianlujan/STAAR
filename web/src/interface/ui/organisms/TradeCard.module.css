@@ -1,0 +1,119 @@
+.card {
+  position: sticky;
+  top: var(--nav-h);
+  display: grid;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--panel);
+  font-variant-numeric: tabular-nums;
+  transition: background-color var(--dur-ui) var(--ease-out-expo);
+}
+
+.card[data-frozen='true'] {
+  background: color-mix(in srgb, var(--ice) 8%, var(--panel));
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-4) var(--space-5) 0;
+}
+
+.tabs {
+  flex: 1;
+}
+
+.tabs > * {
+  display: grid;
+  grid-auto-columns: 1fr;
+  grid-auto-flow: column;
+  padding: var(--space-1);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+}
+
+.close {
+  display: none;
+}
+
+.body {
+  padding: var(--space-5);
+}
+
+.foot {
+  display: grid;
+  justify-items: center;
+  padding: var(--space-3) var(--space-5);
+  border-top: 1px solid var(--line);
+}
+
+.foot button {
+  min-height: 44px;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font: 500 0.875rem/1 var(--font-sans), system-ui, sans-serif;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+  transition: color var(--dur-ui) var(--ease-out-expo);
+}
+
+.foot button:hover {
+  color: var(--ink);
+}
+
+.bar {
+  display: none;
+}
+
+@media (max-width: 949px) {
+  .card {
+    position: fixed;
+    inset: auto 0 calc(var(--tabs-height, 0px) + env(safe-area-inset-bottom));
+    z-index: 16;
+    max-height: 85dvh;
+    overflow-y: auto;
+    border-radius: var(--radius-md) var(--radius-md) 0 0;
+    transform: translateY(100%);
+    visibility: hidden;
+    transition: transform var(--dur-ui) var(--ease-out-expo), visibility var(--dur-ui);
+  }
+
+  .card[data-open='true'] {
+    transform: none;
+    visibility: visible;
+  }
+
+  .close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 44px;
+    min-height: 44px;
+    border: 0;
+    background: transparent;
+    color: var(--ink);
+    cursor: pointer;
+  }
+
+  .bar {
+    position: fixed;
+    inset: auto 0 calc(var(--tabs-height, 0px) + env(safe-area-inset-bottom));
+    z-index: 15;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--space-3);
+    padding: var(--space-3) var(--space-4);
+    border-top: 1px solid var(--line);
+    background: var(--bg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card,
+  .foot button {
+    transition: none;
+  }
+}

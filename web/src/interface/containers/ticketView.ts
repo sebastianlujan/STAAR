@@ -43,6 +43,9 @@ export function ctaOf({ action, short, frozen, capability, simulated, wallet, ha
   return { label: simulated ? `Simulate ${verb.toLowerCase()}` : verb, reason: null, disabled: false };
 }
 
+// the ?side= deep link: only an exact "sell" opens on Sell
+export const sideOf = (param: string | string[] | undefined): 'buy' | 'sell' => (param === 'sell' ? 'sell' : 'buy');
+
 export const isFrozen = (freeze: FreezeView): boolean => !swapsOpen(freeze);
 
 export function freezeReasonOf(freeze: FreezeView): string | undefined {

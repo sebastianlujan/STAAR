@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { WalletState } from '../../application/ports/wallet';
 import type { SwapQuote } from '../../application/use-cases/quoteSwap';
-import { ctaOf, freezeReasonOf, isFrozen, quoteRowsOf, swapStatusOf, type CtaInput } from './ticketView';
+import { ctaOf, freezeReasonOf, isFrozen, quoteRowsOf, sideOf, swapStatusOf, type CtaInput } from './ticketView';
 
 const connected: WalletState = { kind: 'connected', address: '0x0000000000000000000000000000000000000001', onForkChain: true };
 const base: CtaInput = { action: 'buy', short: null, frozen: false, capability: 'live', simulated: false, wallet: connected, hasQuote: true, amountValid: true };
@@ -57,6 +57,16 @@ describe('quoteRowsOf', () => {
     expect(rows.priceImpact).toBe('1.23% · thin liquidity');
     expect(rows.minReceived).toBe('0.079 TECH');
     expect(quoteRowsOf(ok('seatHolder'), 0n, { kind: 'ungraded' }).fee).toMatchObject({ letter: null, recipient: 'seatHolder' });
+  });
+});
+
+describe('sideOf', () => {
+  it('preselects the side from the query and falls back to buy', () => {
+    expect(sideOf('sell')).toBe('sell');
+    expect(sideOf('buy')).toBe('buy');
+    expect(sideOf(undefined)).toBe('buy');
+    expect(sideOf(['sell', 'buy'])).toBe('buy');
+    expect(sideOf('SELL')).toBe('buy');
   });
 });
 
