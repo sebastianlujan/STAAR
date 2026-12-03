@@ -48,6 +48,8 @@ contract Deploy is Script {
   string internal constant _BASKET_SYMBOL = 'TECH';
   /// @notice Robinhood Chain mainnet
   uint256 internal constant _MAINNET = 4663;
+  /// @notice Robinhood Chain testnet
+  uint256 internal constant _TESTNET = 46_630;
   /// @notice The reviewers' anvil fork of mainnet, a separate id so its transactions cannot replay on mainnet
   uint256 internal constant _FORK = 466_399;
 
