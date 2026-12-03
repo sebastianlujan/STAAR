@@ -20,6 +20,6 @@ export function DataSourceBadgeContainer() {
 
   useEffect(() => (source?.kind === 'fork' ? source.watchHealth(setHealth, () => setHealth('offline')) : undefined), [source]);
 
-  // the top bar pill already says Simulation; the floating badge only reports fork health
+  // demo is labelled once, by the Simulation pill beside it; this chip reports detection and fork health
   return source?.kind === 'demo' ? null : <DataSourceBadge {...badgeOf(source, health)} />;
 }

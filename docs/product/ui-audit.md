@@ -167,4 +167,6 @@ Each is one PR under 400 lines; the matching `test.fail` flips to a pass.
 | 10 | Done | Risk grade card, money flow and FAQ chips sit in one closed "How it works" `Disclosure`; the ladder is only on Protocol |
 | 12 | Done | After a simulated or confirmed Buy / Sell the ticket reads "You hold N TECH · View in Portfolio" (demo applies the fill to the demo book); `buy.spec.ts`, `sell.spec.ts` |
 | 13 | Done | "Earn on this pool" and "Curate this basket" under the trade card; Curate opens the basket's seat via `?basket=`, Earn has no per-pool link yet |
-| 6, 11, 15 | Open | Floating demo badge, glossary, demo LP input and Half / Max |
+| 6 | Done | No floating badge: the data source chip (checking, fork live, fork offline) sits in the top bar beside the network pill; demo is labelled once, by the Simulation pill |
+| 11 | Done | A `Glossary` line of `Hint` terms under the Earn, Curate and Protocol intros: grade, notch, NAV, seat, rent, in kind. Keeper actions already read plain verb, then code name ("Refresh grade" `poke`) |
+| 15 | Done for Earn | Demo LP add / remove take input and simulate like Buy ("Simulated, no funds moved"), with Half / Max from the demo balances; `earn.spec.ts`. Buy's Half / Max stays with the trade ticket work |
