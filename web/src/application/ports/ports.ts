@@ -1,3 +1,4 @@
+import type { FactoryPort } from './factory';
 import type { MarketDataPort } from './marketData';
 import type { PoolPort } from './pool';
 import type { RiskPort } from './risk';
@@ -12,4 +13,5 @@ export type Ports = {
   seat: SeatPort;
   trade: TradePort;
   shortMarket: ShortMarketPort;
+  factory: FactoryPort;
 };

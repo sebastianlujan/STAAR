@@ -280,7 +280,7 @@ oracle `poke(address basket)` (`0xb1a997ac`). Anyone may call it.
 
 The factory creates basket tokens only. It is ownerless and immutable. Anyone may call every step.
 
-1. Pick legs registered in the oracle (oracle `feedOf(address leg)` (`0x4b45e8a6`) is non-zero) and their units per 1e18 shares.
+1. Pick legs registered in the oracle (oracle `assets()` (`0x71a97305`) lists them; `feedOf(address leg)` (`0x4b45e8a6`) is non-zero) and their units per 1e18 shares.
 2. Mine a salt off-chain so the basket sorts below USDG: `address(uint160(uint256(keccak256(0xff ++ factory ++ keccak256(abi.encode(creator, predecessor, salt)) ++ initCodeHash))))` must be below `QUOTE()`, where `creator` is the account that will call `createBasket` and `initCodeHash` comes from factory `basketInitCodeHash(string name, string symbol, address[] legs, uint256[] units)` (`0xd24409dd`). Binding the creator and predecessor stops a front-runner from taking the address or rewriting the predecessor; `creatorOf(address basket)` (`0xdea5c2e0`) returns the creator.
 3. factory `createBasket(string name, string symbol, address[] legs, uint256[] units, bytes32 salt, address predecessor) returns (address basket)` (`0xc057497b`).
    - Name and symbol are at most 32 bytes. `predecessor` is zero or an earlier basket, the version link for a rebalance.

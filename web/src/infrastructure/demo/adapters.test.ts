@@ -83,3 +83,15 @@ describe('scenario', () => {
     expect(gradeViewOf((await risk.readRisk(BASKET)).stored)).toMatchObject({ letter: 'C' });
   });
 });
+
+describe('factory', () => {
+  it('lists every demo leg but the market factor, and simulates a create into the session list', async () => {
+    const { factory } = demo();
+    const assets = await factory.listAssets();
+    expect(assets.map((a) => a.token.symbol)).not.toContain('SPY');
+    expect(assets.every((a) => a.priceWad !== null && a.priceWad > 0n)).toBe(true);
+    const [qqq] = assets;
+    expect(await factory.createBasket([qqq?.token.address ?? '0x'], [WAD], 'Mine', 'MINE')).toEqual({ kind: 'simulated' });
+    expect(factory.simulated()).toEqual([{ address: '0x0000000000000000000000000000000000000c01', symbol: 'MINE', legs: [{ token: qqq?.token, units: WAD }] }]);
+  });
+});
