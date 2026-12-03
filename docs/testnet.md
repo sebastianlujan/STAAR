@@ -32,7 +32,7 @@ All commands run from `contracts/` unless noted. Nothing here takes a key on the
    pnpm deploy:testnet
    ```
 
-   It prints `export DEMO_HOOK=…` and `export DEMO_BASKET=…`; paste both before the seed and the smoke run.
+   It prints `export DEMO_HOOK=…` and `export DEMO_BASKET=…`; paste both before the seed and the smoke run. With `--broadcast` it also adds the oracle, factory, hook, seat, basket and pool id to `contracts/deployments/46630.json`, which the gateway's config is built from.
 6. **Seed liquidity.** Without it the pool's price is unanchored. The seed mints the legs and 10,000 USDG from the faucets, mints 5 basket shares, and adds a position ten tick spacings either side of NAV through the PositionManager, paid with Permit2. The broadcaster keeps the position:
 
    ```sh
@@ -45,6 +45,8 @@ All commands run from `contracts/` unless noted. Nothing here takes a key on the
    ```sh
    pnpm smoke:testnet
    ```
+
+9. **Gateway** (from the repo root, with `STARR_UPSTREAM_RPC` in `.env`): `pnpm testnet:gateway` builds `/config.json` from both deployment files and serves the app, `/rpc` and `/config.json` for 46630 on `127.0.0.1:$STARR_PORT`. See [ops/fork](../ops/fork/README.md#testnet-gateway).
 
 Both deploy scripts verify on Blockscout (`explorer.testnet.chain.robinhood.com`). To rehearse everything on a fork of 46630 with synthetic history in place of step 4, including the seed and the smoke run:
 

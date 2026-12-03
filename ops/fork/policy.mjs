@@ -14,9 +14,21 @@ export const ALLOWED = new Set([
 export const rpcError = (id, code, message) => ({ jsonrpc: '2.0', id: id ?? null, error: { code, message } });
 const okId = (id) => id == null || typeof id === 'string' || typeof id === 'number';
 
+const QUANTITY = /^0x(0|[1-9a-fA-F][0-9a-fA-F]*)$/;
+
+// The testnet gateway's `eth_getLogs` rule: one block hash, or hex bounds at most `maxRange` blocks apart, never a tag.
+export function boundedLogs(params, maxRange) {
+  const f = params[0];
+  if (params.length !== 1 || !f || typeof f !== 'object' || Array.isArray(f)) return false;
+  if (f.blockHash !== undefined) return f.fromBlock === undefined && f.toBlock === undefined && /^0x[0-9a-fA-F]{64}$/.test(f.blockHash);
+  if (!QUANTITY.test(f.fromBlock) || !QUANTITY.test(f.toBlock)) return false;
+  const span = BigInt(f.toBlock) - BigInt(f.fromBlock);
+  return span >= 0n && span < BigInt(maxRange);
+}
+
 // Splits a parsed body into replies decided here (`out`) and rebuilt requests to forward
 // (`pass`, as [index, request]). Returns null for an empty or oversized batch.
-export function vet(body) {
+export function vet(body, { maxLogRange } = {}) {
   const batch = Array.isArray(body);
   const items = batch ? body : [body];
   if (items.length === 0 || items.length > MAX_BATCH) return null;
@@ -25,8 +37,13 @@ export function vet(body) {
   items.forEach((it, i) => {
     const id = okId(it?.id) ? (it?.id ?? null) : null;
     if (!it || typeof it !== 'object' || typeof it.method !== 'string' || !okId(it.id)) out[i] = rpcError(id, -32600, 'invalid request');
-    else if (!ALLOWED.has(it.method)) out[i] = rpcError(id, -32601, 'method not allowed');
-    else pass.push([i, { jsonrpc: '2.0', id, method: it.method, params: Array.isArray(it.params) ? it.params : [] }]);
+    else {
+      const params = Array.isArray(it.params) ? it.params : [];
+      const logs = maxLogRange && it.method === 'eth_getLogs';
+      if (!ALLOWED.has(it.method) && !logs) out[i] = rpcError(id, -32601, 'method not allowed');
+      else if (logs && !boundedLogs(params, maxLogRange)) out[i] = rpcError(id, -32602, `eth_getLogs needs a blockHash or hex fromBlock and toBlock at most ${maxLogRange} blocks apart`);
+      else pass.push([i, { jsonrpc: '2.0', id, method: it.method, params }]);
+    }
   });
   return { batch, out, pass };
 }

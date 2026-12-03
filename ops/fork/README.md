@@ -91,3 +91,24 @@ Allowed: reads, plus what a wallet needs to sign locally and broadcast (`eth_sen
 - `eth_getLogs`: unbounded range scans against the fork upstream.
 
 The faucet never exposes signing. It builds fixed transfers itself and sends them one at a time with a local `eth_sendTransaction` straight to anvil, never through `/rpc`. The `faucet` account must be one anvil can sign for (a dev account, or one the operator impersonates) and must hold the tokens. Rate limits key on the `cf-connecting-ip` header that Cloudflare sets, falling back to the socket address; they live in memory and reset on restart.
+
+## Testnet gateway
+
+The same `serve.mjs` with `STARR_MODE=testnet` is the gateway for Robinhood Chain testnet (46630): the same routes and static web root, with a keyed upstream RPC in place of anvil. Fork mode is unchanged when `STARR_MODE` is unset.
+
+```sh
+pnpm testnet:gateway   # builds the config, then serves on 127.0.0.1:$STARR_PORT
+```
+
+`ops/fork/testnet-config.mjs` builds the config from `contracts/deployments/46630.json` (phase A's stand-ins plus the stack phase B deployed), `infra/keeper/deployments/46630.json` (leg symbols, checked against the feeds and the hook) and the periphery in `config.example.json`, which 46630 shares with 4663. It refuses files that are incomplete or disagree. The `*.example.json` files next to them are the test fixtures. The server reads the result as is, like the fork's config.
+
+| Env | Default | Meaning |
+| --- | --- | --- |
+| `STARR_MODE` | unset | `testnet` turns on the gateway |
+| `STARR_UPSTREAM_RPC` | none, required | 46630 JSON-RPC URL, for example Alchemy's; it carries the key, so it is never logged |
+| `STARR_MAX_LOG_RANGE` | `5000` | Most blocks one `eth_getLogs` may span |
+| `STARR_CONFIG` | `ops/fork/.run/config-46630.json` | Built config, gitignored |
+
+`STARR_PORT` and `STARR_WEB_ROOT` work as above; set another port when the fork runs on the same machine.
+
+Security model: the allowlist above applies unchanged, and the upstream key stays in the server's environment. `eth_getLogs` is the one addition: it passes only for a `blockHash` or hex `fromBlock` and `toBlock` at most `STARR_MAX_LOG_RANGE` blocks apart, so tags such as `latest` and `earliest`, and open ranges, get `-32602` before reaching the upstream. The server binds 127.0.0.1; put a tunnel or reverse proxy in front of it. `/faucet` answers 503 until the testnet faucet is configured.

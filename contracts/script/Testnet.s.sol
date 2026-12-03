@@ -9,6 +9,7 @@ import {IERC20} from 'forge-std/interfaces/IERC20.sol';
 import {IPoolManager} from '@uniswap/v4-core/src/interfaces/IPoolManager.sol';
 import {StateLibrary} from '@uniswap/v4-core/src/libraries/StateLibrary.sol';
 import {TickMath} from '@uniswap/v4-core/src/libraries/TickMath.sol';
+import {PoolId} from '@uniswap/v4-core/src/types/PoolId.sol';
 import {PoolKey} from '@uniswap/v4-core/src/types/PoolKey.sol';
 import {Actions} from '@uniswap/v4-periphery/src/libraries/Actions.sol';
 import {LiquidityAmounts} from '@uniswap/v4-periphery/src/libraries/LiquidityAmounts.sol';
@@ -130,7 +131,26 @@ contract Testnet is Deploy {
     console.log(string.concat('export DEMO_BASKET=', vm.toString(address(_d.basket))));
     if (vm.isContext(VmSafe.ForgeContext.ScriptBroadcast)) {
       vm.writeJson(string.concat('"', vm.toString(address(_d.hook)), '"'), _KEEPER_PATH, '.hook');
+      _writeDeployment(_p, _d);
     }
+  }
+
+  /// @dev Rewrites phase A's file with the deployed stack, which the testnet gateway's `/config.json` is built from
+  function _writeDeployment(DeploymentParams memory _p, Deployment memory _d) internal {
+    string memory _out = 'deployment';
+    vm.serializeAddress(_out, 'marketFeed', _p.marketFeed);
+    vm.serializeAddress(_out, 'feeds', _p.feeds);
+    vm.serializeAddress(_out, 'tokens', _p.tokens);
+    vm.serializeAddress(_out, 'quote', _p.quote);
+    vm.serializeAddress(_out, 'oracle', address(_d.oracle));
+    vm.serializeAddress(_out, 'factory', address(_d.factory));
+    vm.serializeAddress(_out, 'hook', address(_d.hook));
+    vm.serializeAddress(_out, 'seat', address(_d.hook.SEATS()));
+    vm.serializeAddress(_out, 'basket', address(_d.basket));
+    vm.serializeString(_out, 'name', _BASKET_NAME);
+    vm.serializeString(_out, 'symbol', _BASKET_SYMBOL);
+    _out = vm.serializeBytes32(_out, 'poolId', PoolId.unwrap(_d.hook.poolKeyOf(address(_d.basket)).toId()));
+    vm.writeJson(_out, _STAND_INS_PATH);
   }
 
   /// @notice After phase B, with its `DEMO_HOOK` and `DEMO_BASKET` exports: seeds the basket's pool from the

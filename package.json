@@ -7,7 +7,8 @@
     "fork:up": "node --env-file-if-exists=.env ops/fork/up.mjs",
     "prepare": "husky",
     "test:keeper": "pnpm --filter @starr/keeper test && pnpm --filter @starr/keeper typecheck",
-    "test:web": "node --test web/grade-card/*.test.mjs ops/fork/*.test.mjs"
+    "test:web": "node --test web/grade-card/*.test.mjs ops/fork/*.test.mjs",
+    "testnet:gateway": "node --env-file-if-exists=.env ops/fork/testnet-config.mjs && STARR_MODE=testnet node --env-file-if-exists=.env ops/fork/serve.mjs"
   },
   "lint-staged": {
     "contracts/**/*.sol": [
