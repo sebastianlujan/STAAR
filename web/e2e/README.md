@@ -16,3 +16,4 @@ STARR_E2E_FORK_ORIGIN=http://127.0.0.1:8095 pnpm --filter @starr/web test:e2e:fo
 - An injected EIP-1193 provider (`wallet.ts`) answers the account and chain methods, signs in the Node process with viem's local account and broadcasts `eth_sendRawTransaction`, since the fork's `/rpc` denies `eth_sendTransaction`. Other requests go to the app's `/rpc`.
 - Specs run in file order on one account: Earn deposits TECH that the trade spec bought. Addresses come from `/config.json`, and every spec checks its effect with `/rpc` reads.
 - Curate is read-only: the shared fork's seat stays free for reviewers, so the suite never bids.
+- Create a basket sends its three steps (create, initialize the pool at NAV, poke the grade) and leaves a new basket on the fork each run, under a fresh `E2E…` symbol. A revert names the step that failed, such as an initialize refused on a stale feed.
