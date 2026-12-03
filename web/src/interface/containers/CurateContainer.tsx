@@ -37,9 +37,9 @@ function SeatContainer({ row }: { row: CurateRow }) {
 }
 
 // one seat at a time: each card carries a bid form, so five stacked cards read badly on a phone
-export function CurateContainer() {
+export function CurateContainer({ basket }: { basket?: string }) {
   const curate = useCurate();
-  const [picked, setPicked] = useState<Address | null>(null);
+  const [picked, setPicked] = useState<string | null>(basket ?? null);
   if (curate.status === 'loading') return <Skeleton lines={5} label="Loading seats" />;
   if (curate.status === 'error') return <p role="alert">Seats could not be read. Retrying.</p>;
   const row = pickedRow(curate.value, picked);
@@ -49,7 +49,7 @@ export function CurateContainer() {
       {curate.value.length > 1 ? (
         <label className={styles.picker}>
           <span>Basket</span>
-          <select value={row.address} onChange={(e) => setPicked(e.target.value as Address)}>
+          <select value={row.address} onChange={(e) => setPicked(e.target.value)}>
             {seatOptionsOf(curate.value).map(({ value, label }) => (
               <option key={value} value={value}>
                 {label}

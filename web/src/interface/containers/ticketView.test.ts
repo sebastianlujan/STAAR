@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { WalletState } from '../../application/ports/wallet';
 import type { SwapQuote } from '../../application/use-cases/quoteSwap';
 import { parseAmount } from '../../domain/amount';
-import { ctaOf, fillOf, freezeReasonOf, isFrozen, quoteNoteOf, quoteRowsOf, refreshable, sideOf, swapStatusOf, vsNavOf, type CtaInput } from './ticketView';
+import { ctaOf, fillOf, freezeReasonOf, heldTextOf, isFrozen, quoteNoteOf, quoteRowsOf, refreshable, sideOf, swapStatusOf, vsNavOf, type CtaInput } from './ticketView';
 
 const connected: WalletState = { kind: 'connected', address: '0x0000000000000000000000000000000000000001', onForkChain: true };
 const base: CtaInput = { action: 'buy', short: null, frozen: false, capability: 'live', simulated: false, wallet: connected, hasQuote: true, amountValid: true };
@@ -135,5 +135,20 @@ describe('freeze and swap status', () => {
     expect(swapStatusOf({ kind: 'simulated' })?.text).toMatch(/no funds moved/);
     expect(swapStatusOf({ kind: 'sent', hash: '0x01' })?.text).toBe('Waiting for the block');
     expect(swapStatusOf({ kind: 'rejected', error: { kind: 'reverted', reason: 'Too little received' } })).toMatchObject({ tone: 'bad', text: 'Too little received' });
+  });
+});
+
+describe('heldTextOf', () => {
+  const wad = (value: string) => parseAmount(value, 18) ?? 0n;
+  const base = { balance: wad('25'), amountIn: wad('2'), amountOut: wad('0.5'), symbol: 'TECH' };
+
+  it('states the read balance after a confirmed trade', () => {
+    expect(heldTextOf({ ...base, side: 'buy', simulated: false })).toBe('You hold 25 TECH');
+  });
+
+  it('applies a simulated buy or sell to the demo book', () => {
+    expect(heldTextOf({ ...base, side: 'buy', simulated: true })).toBe('You hold 25.5 TECH');
+    expect(heldTextOf({ ...base, side: 'sell', simulated: true })).toBe('You hold 23 TECH');
+    expect(heldTextOf({ ...base, side: 'sell', simulated: true, amountIn: wad('30') })).toBe('You hold 0 TECH');
   });
 });

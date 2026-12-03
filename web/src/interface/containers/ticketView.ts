@@ -2,7 +2,7 @@ import type { Capability, TxResult } from '../../application/ports/capability';
 import type { TxState, WalletState } from '../../application/ports/wallet';
 import type { SwapQuote } from '../../application/use-cases/quoteSwap';
 import type { RiskView } from '../../application/use-cases/riskView';
-import { formatAmount } from '../../domain/amount';
+import { BASKET_DECIMALS, formatAmount } from '../../domain/amount';
 import { feeText } from '../../domain/fee';
 import { reasonText, swapsOpen, type FreezeView } from '../../domain/freeze';
 import type { GradeView } from '../../domain/grade';
@@ -120,4 +120,12 @@ export function swapStatusOf(swapping: Swapping): TxStatusProps | null {
 export function submitStatusOf(swapping: Swapping, progress: TxState): TxStatusProps | null {
   if (swapping !== null && swapping !== 'signing' && swapping.kind !== 'sent') return swapStatusOf(swapping);
   return progress.kind === 'idle' ? swapStatusOf(swapping) : txStatusOf(progress);
+}
+
+export type HeldInput = { side: 'buy' | 'sell'; balance: bigint; simulated: boolean; amountIn: bigint; amountOut: bigint; symbol: string };
+
+// shortcut: a demo trade moves nothing, so the fill is applied to the fixed demo book; Portfolio keeps showing the book until demo state persists trades
+export function heldTextOf({ side, balance, simulated, amountIn, amountOut, symbol }: HeldInput): string {
+  const held = !simulated ? balance : side === 'buy' ? balance + amountOut : balance > amountIn ? balance - amountIn : 0n;
+  return `You hold ${formatAmount(held, BASKET_DECIMALS)} ${symbol}`;
 }

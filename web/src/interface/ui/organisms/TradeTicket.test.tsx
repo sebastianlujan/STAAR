@@ -57,4 +57,10 @@ describe('TradeTicket', () => {
     expect(renderToStaticMarkup(<TradeTicket {...props} capability="demo" />)).toContain('Demo data');
     expect(renderToStaticMarkup(<TradeTicket {...props} capability="comingSoon" />)).toContain('Coming soon');
   });
+
+  it('links the post-trade holding to Portfolio', () => {
+    const html = renderToStaticMarkup(<TradeTicket {...props} result={{ text: 'You hold 25.5 TECH', href: '/app/portfolio' }} />);
+    expect(html).toContain('You hold 25.5 TECH');
+    expect(html).toMatch(/href="\/app\/portfolio"[^>]*>View in Portfolio/);
+  });
 });

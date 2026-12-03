@@ -37,10 +37,11 @@ test.describe('F1 Buy', () => {
   });
 
   test('success states the holding and links to Portfolio', async ({ page }, info) => {
-    test.fail(true, 'F1 result "You hold N BASKET · View in Portfolio" is not implemented; success only says "Simulated"');
     await gotoBasket(page, 'TECH');
     const ticket = await openTicket(page, info, 'Buy');
     await ticket.getByRole('button', { name: 'Simulate buy' }).click();
-    await expect(ticket.getByRole('link', { name: /View in Portfolio/ })).toBeVisible({ timeout: 3_000 });
+    await expect(ticket.getByText(/You hold [\d.,]+ TECH/)).toBeVisible();
+    await ticket.getByRole('link', { name: 'View in Portfolio' }).click();
+    await expect(page).toHaveURL(/\/app\/portfolio$/);
   });
 });

@@ -48,3 +48,14 @@
   text-underline-offset: 3px;
   cursor: pointer;
 }
+
+.result {
+  margin: 0;
+  color: var(--ice);
+  font-size: 0.875rem;
+}
+
+.result a {
+  color: inherit;
+  text-underline-offset: 3px;
+}

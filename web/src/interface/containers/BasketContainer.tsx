@@ -1,9 +1,11 @@
 'use client';
 
+import Link from 'next/link';
 import { useState } from 'react';
 import { watchBasketExplainer } from '../../application/use-cases/explainerView';
 import type { Address } from '../../domain/types';
 import { Skeleton } from '../ui/atoms/Skeleton';
+import { Disclosure } from '../ui/molecules/Disclosure';
 import { StatusStrip } from '../ui/molecules/StatusStrip';
 import { BasketHeader } from '../ui/organisms/BasketHeader';
 import { FaqChips } from '../ui/organisms/FaqChips';
@@ -34,14 +36,22 @@ export function BasketContainer({ address, side }: { address: Address; side?: Tr
         <BasketHeader {...basketHeaderProps(nav.value, risk.value, scrub)} />
         <StatusStrip swapsOpen={!isFrozen(risk.value.freeze)} gradeFresh={!risk.value.gradeStale} />
         <BasketChartContainer address={address} symbol={nav.value.symbol} onScrub={setScrub} />
-        <MoneyFlowContainer address={address} symbol={nav.value.symbol} className={styles.section} />
         {explainer.status === 'ready' ? <BasketExplainersContainer address={address} legs={explainer.value.legs} /> : null}
+        <div className={styles.section}>
+          <Disclosure title="How it works" className={styles.howItWorks}>
+            {explainer.status === 'ready' ? <RiskGradeCard grade={risk.value.grade} reason={explainer.value.reason} samples={explainer.value.samples} /> : null}
+            <MoneyFlowContainer address={address} symbol={nav.value.symbol} />
+            <FaqChips />
+          </Disclosure>
+        </div>
         <ShortPreviewContainer address={address} symbol={nav.value.symbol} />
       </div>
       <div className={styles.side}>
         <TradePanelContainer address={address} symbol={nav.value.symbol} navWad={nav.value.navWad} risk={risk.value} side={side} />
-        {explainer.status === 'ready' ? <RiskGradeCard grade={risk.value.grade} reason={explainer.value.reason} samples={explainer.value.samples} /> : null}
-        <FaqChips />
+        <nav className={styles.more} aria-label={`More for ${nav.value.symbol}`}>
+          <Link href="/app/earn">Earn on this pool</Link>
+          <Link href={`/app/curate?basket=${address}`}>Curate this basket</Link>
+        </nav>
       </div>
     </div>
   );
