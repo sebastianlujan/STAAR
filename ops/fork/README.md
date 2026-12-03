@@ -108,7 +108,13 @@ pnpm testnet:gateway   # builds the config, then serves on 127.0.0.1:$STARR_PORT
 | `STARR_UPSTREAM_RPC` | none, required | 46630 JSON-RPC URL, for example Alchemy's; it carries the key, so it is never logged |
 | `STARR_MAX_LOG_RANGE` | `5000` | Most blocks one `eth_getLogs` may span |
 | `STARR_CONFIG` | `ops/fork/.run/config-46630.json` | Built config, gitignored |
+| `STARR_FAUCET_KEY` | unset | Relayer private key, `0x` plus 64 hex; without it `/faucet` answers 503 |
+| `STARR_FAUCET_STATE` | `ops/fork/.run/faucet-46630.json` | Faucet rate limits, kept across restarts (gitignored) |
 
 `STARR_PORT` and `STARR_WEB_ROOT` work as above; set another port when the fork runs on the same machine.
 
-Security model: the allowlist above applies unchanged, and the upstream key stays in the server's environment. `eth_getLogs` is the one addition: it passes only for a `blockHash` or hex `fromBlock` and `toBlock` at most `STARR_MAX_LOG_RANGE` blocks apart, so tags such as `latest` and `earliest`, and open ranges, get `-32602` before reaching the upstream. The server binds 127.0.0.1; put a tunnel or reverse proxy in front of it. `/faucet` answers 503 until the testnet faucet is configured.
+Security model: the allowlist above applies unchanged, and the upstream key stays in the server's environment. `eth_getLogs` is the one addition: it passes only for a `blockHash` or hex `fromBlock` and `toBlock` at most `STARR_MAX_LOG_RANGE` blocks apart, so tags such as `latest` and `earliest`, and open ranges, get `-32602` before reaching the upstream. The server binds 127.0.0.1; put a tunnel or reverse proxy in front of it.
+
+`POST /faucet` with `{ "address": "0x..." }` calls `FaucetToken.mint` from the relayer for 2,500 USDG and 2 of each leg in `tokens.legs`, well under the tokens' caps (10,000 USDG and 100 per leg per call). It answers `{ "hashes": [...], "gasFaucet": "https://faucet.testnet.chain.robinhood.com" }`: gas ETH comes from Robinhood's faucet, not this one. It answers 400 on a bad address, 429 after one grant per address or three per client IP in 24 hours (`cf-connecting-ip` first, as on the fork), and 503 without `STARR_FAUCET_KEY` or a config.
+
+Faucet security model: the relayer key comes only from `STARR_FAUCET_KEY`, signs locally with the keeper's viem, and is never logged or sent anywhere; a malformed key stops the start. Use a fresh account that holds only gas ETH: `FaucetToken.mint` is public, so the key's only power is spending that gas. Grants are written to `STARR_FAUCET_STATE` before any mint is sent, so a restart or crash never resets a limit; the file holds addresses and client IPs for 24 hours.

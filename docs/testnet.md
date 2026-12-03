@@ -47,6 +47,7 @@ All commands run from `contracts/` unless noted. Nothing here takes a key on the
    ```
 
 9. **Gateway** (from the repo root, with `STARR_UPSTREAM_RPC` in `.env`): `pnpm testnet:gateway` builds `/config.json` from both deployment files and serves the app, `/rpc` and `/config.json` for 46630 on `127.0.0.1:$STARR_PORT`. See [ops/fork](../ops/fork/README.md#testnet-gateway).
+10. **Faucet.** Create a fresh relayer account, fund it with gas ETH from the Robinhood Chain testnet faucet, put its key in `.env` as `STARR_FAUCET_KEY` and restart the gateway. `POST /faucet` then mints 2,500 USDG and 2 of each leg to the caller and links the ETH faucet for gas.
 
 Both deploy scripts verify on Blockscout (`explorer.testnet.chain.robinhood.com`). To rehearse everything on a fork of 46630 with synthetic history in place of step 4, including the seed and the smoke run:
 

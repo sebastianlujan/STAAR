@@ -51,9 +51,10 @@ export function vet(body, { maxLogRange } = {}) {
 export const isAddress = (a) => typeof a === 'string' && /^0x[0-9a-fA-F]{40}$/.test(a) && !/^0x0{40}$/.test(a);
 
 // At most `perAddress` grants per address and `perIp` per client IP in any `windowMs`.
-// shortcut: in-memory, so a restart resets it; fine for one fork server process.
-export function rateLimiter({ perAddress = 1, perIp = 3, windowMs = DAY_MS, now = Date.now } = {}) {
-  const grants = new Map();
+// `saved` is a former `entries()`, so a caller that persists them keeps the limits across restarts.
+export function rateLimiter({ perAddress = 1, perIp = 3, windowMs = DAY_MS, now = Date.now, saved = [] } = {}) {
+  const valid = (e) => Array.isArray(e) && typeof e[0] === 'string' && Array.isArray(e[1]) && e[1].every(Number.isFinite);
+  const grants = new Map(Array.isArray(saved) ? saved.filter(valid) : []);
   const live = (key) => (grants.get(key) ?? []).filter((t) => now() - t < windowMs);
   return {
     // Records the grant and returns true only when both the address and the IP are under their caps.
@@ -67,6 +68,7 @@ export function rateLimiter({ perAddress = 1, perIp = 3, windowMs = DAY_MS, now 
       grants.set(i, [...ti, now()]);
       return true;
     },
+    entries: () => [...grants.keys()].map((k) => [k, live(k)]).filter(([, t]) => t.length),
   };
 }
 
@@ -74,6 +76,16 @@ export function rateLimiter({ perAddress = 1, perIp = 3, windowMs = DAY_MS, now 
 export const GRANT = { eth: 5n * 10n ** 16n, usdg: 2_500n * 10n ** 6n, leg: 2n * 10n ** 18n };
 const word = (hex) => hex.padStart(64, '0');
 const transfer = (to, amount) => `0xa9059cbb${word(to.slice(2).toLowerCase())}${word(amount.toString(16))}`;
+
+const mint = (to, amount) => `0x40c10f19${word(to.slice(2).toLowerCase())}${word(amount.toString(16))}`;
+
+// The testnet grant: `FaucetToken.mint` calls under its caps (10,000 USDG, 100 per leg), or null without a config.
+export function mintTxs(config, to) {
+  const usdg = config?.tokens?.USDG;
+  const legs = config?.tokens?.legs;
+  if (![to, usdg].every(isAddress) || !Array.isArray(legs) || !legs.every((l) => isAddress(l?.address))) return null;
+  return [{ to: usdg, data: mint(to, GRANT.usdg) }, ...legs.map((l) => ({ to: l.address, data: mint(to, GRANT.leg) }))];
+}
 
 // The transactions one faucet grant sends, or null when the config cannot fund one.
 export function faucetTxs(config, to) {

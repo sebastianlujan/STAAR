@@ -1,9 +1,11 @@
 // Fork server: static frontend, wallet-safe JSON-RPC proxy, faucet and deployment config.
 // Binds 127.0.0.1 only; the Cloudflare tunnel is the only public path. See README.md.
+import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { readFile, realpath, stat } from 'node:fs/promises';
-import { extname, resolve, sep } from 'node:path';
-import { faucetTxs, isAddress, rateLimiter, rpcError, vet } from './policy.mjs';
+import { createRequire } from 'node:module';
+import { dirname, extname, resolve, sep } from 'node:path';
+import { faucetTxs, isAddress, mintTxs, rateLimiter, rpcError, vet } from './policy.mjs';
 import { TESTNET_CONFIG } from './testnet-config.mjs';
 
 const env = process.env;
@@ -14,10 +16,13 @@ const PORT = Number(env.STARR_PORT || 8095);
 const TESTNET = env.STARR_MODE === 'testnet';
 const UPSTREAM = TESTNET ? env.STARR_UPSTREAM_RPC : env.STARR_ANVIL || 'http://127.0.0.1:8545';
 const MAX_LOG_RANGE = TESTNET ? Number(env.STARR_MAX_LOG_RANGE || 5_000) : undefined;
-if (TESTNET && (!UPSTREAM || !Number.isSafeInteger(MAX_LOG_RANGE) || MAX_LOG_RANGE < 1)) {
-  console.error('serve: testnet mode needs STARR_UPSTREAM_RPC and a positive integer STARR_MAX_LOG_RANGE');
+const FAUCET_KEY = env.STARR_FAUCET_KEY;
+if (TESTNET && (!UPSTREAM || !Number.isSafeInteger(MAX_LOG_RANGE) || MAX_LOG_RANGE < 1 || (FAUCET_KEY && !/^0x[0-9a-fA-F]{64}$/.test(FAUCET_KEY)))) {
+  console.error('serve: testnet mode needs STARR_UPSTREAM_RPC, a positive integer STARR_MAX_LOG_RANGE and, if set, a 0x-prefixed 32-byte STARR_FAUCET_KEY');
   process.exit(1);
 }
+const LIMITS = resolve(REPO, env.STARR_FAUCET_STATE || 'ops/fork/.run/faucet-46630.json');
+const GAS_FAUCET = 'https://faucet.testnet.chain.robinhood.com';
 const ROOT = await realpath(resolve(REPO, env.STARR_WEB_ROOT || 'web/grade-card'));
 const CONFIG = resolve(REPO, env.STARR_CONFIG || (TESTNET ? TESTNET_CONFIG : 'ops/fork/config.json'));
 const MAX_BODY = 64 * 1024;
@@ -105,7 +110,25 @@ async function proxyRpc(req, res) {
 }
 
 const loadConfig = () => readFile(CONFIG, 'utf8').then(JSON.parse).catch(() => null);
-const limiter = rateLimiter();
+let saved = [];
+if (TESTNET) try { saved = JSON.parse(readFileSync(LIMITS, 'utf8')); } catch {}
+const limiter = rateLimiter({ saved });
+// Written before any mint is sent, and replaced whole by a rename, so a crash never loses a grant.
+const saveLimits = () => {
+  mkdirSync(dirname(LIMITS), { recursive: true });
+  writeFileSync(`${LIMITS}.tmp`, JSON.stringify(limiter.entries()));
+  renameSync(`${LIMITS}.tmp`, LIMITS);
+};
+let relayer;
+// The testnet faucet signs locally with viem (the keeper's copy, so no new dependency) and nonces kept in process.
+const relayerOf = () => {
+  if (!FAUCET_KEY || relayer) return relayer ?? null;
+  const require = createRequire(resolve(REPO, 'infra/keeper/package.json'));
+  const { createWalletClient, defineChain, http, nonceManager } = require('viem');
+  const chain = defineChain({ id: 46630, name: 'Robinhood Chain testnet', nativeCurrency: { name: 'Ether', symbol: 'ETH', decimals: 18 }, rpcUrls: { default: { http: [UPSTREAM] } } });
+  const account = require('viem/accounts').privateKeyToAccount(FAUCET_KEY, { nonceManager });
+  return (relayer = createWalletClient({ account, chain, transport: http(UPSTREAM, { timeout: 30_000 }) }));
+};
 let queue = Promise.resolve();
 // One grant at a time, so the faucet account's nonces never race.
 const enqueue = (fn) => {
@@ -115,7 +138,6 @@ const enqueue = (fn) => {
 };
 
 async function faucet(req, res) {
-  if (TESTNET) return json(res, 503, { error: 'faucet not configured' });
   if (!String(req.headers['content-type']).startsWith('application/json')) return json(res, 415, { error: 'expected application/json' });
   let address;
   try {
@@ -124,23 +146,30 @@ async function faucet(req, res) {
     return json(res, 400, { error: 'bad request' });
   }
   if (!isAddress(address)) return json(res, 400, { error: 'invalid address' });
-  const txs = faucetTxs(await loadConfig(), address);
-  if (!txs) return json(res, 503, { error: 'faucet not configured' });
+  const txs = (TESTNET ? mintTxs : faucetTxs)(await loadConfig(), address);
+  const client = TESTNET ? relayerOf() : null;
+  if (!txs || (TESTNET && !client)) return json(res, 503, { error: 'faucet not configured' });
   if (!limiter.take(address, req.headers['cf-connecting-ip'] || req.socket.remoteAddress)) {
     return json(res, 429, { error: 'faucet already used, try again in 24 hours' });
   }
+  if (TESTNET) saveLimits();
   try {
     // Local eth_sendTransaction from the faucet account straight to anvil, never via /rpc.
     const hashes = await enqueue(async () => {
       const sent = [];
       for (const tx of txs) {
+        if (client) {
+          sent.push(await client.sendTransaction(tx));
+          continue;
+        }
         const r = await forward({ jsonrpc: '2.0', id: 1, method: 'eth_sendTransaction', params: [tx] });
         if (!r.result) throw new Error(r.error?.message ?? 'no result');
         sent.push(r.result);
       }
       return sent;
     });
-    return json(res, 200, { hashes });
+    // Gas ETH is not ours to give on 46630, so the answer points at Robinhood's faucet.
+    return json(res, 200, TESTNET ? { hashes, gasFaucet: GAS_FAUCET } : { hashes });
   } catch {
     return json(res, 502, { error: 'faucet transfer failed' });
   }
