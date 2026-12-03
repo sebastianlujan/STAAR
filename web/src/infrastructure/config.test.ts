@@ -7,7 +7,7 @@ const example: unknown = JSON.parse(readFileSync(new URL('../../../ops/fork/conf
 const A = (n: number): Address => `0x${n.toString(16).padStart(40, '0')}`;
 const withBasket = (patch: Record<string, unknown>) => {
   const raw = structuredClone(example) as { baskets: Record<string, unknown>[] };
-  Object.assign(raw.baskets[0] ?? {}, patch);
+  for (const basket of raw.baskets) Object.assign(basket, patch);
   return raw;
 };
 const parsed = (raw: unknown): ForkConfig => {

@@ -16,11 +16,21 @@ Settings come from `.env` at the repo root (copy `.env.example`). Set `STARR_FOR
 1. Stops the anvil and server that its last run on the same anvil port started (pids in `ops/fork/.run/`, checked against their command lines), and refuses a port that anything else holds.
 2. Starts anvil from `STARR_FORK_URL` with chain id 466399 and `--block-time 5 --mixed-mining`, so `latest` keeps a current timestamp while transactions confirm at once. Retried up to 3 times.
 3. Clears the EIP-7702 delegation code that anvil accounts #0 (deployer) and #9 (faucet) carry on 4663.
-4. Runs `Demo.demo()` with `DEMO_BID=false`, so the seat is free for reviewers, then the smoke run below. The demo registers only the Tech legs, since seeding all 35 feeds takes over 15 minutes on the archive RPC; set `DEMO_FULL_REGISTRY=true` for the full registry the deploy uses. Each script run is retried up to 3 times: the archive RPC sometimes routes a read to a pruned upstream, and forge sends nothing until a run's simulation passes.
-5. Writes `STARR_CONFIG` from `config.example.json` and the deployment, reading USDG, the legs and their symbols on chain.
+4. Runs `Demo.demo()` with `DEMO_BID=false`, so the seat is free for reviewers, then the smoke run below. The demo launches the five baskets below, each pool initialized at NAV with liquidity and a free seat, and registers only their 19 legs (20 feeds with the market's), since seeding all 35 feeds takes over 15 minutes on the archive RPC; set `DEMO_FULL_REGISTRY=true` for the full registry the deploy uses. Each script run is retried up to 3 times: the archive RPC sometimes routes a read to a pruned upstream, and forge sends nothing until a run's simulation passes.
+5. Writes `STARR_CONFIG` from `config.example.json` and the deployment: one `baskets[]` entry per basket the demo printed (symbol, name, vault, hook, seat, pool id), and every basket's legs as `tokens.legs`, reading USDG, names and symbols on chain.
 6. Starts `serve.mjs` and checks through it that `/config.json` is the new file, `/rpc` answers chain id `0x71ddf` and a fresh address holds 0 USDG.
 
-It prints a summary of the addresses. A failed step exits non-zero with the end of its log; logs are in `ops/fork/.run/`, and rerunning is the retry. The tunnel keeps working across rebuilds because the server comes back on the same port.
+The demo baskets, defined in `Demo.setUp()`. Units are round amounts per share for a NAV of about 100 to 1,000 USDG at the feed prices of 2 Dec 2026 (Tech keeps the deploy's one share of each leg):
+
+| Symbol | Name | Legs, units per share | NAV, USDG |
+| --- | --- | --- | --- |
+| TECH | STARR Tech Basket | QQQ 1, NVDA 1, TSLA 1 | ~1,234 |
+| MEGA | STARR Megacaps Basket | AAPL, MSFT, AMZN, GOOGL, META 0.4 each | ~808 |
+| CHIPS | STARR Chips Basket | NVDA, AMD, TSM, ASML, MU 0.2 each | ~599 |
+| BALLAST | STARR Ballast Basket | SGOV 2, SLV 5 | ~403 |
+| MOONSHOT | STARR Moonshots Basket | IONQ, RGTI, RKLB, MSTR, COIN 1 each | ~287 |
+
+Only TECH gets the demo swap and the `DEMO_*` exports the demo and smoke runs use. It prints a summary of the addresses. A failed step exits non-zero with the end of its log; logs are in `ops/fork/.run/`, and rerunning is the retry. The tunnel keeps working across rebuilds because the server comes back on the same port.
 
 | Env | Default | Meaning |
 | --- | --- | --- |
@@ -65,7 +75,7 @@ Nothing is installed for you. A crontab line, retried because the archive RPC is
 
 - `GET /...` static files from `STARR_WEB_ROOT`. Paths and symlinks that resolve outside it get 404.
 - `POST /rpc` JSON-RPC, single or batch (at most 50, body at most 64 KB), with CORS so wallet extensions can call it. Each request is rebuilt from `jsonrpc`, `id`, `method` and `params`; methods off the allowlist in `policy.mjs` get `-32601` and never reach anvil.
-- `POST /faucet` with `{ "address": "0x..." }` sends 0.05 ETH, 2,500 USDG and 2 of each leg token from the `faucet` account. Answers `{ "hashes": [...] }`, 400 on a bad address, 429 after one grant per address or three per client IP in 24 hours, 503 without a config.
+- `POST /faucet` with `{ "address": "0x..." }` sends 0.05 ETH, 2,500 USDG and 2 of each leg token in `tokens.legs` (the legs of every basket) from the `faucet` account. Answers `{ "hashes": [...] }`, 400 on a bad address, 429 after one grant per address or three per client IP in 24 hours, 503 without a config.
 - `GET /config.json` the config file as is: chain id, RPC path, faucet, tokens, periphery, oracle, factory and baskets (503 when missing). Zero addresses in the example are placeholders; the faucet refuses them.
 
 ## Security model

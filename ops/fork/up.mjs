@@ -141,24 +141,33 @@ if (FULL) {
 }
 
 const example = JSON.parse(readFileSync(resolve(REPO, 'ops/fork/config.example.json'), 'utf8'));
-const legs = await call(d.DEMO_BASKET, '0xf4f33094'); // legs(): (address[] tokens, uint256[] units)
-const tokens = legs.slice(num(legs, 0) / 32 + 1, num(legs, 0) / 32 + 1 + num(legs, num(legs, 0) / 32)).map(addr);
+// The demo prints `basket <symbol> <vault> pool <poolId>` per basket, Tech first; names, symbols and legs come from chain.
+const pools = [...new Map([...demo.matchAll(/basket \w+ (0x[0-9a-fA-F]{40}) pool (0x[0-9a-fA-F]{64})/g)].map((m) => [m[1], m[2]]))];
+if (!pools.length) die(`the demo printed no baskets, see ${log('demo')}`);
+const symbolOf = async (address) => str(await call(address, '0x95d89b41')); // symbol()
+const legsOf = async (vault) => { // legs(): (address[] tokens, uint256[] units)
+  const w = await call(vault, '0xf4f33094');
+  const at = num(w, 0) / 32;
+  return w.slice(at + 1, at + 1 + num(w, at)).map(addr);
+};
+const legs = [...new Set((await Promise.all(pools.map(([vault]) => legsOf(vault)))).flat())];
 const config = {
   ...example,
   faucet: FAUCET,
   tokens: {
     USDG: addr((await call(d.DEMO_HOOK, '0x9c579839'))[0]), // QUOTE()
-    legs: await Promise.all(tokens.map(async (address) => ({ symbol: str(await call(address, '0x95d89b41')), address }))),
+    legs: await Promise.all(legs.map(async (address) => ({ symbol: await symbolOf(address), address }))),
   },
   oracle: d.DEMO_ORACLE,
   factory: d.DEMO_FACTORY,
-  baskets: [{
-    name: str(await call(d.DEMO_BASKET, '0x06fdde03')),
-    vault: d.DEMO_BASKET,
+  baskets: await Promise.all(pools.map(async ([vault, poolId]) => ({
+    symbol: await symbolOf(vault),
+    name: str(await call(vault, '0x06fdde03')),
+    vault,
     hook: d.DEMO_HOOK,
     seat: d.DEMO_SEAT,
-    poolId: d.DEMO_POOL_ID,
-  }],
+    poolId,
+  }))),
 };
 const configText = `${JSON.stringify(config, null, 2)}\n`;
 writeFileSync(CONFIG, configText);
@@ -185,7 +194,7 @@ if (BigInt(balance) !== 0n) die(`fresh address 0x${fresh} holds ${BigInt(balance
 console.log(`--- fork:up done
 anvil   ${RPC} (pid ${pids.anvil}), chain ${CHAIN_ID}, forked from ${FORK_URL} at block ${forkBlock}
 server  ${base} (pid ${pids.server}), config ${CONFIG}
-basket  ${config.baskets[0].name} ${d.DEMO_BASKET}, pool ${d.DEMO_POOL_ID}
+baskets ${config.baskets.map((b) => `${b.symbol} ${b.vault}`).join(', ')}
 hook    ${d.DEMO_HOOK}, seat ${d.DEMO_SEAT}
 oracle  ${d.DEMO_ORACLE}, factory ${d.DEMO_FACTORY}
 smoke   passed${FULL ? ' with SMOKE_FULL (time moved: private forks only)' : ''}

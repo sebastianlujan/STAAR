@@ -53,7 +53,7 @@ The file is served as-is (see `ops/fork/config.example.json`). It returns 503 `{
 | `periphery` | object | `poolManager`, `positionManager`, `universalRouter`, `permit2`, `v4Quoter`, `stateView` |
 | `oracle` | address | `StarrRiskOracle` |
 | `factory` | address | `StarrBasketFactory` |
-| `baskets[]` | `{ name, vault, hook, seat, poolId }` | One entry per basket; every entry has the same `hook` and `seat`. The factory is the source of truth for which baskets exist (section 3) |
+| `baskets[]` | `{ symbol, name, vault, hook, seat, poolId }` | One entry per basket; every entry has the same `hook` and `seat`. The factory is the source of truth for which baskets exist (section 3) |
 
 Zero addresses in the example file are placeholders.
 
