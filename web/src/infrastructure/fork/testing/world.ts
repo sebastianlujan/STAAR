@@ -4,7 +4,7 @@ import { factoryAbi, feedAbi, hookAbi, oracleAbi, permit2Abi, poolManagerAbi, po
 import { REVERT, createFakeChain, type Call, type World } from './fakeChain';
 
 export const addr = (n: number): Address => `0x${n.toString(16).padStart(40, '0')}`;
-export const [BASKET, ORACLE, HOOK, FACTORY, SPY, NVDA, SPY_FEED, NVDA_FEED, USDG, MANAGER] = [0xb01, 0x0c1, 0x401, 0xfac, 0xa01, 0xa02, 0xf01, 0xf02, 0xd01, 0xca1].map(addr) as [Address, Address, Address, Address, Address, Address, Address, Address, Address, Address];
+export const [BASKET, ORACLE, HOOK, FACTORY, SPY, NVDA, SPY_FEED, NVDA_FEED, USDG, MANAGER, MARKET_FEED] = [0xb01, 0x0c1, 0x401, 0xfac, 0xa01, 0xa02, 0xf01, 0xf02, 0xd01, 0xca1, 0xf03].map(addr) as [Address, Address, Address, Address, Address, Address, Address, Address, Address, Address, Address];
 export const SQRT_PRICE_X96 = 2n * 2n ** 96n;
 export const TERM_END = 1_796_100_000;
 export const FEES = [100, 100, 100, 100, 127, 173, 233, 310, 398, 608, 1004, 1500];
@@ -13,7 +13,7 @@ export const NOW = 1_796_000_100n;
 export const LATEST_ROUND = 10n;
 export const PHASE = 1n << 64n;
 export const roundTime = (round: bigint): bigint => NOW - 900n - (LATEST_ROUND - round) * 3600n;
-const PRICE = { [SPY_FEED]: 500n, [NVDA_FEED]: 150n };
+const PRICE = { [SPY_FEED]: 500n, [NVDA_FEED]: 150n, [MARKET_FEED]: 600n };
 const ABIS = [hookAbi, oracleAbi, vaultAbi, tokenAbi, feedAbi, factoryAbi, seatAbi, poolManagerAbi, stateViewAbi, quoterAbi, permit2Abi, positionsAbi];
 
 export type WorldOptions = { unregistered?: Address; notch?: number; approved?: boolean };

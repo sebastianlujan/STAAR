@@ -3,7 +3,7 @@ import { initialScenario, type ScenarioState } from '../../domain/scenario';
 import { WAD } from '../../domain/wad';
 import type { Address, BasketRef, TokenRef } from '../../domain/types';
 import type { Capability, TxResult, Watch } from '../ports/capability';
-import type { History, MarketDataPort, NavSnapshot } from '../ports/marketData';
+import type { History, MarketDataPort, MarketFeature, NavSnapshot } from '../ports/marketData';
 import type { PoolPort, PoolSnapshot } from '../ports/pool';
 import type { Ports } from '../ports/ports';
 import type { RiskFeature, RiskPort, RiskSnapshot } from '../ports/risk';
@@ -92,7 +92,7 @@ const noAccount: SeatAccount = { refund: 0n, claims: [0n, 0n], operatorSet: fals
 const noHistory: History = { points: [], startsAt: NOW, truncated: false, step: true };
 
 export type FakeMarketData = MarketDataPort & { nav: Channel<NavSnapshot> };
-export const createFakeMarketData = (capabilities: Capabilities<'liveNav' | 'history' | 'shelf'> = {}): FakeMarketData => {
+export const createFakeMarketData = (capabilities: Capabilities<MarketFeature> = {}): FakeMarketData => {
   const nav = channel(sampleNav);
   return {
     nav,
@@ -102,6 +102,7 @@ export const createFakeMarketData = (capabilities: Capabilities<'liveNav' | 'his
     watchNav: () => nav.watch,
     history: async () => noHistory,
     legHistory: async () => [],
+    marketHistory: async () => [],
   };
 };
 
