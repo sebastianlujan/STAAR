@@ -5,6 +5,7 @@ import {Script} from 'forge-std/Script.sol';
 
 import {IPoolManager} from '@uniswap/v4-core/src/interfaces/IPoolManager.sol';
 import {Hooks} from '@uniswap/v4-core/src/libraries/Hooks.sol';
+import {TickMath} from '@uniswap/v4-core/src/libraries/TickMath.sol';
 import {Currency} from '@uniswap/v4-core/src/types/Currency.sol';
 import {HookMiner} from '@uniswap/v4-hooks-public/src/utils/HookMiner.sol';
 import {StarrBasketFactory} from 'contracts/StarrBasketFactory.sol';
@@ -17,7 +18,9 @@ import {IRiskSampler} from 'interfaces/IRiskSampler.sol';
 import {IStarrRiskOracle} from 'interfaces/IStarrRiskOracle.sol';
 import {IStarrSeatAuction} from 'interfaces/IStarrSeatAuction.sol';
 import {IAggregatorV3} from 'interfaces/external/IAggregatorV3.sol';
+import {IBasket} from 'interfaces/external/IBasket.sol';
 import {NavLib} from 'libraries/NavLib.sol';
+import {FixedPointMathLib} from 'solady/utils/FixedPointMathLib.sol';
 import {SafeCastLib} from 'solady/utils/SafeCastLib.sol';
 import {RoundHints} from 'test/utils/RoundHints.sol';
 
@@ -347,5 +350,25 @@ contract Deploy is Script {
     for (uint256 _n; _n < 12; ++_n) {
       _fees[_n] = SafeCastLib.toUint24(_feeArray[_n]);
     }
+  }
+
+  /// @dev The demo and seed range: ten tick spacings either side of the basket's NAV. On the fork the feeds never move,
+  ///      so every run derives the same range. It sums the legs like `NavLib.nav` without its age check, since
+  ///      `Demo.freeze()` reads the feeds days past the fork block, when `NavLib.nav` reverts with `StarrHook_InvalidFeed`
+  function _range(
+    DeploymentParams memory _p,
+    IRiskSampler _oracle,
+    address _basket
+  ) internal view returns (int24 _lower, int24 _upper) {
+    (address[] memory _tokens, uint256[] memory _units) = IBasket(_basket).legs();
+    uint256 _nav;
+    for (uint256 _i; _i < _tokens.length; ++_i) {
+      IAggregatorV3 _feed = IAggregatorV3(_oracle.feedOf(_tokens[_i]));
+      (, int256 _answer,,,) = _feed.latestRoundData();
+      _nav += FixedPointMathLib.mulDiv(_units[_i], SafeCastLib.toUint256(_answer), 10 ** _feed.decimals());
+    }
+    int24 _tick = TickMath.getTickAtSqrtPrice(NavLib.sqrtPriceX96(_nav, 18, 18, IERC20(_p.quote).decimals()));
+    int24 _center = _tick - (_tick % _p.tickSpacing);
+    return (_center - 10 * _p.tickSpacing, _center + 10 * _p.tickSpacing);
   }
 }

@@ -32,7 +32,14 @@ All commands run from `contracts/` unless noted. Nothing here takes a key on the
    pnpm deploy:testnet
    ```
 
-6. **Keep it alive** (from the repo root): `pnpm --filter @starr/keeper tick --dry-run`, then `tick`. The first tick samples every ready day of the 150-day window; after that the keeper workflow can run it every 15 minutes.
+   It prints `export DEMO_HOOK=…` and `export DEMO_BASKET=…`; paste both before the seed.
+6. **Seed liquidity.** Without it the pool's price is unanchored. The seed mints the legs and 10,000 USDG from the faucets, mints 5 basket shares, and adds a position ten tick spacings either side of NAV through the PositionManager, paid with Permit2. The broadcaster keeps the position:
+
+   ```sh
+   pnpm seed:testnet
+   ```
+
+7. **Keep it alive** (from the repo root): `pnpm --filter @starr/keeper tick --dry-run`, then `tick`. The first tick samples every ready day of the 150-day window; after that the keeper workflow can run it every 15 minutes.
 
 Both deploy scripts verify on Blockscout (`explorer.testnet.chain.robinhood.com`). To rehearse everything on a fork of 46630 with synthetic history in place of step 4:
 

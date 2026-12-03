@@ -17,6 +17,8 @@ import {StarrBasketVault} from 'contracts/StarrBasketVault.sol';
 import {StarrHook} from 'contracts/StarrHook.sol';
 import {IRiskSampler} from 'interfaces/IRiskSampler.sol';
 import {IStarrSeatAuction} from 'interfaces/IStarrSeatAuction.sol';
+import {IPermit2} from 'interfaces/external/IPermit2.sol';
+import {IPositionManager} from 'interfaces/external/IPositionManager.sol';
 import {Demo} from 'script/Demo.s.sol';
 import {FixedPointMathLib} from 'solady/utils/FixedPointMathLib.sol';
 import {SafeCastLib} from 'solady/utils/SafeCastLib.sol';
@@ -28,38 +30,6 @@ interface IUniversalRouter {
   /// @param _inputs The commands' inputs
   /// @param _deadline The latest timestamp the call may run at
   function execute(bytes calldata _commands, bytes[] calldata _inputs, uint256 _deadline) external payable;
-}
-
-/// @notice Permit2's allowance setter
-interface IPermit2 {
-  /// @notice Lets `_spender` pull up to `_amount` of `_token` from the caller until `_expiration`
-  /// @param _token The token
-  /// @param _spender The spender
-  /// @param _amount The allowance
-  /// @param _expiration When the allowance expires, unix seconds
-  function approve(address _token, address _spender, uint160 _amount, uint48 _expiration) external;
-}
-
-/// @notice The PositionManager calls the smoke run makes
-interface IPositionManager {
-  /// @notice Runs the encoded actions in one unlock
-  /// @param _unlockData `abi.encode(bytes actions, bytes[] params)`
-  /// @param _deadline The latest timestamp the call may run at
-  function modifyLiquidities(bytes calldata _unlockData, uint256 _deadline) external payable;
-
-  /// @notice The id the next minted position gets
-  /// @return _tokenId The id
-  function nextTokenId() external view returns (uint256 _tokenId);
-
-  /// @notice The owner of a position
-  /// @param _tokenId The position
-  /// @return _owner The owner
-  function ownerOf(uint256 _tokenId) external view returns (address _owner);
-
-  /// @notice The liquidity of a position
-  /// @param _tokenId The position
-  /// @return _liquidity The liquidity
-  function getPositionLiquidity(uint256 _tokenId) external view returns (uint128 _liquidity);
 }
 
 /// @notice Proves every user flow against the real Uniswap periphery on a fork that `Demo.demo()` deployed, from a fresh
