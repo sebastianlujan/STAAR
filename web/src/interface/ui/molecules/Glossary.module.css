@@ -1,0 +1,10 @@
+.glossary {
+  position: relative;
+  margin: calc(-1 * var(--space-2)) 0 var(--space-5);
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+
+.glossary > span {
+  position: static;
+}

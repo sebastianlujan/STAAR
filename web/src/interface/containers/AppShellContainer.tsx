@@ -14,10 +14,9 @@ export function AppShellContainer({ children }: { children: ReactNode }) {
   const active = activeRouteOf(usePathname());
   return (
     <div className={styles.shell}>
-      <AppTopBar active={active} status={<><NetworkPillContainer /><WalletContainer /></>} />
+      <AppTopBar active={active} status={<><NetworkPillContainer /><DataSourceBadgeContainer /><WalletContainer /></>} />
       <main className={styles.main}>{children}</main>
       <BottomTabs active={active} />
-      <DataSourceBadgeContainer />
     </div>
   );
 }

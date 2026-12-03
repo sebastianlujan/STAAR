@@ -24,7 +24,7 @@ test.describe('F6 Earn', () => {
     await expect(tech.getByRole('figure', { name: /^Where the money goes/ })).toBeVisible();
   });
 
-  test('add and remove are offered, and demo says why they are off', async ({ page }) => {
+  test('add and remove are offered, and demo says it only simulates', async ({ page }) => {
     await page.goto('/app/earn');
     const pool = await openLiquidity(page, 'TECH');
     const add = pool.getByRole('region', { name: 'Add liquidity' });
@@ -32,21 +32,28 @@ test.describe('F6 Earn', () => {
     await expect(add.getByRole('textbox', { name: /^TECH to deposit/ })).toBeVisible();
     await expect(add.getByRole('textbox', { name: /^USDG to deposit/ })).toBeVisible();
     await expect(add.getByRole('button', { name: 'Add liquidity' })).toBeDisabled();
+    await expect(pool.getByText('Demo data · connect to the fork to do this for real')).toBeVisible();
 
     await openLiquidity(page, 'TECH', 'Remove');
     await expect(add).toBeHidden();
     const remove = pool.getByRole('region', { name: 'Remove liquidity' });
     await expect(remove.getByText(/Exits never freeze: removal stays open/)).toBeVisible();
     await expect(remove.getByRole('button', { name: 'Remove all' })).toBeDisabled();
-    await expect(pool.getByText('Demo data · connect to the fork to do this for real')).toBeVisible();
+    await remove.getByRole('textbox', { name: /position token id/ }).fill('42');
+    await remove.getByRole('button', { name: 'Remove all' }).click();
+    await expect(pool.getByText('Simulated, no funds moved')).toBeVisible();
   });
 
   test('demo lets you try an LP amount, like Buy simulates', async ({ page }) => {
-    test.fail(true, 'Demo makes the whole LP form inert: range and amounts cannot even be typed');
     await page.goto('/app/earn');
-    const add = (await openLiquidity(page, 'TECH')).getByRole('region', { name: 'Add liquidity' });
-    await add.getByRole('combobox', { name: 'Range' }).selectOption({ label: 'Full range' }, { timeout: 3_000 });
-    await add.getByRole('textbox', { name: /^TECH to deposit/ }).fill('1', { timeout: 3_000 });
+    const pool = await openLiquidity(page, 'TECH');
+    const add = pool.getByRole('region', { name: 'Add liquidity' });
+    await add.getByRole('combobox', { name: 'Range' }).selectOption({ label: 'Full range' });
+    await add.getByRole('textbox', { name: /^TECH to deposit/ }).fill('1');
+    await add.getByRole('button', { name: 'Half' }).last().click();
+    await expect(add.getByRole('textbox', { name: /^USDG to deposit/ })).toHaveValue('1250');
+    await add.getByRole('button', { name: 'Add liquidity' }).click();
+    await expect(pool.getByText('Simulated, no funds moved')).toBeVisible();
   });
 
   test('Remove is reachable without opening Add liquidity', async ({ page }) => {

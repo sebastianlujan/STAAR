@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import type { TxResult } from '../../application/ports/capability';
 import type { EarnRow } from '../../application/use-cases/listEarn';
+import { formatAmount } from '../../domain/amount';
 import { MAX_UINT128 } from '../../domain/liquidity';
 import type { Hex } from '../../domain/types';
 import { useServices } from '../ServicesProvider';
@@ -10,7 +11,9 @@ import { LiquidityForm } from '../ui/organisms/LiquidityForm';
 import { positionItemOf } from './positionView';
 import { usePositions } from './usePositions';
 import { RANGES, addOrderOf, positionIdOf, rangeNoteOf, type LiquidityDraft } from './liquidityView';
+import { fillOf } from './ticketView';
 import { useGateOf } from './useGateOf';
+import { useLpBalances } from './useLpBalances';
 import { useTxFlow } from './useTxFlow';
 
 async function settled(send: Promise<TxResult>, after: (hash: Hex) => unknown): Promise<TxResult> {
@@ -27,8 +30,12 @@ export function LiquidityContainer({ row, tab }: { row: EarnRow; tab: 'Add' | 'R
   const flow = useTxFlow();
   const gateOf = useGateOf();
   const owned = usePositions(row.address);
+  const currencies = row.pool.currencies;
+  const balances = useLpBalances([currencies[0].address, currencies[1].address]);
   if (services.status !== 'ready') return null;
   const { pool } = services.services.ports;
+  // demo simulates the add and remove, as Buy does: the form takes input and no funds move
+  const simulated = services.services.source.kind === 'demo';
   const order = addOrderOf(row.pool, draft);
   const positionId = positionIdOf(draft.positionId);
   const remove = (tokenId: bigint) => flow.run((onState) => settled(pool.removeLiquidity(tokenId, MAX_UINT128, onState), owned.refresh));
@@ -36,17 +43,26 @@ export function LiquidityContainer({ row, tab }: { row: EarnRow; tab: 'Add' | 'R
     flow.reset();
     setDraft((current) => ({ ...current, ...next }));
   };
+  const setAmount = (index: 0 | 1, value: string) => edit({ amounts: index === 0 ? [value, draft.amounts[1]] : [draft.amounts[0], value] });
+  const fundsOf = (index: 0 | 1) => {
+    const balance = balances[index];
+    const { decimals, symbol } = currencies[index];
+    if (balance === null || balance === 0n) return null;
+    return { balance: `Balance ${formatAmount(balance, decimals)} ${symbol}`, half: () => setAmount(index, fillOf(balance, 2n, decimals)), max: () => setAmount(index, fillOf(balance, 1n, decimals)) };
+  };
 
   return (
     <LiquidityForm
       tab={tab}
-      capability={gateOf(pool.capability('addRemove'))}
-      symbols={[row.pool.currencies[0].symbol, row.pool.currencies[1].symbol]}
+      capability={simulated ? 'live' : gateOf(pool.capability('addRemove'))}
+      simulated={simulated}
+      symbols={[currencies[0].symbol, currencies[1].symbol]}
       ranges={RANGES}
       range={draft.range}
       onRange={(range) => edit({ range })}
       amounts={draft.amounts}
-      onAmount={(index, value) => edit({ amounts: index === 0 ? [value, draft.amounts[1]] : [draft.amounts[0], value] })}
+      onAmount={setAmount}
+      funds={[fundsOf(0), fundsOf(1)]}
       rangeNote={rangeNoteOf(row.pool.tick, order.bounds)}
       add={{
         disabled: !order.valid || flow.busy,
