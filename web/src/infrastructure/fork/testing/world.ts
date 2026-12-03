@@ -6,6 +6,9 @@ import { REVERT, createFakeChain, type Call, type World } from './fakeChain';
 export const addr = (n: number): Address => `0x${n.toString(16).padStart(40, '0')}`;
 export const [BASKET, ORACLE, HOOK, FACTORY, SPY, NVDA, SPY_FEED, NVDA_FEED, USDG, MANAGER, MARKET_FEED] = [0xb01, 0x0c1, 0x401, 0xfac, 0xa01, 0xa02, 0xf01, 0xf02, 0xd01, 0xca1, 0xf03].map(addr) as [Address, Address, Address, Address, Address, Address, Address, Address, Address, Address, Address];
 export const SQRT_PRICE_X96 = 2n * 2n ** 96n;
+// the hook's quote for basket creation: high enough that about half of all addresses sort below it
+export const HIGH_QUOTE: Address = '0x8000000000000000000000000000000000000D01';
+export const INIT_CODE_HASH = `0x${'cc'.repeat(32)}` as const;
 export const TERM_END = 1_796_100_000;
 export const FEES = [100, 100, 100, 100, 127, 173, 233, 310, 398, 608, 1004, 1500];
 export const BLOCK = 4321n;
@@ -62,6 +65,16 @@ export function worldAnswer({ unregistered, notch = 7, approved = false }: World
         return 1n;
       case 'basketAt':
         return BASKET;
+      case 'isBasket':
+        return false;
+      case 'basketInitCodeHash':
+        return INIT_CODE_HASH;
+      case 'assets':
+        return [SPY, NVDA];
+      case 'QUOTE':
+        return HIGH_QUOTE;
+      case 'TICK_SPACING':
+        return 60;
       case 'legs':
         return [[SPY, NVDA], [WAD, 2n * WAD]];
       case 'symbol':

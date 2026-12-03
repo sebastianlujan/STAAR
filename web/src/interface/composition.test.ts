@@ -65,7 +65,7 @@ describe('compose', () => {
   it('builds every port in demo with the seed, an open market and the NAV 900 case', async () => {
     const services = await compose(envOf({}, 7));
     expect(services.source).toEqual({ kind: 'demo', reason: 'config-unavailable', seed: 7 });
-    expect(Object.keys(services.ports).sort()).toEqual(['marketData', 'pool', 'risk', 'seat', 'shortMarket', 'trade']);
+    expect(Object.keys(services.ports).sort()).toEqual(['factory', 'marketData', 'pool', 'risk', 'seat', 'shortMarket', 'trade']);
     expect(services.wallet.state()).toEqual({ kind: 'unavailable' });
     expect(services.scenario).not.toBeNull();
     const nav = await services.ports.marketData.readNav(BASKET);
@@ -81,7 +81,7 @@ describe('compose', () => {
   it('builds the fork ports for a healthy fork, with no scenario and a health watch', async () => {
     const fork = await compose(envOf({ '/config.json': json(complete), '/rpc': chain(`0x${complete.chainId.toString(16)}`) }));
     expect(fork.source).toMatchObject({ kind: 'fork', chainId: complete.chainId });
-    expect(Object.keys(fork.ports).sort()).toEqual(['marketData', 'pool', 'risk', 'seat', 'shortMarket', 'trade']);
+    expect(Object.keys(fork.ports).sort()).toEqual(['factory', 'marketData', 'pool', 'risk', 'seat', 'shortMarket', 'trade']);
     expect(fork.scenario).toBeNull();
     expect(fork.contracts.map((c) => c.label)).toEqual(['Hook', 'Seat', 'Oracle', 'Factory', ...(complete.baskets as unknown as { symbol?: string; name: string }[]).map((b) => `${b.symbol ?? b.name} vault`)]);
     expect(fork.ports.risk.capability('gradeHistory')).toBe('unavailable');

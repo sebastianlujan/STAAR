@@ -1,5 +1,5 @@
-import { encodeFunctionData, parseAbi } from 'viem';
-import type { Address } from '../../../domain/types';
+import { encodeFunctionData, parseAbi, zeroAddress } from 'viem';
+import type { Address, Hex } from '../../../domain/types';
 import type { TxRequest } from '../../../application/ports/wallet';
 
 const vaultAbi = parseAbi([
@@ -16,6 +16,13 @@ const seatAbi = parseAbi([
 ]);
 const operatorAbi = parseAbi(['function setOperator(address operator, bool approved) returns (bool)']);
 const oracleAbi = parseAbi(['function poke(address basket)']);
+const factoryAbi = parseAbi(['function createBasket(string name, string symbol, address[] legs, uint256[] units, bytes32 salt, address predecessor) returns (address basket)']);
+
+export type CreateInput = { factory: Address; name: string; symbol: string; legs: readonly Address[]; units: readonly bigint[]; salt: Hex };
+export const encodeCreateBasket = ({ factory, name, symbol, legs, units, salt }: CreateInput): TxRequest => ({
+  to: factory,
+  data: encodeFunctionData({ abi: factoryAbi, functionName: 'createBasket', args: [name, symbol, legs, units, salt, zeroAddress] }),
+});
 
 export const encodeVaultMint = (vault: Address, shares: bigint, receiver: Address): TxRequest => ({
   to: vault,

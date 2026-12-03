@@ -21,6 +21,7 @@ export const oracleAbi = parseAbi([
   `function assetState(address feed) view returns (${assetState})`,
   'function feedOf(address token) view returns (address)',
   'function lastDay() view returns (uint40)',
+  'function assets() view returns (address[])',
 ]);
 
 export const vaultAbi = parseAbi(['function legs() view returns (address[] tokens, uint256[] units)', 'function owed(address token, address account) view returns (uint256)']);
@@ -29,6 +30,7 @@ export const factoryAbi = parseAbi([
   'function basketCount() view returns (uint256)',
   'function basketAt(uint256 index) view returns (address)',
   'function isBasket(address token) view returns (bool)',
+  'function basketInitCodeHash(string name, string symbol, address[] legs, uint256[] units) pure returns (bytes32)',
 ]);
 
 export const seatAbi = parseAbi([

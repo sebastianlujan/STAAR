@@ -1,3 +1,4 @@
+import type { FactoryPort } from '../../application/ports/factory';
 import type { MarketDataPort } from '../../application/ports/marketData';
 import type { PoolPort } from '../../application/ports/pool';
 import type { RiskPort } from '../../application/ports/risk';
@@ -7,6 +8,7 @@ import type { TradePort } from '../../application/ports/trade';
 import type { Seconds } from '../../domain/types';
 import { DEMO_START } from './basket';
 import { createDemoEngine, type Schedule } from './engine';
+import { createDemoFactory } from './factory';
 import { createDemoMarketData } from './marketData';
 import { createDemoPool } from './pool';
 import { createDemoRisk } from './risk';
@@ -21,6 +23,7 @@ export type DemoAdapters = {
   seat: SeatPort;
   trade: TradePort;
   scenario: ScenarioPort;
+  factory: FactoryPort;
 };
 export type DemoOptions = { seed: number; now?: Seconds; schedule?: Schedule };
 
@@ -34,5 +37,6 @@ export function createDemoAdapters({ seed, now = DEMO_START, schedule }: DemoOpt
     seat: seat.port,
     trade: createDemoTrade(engine),
     scenario: createDemoScenario(engine, seat),
+    factory: createDemoFactory(engine),
   };
 }

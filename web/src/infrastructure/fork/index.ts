@@ -1,3 +1,4 @@
+import type { FactoryPort } from '../../application/ports/factory';
 import type { MarketDataPort } from '../../application/ports/marketData';
 import type { PoolPort } from '../../application/ports/pool';
 import type { Watch } from '../../application/ports/capability';
@@ -8,6 +9,7 @@ import type { WalletPort } from '../../application/ports/wallet';
 import type { Transport } from 'viem';
 import type { ForkConfig } from '../config';
 import { createForkBlockTicker, type Health } from './blockTicker';
+import { createForkFactory } from './factory';
 import { createForkClient, forkTransport } from './client';
 import { createForkMarketData } from './marketData';
 import { createForkPool } from './pool';
@@ -22,7 +24,7 @@ import { createForkTrade } from './trade';
 import { createForkWallet, type Eip1193 } from './wallet';
 
 export type ForkAdapters = {
-  ports: { marketData: MarketDataPort; risk: RiskPort; pool: PoolPort; seat: SeatPort; trade: TradePort };
+  ports: { marketData: MarketDataPort; risk: RiskPort; pool: PoolPort; seat: SeatPort; trade: TradePort; factory: FactoryPort };
   wallet: WalletPort;
   watchHealth: Watch<Health>;
   dispose: () => void;
@@ -55,6 +57,7 @@ export function createForkAdapters(config: ForkConfig, { origin, fetch, ethereum
       risk: createForkRisk({ snapshot, storage, ticker, wallet, oracle: config.oracle }),
       pool: createForkPool({ client, stateView, positionManager, permit2, wallet, keys, tokenOf }),
       seat: createForkSeat({ client, seat, poolManager, wallet, keys, storage, ticker }),
+      factory: createForkFactory({ client, wallet, factory: config.factory, oracle: config.oracle, hook, poolManager }),
       trade: createForkTrade({ claimDeployed: true, client, quoter: v4Quoter, stateView, router: universalRouter, permit2, wallet, keys, tokenOf }),
     },
     wallet,
