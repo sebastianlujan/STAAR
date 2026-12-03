@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { WalletState } from '../../application/ports/wallet';
 import type { SwapQuote } from '../../application/use-cases/quoteSwap';
-import { ctaOf, freezeReasonOf, isFrozen, quoteRowsOf, sideOf, swapStatusOf, type CtaInput } from './ticketView';
+import { parseAmount } from '../../domain/amount';
+import { ctaOf, fillOf, freezeReasonOf, isFrozen, quoteRowsOf, sideOf, swapStatusOf, type CtaInput } from './ticketView';
 
 const connected: WalletState = { kind: 'connected', address: '0x0000000000000000000000000000000000000001', onForkChain: true };
 const base: CtaInput = { action: 'buy', short: null, frozen: false, capability: 'live', simulated: false, wallet: connected, hasQuote: true, amountValid: true };
@@ -57,6 +58,17 @@ describe('quoteRowsOf', () => {
     expect(rows.priceImpact).toBe('1.23% · thin liquidity');
     expect(rows.minReceived).toBe('0.079 TECH');
     expect(quoteRowsOf(ok('seatHolder'), 0n, { kind: 'ungraded' }).fee).toMatchObject({ letter: null, recipient: 'seatHolder' });
+  });
+});
+
+describe('fillOf', () => {
+  it('fills Half and Max with the exact balance share, parseable back', () => {
+    expect(fillOf(1_234_567_891n, 1n, 6)).toBe('1234.567891');
+    expect(fillOf(1_234_567_891n, 2n, 6)).toBe('617.283945');
+    expect(fillOf(3n * 10n ** 17n, 2n, 18)).toBe('0.15');
+    expect(fillOf(2n * 10n ** 18n, 1n, 18)).toBe('2');
+    expect(fillOf(0n, 2n, 6)).toBe('0');
+    expect(parseAmount(fillOf(10n ** 24n + 1n, 1n, 18), 18)).toBe(10n ** 24n + 1n);
   });
 });
 

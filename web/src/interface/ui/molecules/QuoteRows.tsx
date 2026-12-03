@@ -1,6 +1,7 @@
 import type { FeeRecipient } from '../../../domain/fee';
 import type { Letter } from '../../../domain/types';
 import { RowList } from './RowList';
+import styles from './QuoteRows.module.css';
 
 export type QuoteRowsProps = {
   receive: string;
@@ -13,10 +14,16 @@ const RECIPIENT: Record<FeeRecipient, string> = { lps: 'to LPs', seatHolder: 'to
 
 export function QuoteRows({ receive, fee, priceImpact, minReceived }: QuoteRowsProps) {
   const rows: [string, string][] = [
-    ['You receive', receive],
-    [`${fee.recipient === 'lps' ? 'LP fee' : 'Seat holder fee'}${fee.letter ? ` (${fee.letter})` : ''}`, `${fee.percent} ${RECIPIENT[fee.recipient]}, ${fee.amount}`],
+    ['Fee', `${fee.letter ? `${fee.letter} · ` : ''}${fee.percent} ${RECIPIENT[fee.recipient]}, ${fee.amount}`],
     ['Price impact', priceImpact],
     ['Min received', minReceived],
   ];
-  return <RowList rows={rows} />;
+  return (
+    <>
+      <p className={styles.receive}>
+        You&apos;ll receive ≈ <strong>{receive}</strong>
+      </p>
+      <RowList rows={rows} />
+    </>
+  );
 }

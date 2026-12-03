@@ -46,6 +46,9 @@ export function ctaOf({ action, short, frozen, capability, simulated, wallet, ha
 // the ?side= deep link: only an exact "sell" opens on Sell
 export const sideOf = (param: string | string[] | undefined): 'buy' | 'sell' => (param === 'sell' ? 'sell' : 'buy');
 
+// Half / Max write the exact share of the balance back into the input, so no grouping commas
+export const fillOf = (balance: bigint, divisor: 1n | 2n, decimals: number): string => formatAmount(balance / divisor, decimals, decimals).replaceAll(',', '');
+
 export const isFrozen = (freeze: FreezeView): boolean => !swapsOpen(freeze);
 
 export function freezeReasonOf(freeze: FreezeView): string | undefined {

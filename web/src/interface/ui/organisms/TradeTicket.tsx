@@ -22,11 +22,12 @@ export type TradeTicketProps = {
   frozen: { reason?: string } | null;
   pending: PendingUpgradeNoteProps | null;
   capability: GateState;
+  fill?: { half: () => void; max: () => void } | null;
   cta: { label: string; reason: string | null; disabled: boolean; busy: boolean; onClick: () => void };
   status: TxStatusProps | null;
 };
 
-export function TradeTicket({ title, payToken, label = 'You pay', balance, listing, amount, onAmount, rows, quoteNote, frozen, pending, capability, cta, status }: TradeTicketProps) {
+export function TradeTicket({ title, payToken, label = 'You pay', balance, listing, amount, onAmount, fill, rows, quoteNote, frozen, pending, capability, cta, status }: TradeTicketProps) {
   return (
     <div className={styles.body} data-frozen={frozen !== null}>
       <h2 className={styles.title}>
@@ -36,6 +37,16 @@ export function TradeTicket({ title, payToken, label = 'You pay', balance, listi
       {frozen ? <FreezeBanner reason={frozen.reason} /> : null}
       <div className={styles.form}>
         <AmountField label={label} unit={payToken} value={amount} onChange={onAmount} hint={balance} />
+        {fill ? (
+          <div className={styles.fill}>
+            <Button variant="ghost" onClick={fill.half}>
+              Half
+            </Button>
+            <Button variant="ghost" onClick={fill.max}>
+              Max
+            </Button>
+          </div>
+        ) : null}
         {rows ? <QuoteRows {...rows} /> : listing ? <RowList rows={listing} /> : <p className={styles.note}>{quoteNote}</p>}
         {pending ? <PendingUpgradeNote {...pending} /> : null}
       </div>

@@ -39,6 +39,11 @@ describe('TradeTicket', () => {
     expect(html).toContain('disabled=""');
   });
 
+  it('offers Half and Max only when a balance can fill the input', () => {
+    expect(renderToStaticMarkup(<TradeTicket {...props} fill={{ half: () => undefined, max: () => undefined }} />)).toMatch(/>Half<\/button>.*>Max<\/button>/);
+    expect(renderToStaticMarkup(<TradeTicket {...props} />)).not.toContain('>Max<');
+  });
+
   it('marks the preview capability', () => {
     expect(renderToStaticMarkup(<TradeTicket {...props} capability="demo" />)).toContain('Coming soon');
   });
