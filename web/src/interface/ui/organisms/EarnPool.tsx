@@ -1,6 +1,5 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
-import { Badge } from '../atoms/Badge';
 import { Difficulty } from '../atoms/Difficulty';
 import { MoneyFlow } from '../molecules/MoneyFlow';
 import { RangeTabs } from '../molecules/RangeTabs';
@@ -15,7 +14,6 @@ export type EarnPoolProps = {
   name: string | null;
   thesis: string | null;
   href: string;
-  demo: boolean;
   seated: boolean;
   metrics: readonly StatTileProps[];
   legs: readonly string[];
@@ -25,14 +23,13 @@ export type EarnPoolProps = {
   children?: ReactNode;
 };
 
-export function EarnPool({ symbol, name, thesis, href, demo, seated, metrics, legs, details, tab, onTab, children }: EarnPoolProps) {
+export function EarnPool({ symbol, name, thesis, href, seated, metrics, legs, details, tab, onTab, children }: EarnPoolProps) {
   return (
     <article className={styles.pool} aria-label={`${symbol} pool`}>
       <header className={styles.head}>
         <h2>
           <Link href={href}>{symbol}</Link> / USDG {name ? <span className={styles.name}>{name}</span> : null}
         </h2>
-        {demo ? <Badge tone="accent">Demo data</Badge> : null}
       </header>
       <dl className={styles.row}>
         {metrics.map(({ label, value }) => (

@@ -5,7 +5,9 @@ test.describe('F4 Portfolio', () => {
   test('lists every basket held with Sell and Buy more deep links', async ({ page }) => {
     await page.goto('/app/portfolio');
     await expect(page.getByRole('heading', { level: 1, name: 'Portfolio' })).toBeVisible();
-    await expect(page.getByText('Demo data', { exact: true })).toBeVisible();
+    // one demo label: the top bar pill; no floating badge, no per-page badge
+    await expect(page.getByRole('banner').getByText('Simulation', { exact: true })).toBeVisible();
+    await expect(page.getByText(/^demo data$/i)).toHaveCount(0);
     const held = page.getByRole('region', { name: 'Baskets held' }).getByRole('listitem');
     await expect(held).toHaveCount(5);
     for (const [symbol, address] of Object.entries(BASKETS)) {

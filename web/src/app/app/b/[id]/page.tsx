@@ -1,5 +1,7 @@
 import { notFound } from 'next/navigation';
+import { BasketBySymbolContainer } from '@/interface/containers/BasketBySymbolContainer';
 import { BasketContainer } from '@/interface/containers/BasketContainer';
+import { basketInfoOf } from '@/domain/basketInfo';
 import { sideOf } from '@/interface/containers/ticketView';
 import type { Address } from '@/domain/types';
 
@@ -9,6 +11,8 @@ type BasketPageProps = { params: Promise<{ id: string }>; searchParams: Promise<
 
 export default async function BasketPage({ params, searchParams }: BasketPageProps) {
   const [{ id }, { side }] = await Promise.all([params, searchParams]);
-  if (!isAddress(id)) notFound();
-  return <BasketContainer address={id} side={side === undefined ? undefined : sideOf(side)} />;
+  const picked = side === undefined ? undefined : sideOf(side);
+  if (isAddress(id)) return <BasketContainer address={id} side={picked} />;
+  if (basketInfoOf(id) === null) notFound();
+  return <BasketBySymbolContainer symbol={id} side={picked} />;
 }

@@ -7,7 +7,6 @@ const props: EarnPoolProps = {
   name: 'Tech',
   thesis: 'The Nasdaq-100 fund with NVIDIA and Tesla on top.',
   href: '/app/b/0x1',
-  demo: false,
   seated: true,
   metrics: [{ label: 'Fee now', value: 'B · 0.127%' }],
   legs: ['QQQ', 'NVDA'],
@@ -32,9 +31,5 @@ describe('EarnPool', () => {
       </EarnPool>,
     );
     for (const text of ['Nasdaq-100', '>QQQ<', '>NVDA<', '<p>form</p>', 'Seat holder', 'Pool details', '+0.50%', 'Expert', 'aria-pressed="true">Remove<']) expect(html).toContain(text);
-  });
-
-  it('labels demo numbers', () => {
-    expect(renderToStaticMarkup(<EarnPool {...props} demo />)).toContain('Demo data');
   });
 });

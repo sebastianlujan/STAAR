@@ -15,3 +15,9 @@ export const BASKET_INFO: readonly BasketInfo[] = [
 // a config names a basket by its display name, the chain by its symbol, so either finds it
 export const basketInfoOf = (key: string): BasketInfo | null =>
   BASKET_INFO.find((b) => b.symbol === key.toUpperCase() || b.name.toLowerCase() === key.toLowerCase()) ?? null;
+
+// a /app/b/<symbol> route: the chain's symbol wins, and a display name maps to its symbol
+export const findBasket = <B extends { symbol: string }>(baskets: readonly B[], key: string): B | undefined => {
+  const symbol = basketInfoOf(key)?.symbol ?? key.toUpperCase();
+  return baskets.find((basket) => basket.symbol.toUpperCase() === symbol);
+};

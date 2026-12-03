@@ -33,9 +33,10 @@ test.describe('Navigation', () => {
   });
 
   test('a basket symbol in the URL opens the basket', async ({ page }) => {
-    test.fail(true, '/app/b/TECH is a 404; basket URLs only accept the vault address');
     await page.goto('/app/b/TECH');
     await expect(page.getByRole('heading', { level: 1, name: 'TECH' })).toBeVisible({ timeout: 3_000 });
+    await page.goto('/app/b/moonshot');
+    await expect(page.getByRole('heading', { level: 1, name: 'MOONSHOT' })).toBeVisible({ timeout: 3_000 });
   });
 
   test('no horizontal scroll on the main screens', async ({ page }) => {
