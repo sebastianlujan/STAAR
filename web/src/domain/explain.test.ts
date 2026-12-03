@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { feeBarsOf, feeReasonOf, legSharesOf } from './explain';
-import { calibratedFeeSchedule } from './fee';
+import { feeReasonOf, legSharesOf } from './explain';
 import { WAD } from './wad';
 
 const e18 = (x: number) => BigInt(Math.round(x * 1e6)) * 10n ** 12n;
@@ -16,12 +15,27 @@ describe('explain', () => {
     expect(rows.reduce((s, r) => s + (r.share ?? 0), 0)).toBeCloseTo(1, 6);
   });
 
-  it('marks the applied grade and the unreachable notches as planned', () => {
-    const bars = feeBarsOf(calibratedFeeSchedule, { kind: 'graded', notch: 4, letter: 'B' });
-    expect(bars.map((b) => b.letter)).toEqual(['A+', 'A', 'A-', 'B+', 'B', 'B-', 'C+', 'C', 'C-', 'D+', 'D', 'D-']);
-    expect(bars.filter((b) => b.planned).map((b) => b.letter)).toEqual(['A+', 'B+', 'C+', 'D+']);
-    expect(bars.find((b) => b.applied)).toMatchObject({ letter: 'B', pips: 127 });
-    expect(feeBarsOf(calibratedFeeSchedule, { kind: 'ungraded' }).some((b) => b.applied)).toBe(false);
+  it('gives a leg with no volatility no risk share, and the rest all of it', () => {
+    const legs = [
+      { units: e18(1), lastPrice: e18(100), beta: e18(1), idio: e18(0.0002) },
+      { units: e18(1), lastPrice: e18(100), beta: 0n, idio: 0n },
+    ];
+    const rows = legSharesOf(legs, e18(0.00026));
+    expect(rows.map((r) => r.weight)).toEqual([0.5, 0.5]);
+    expect(rows.map((r) => r.share)).toEqual([1, 0]);
+  });
+
+  it('gives a single leg all of the capital and all of the risk', () => {
+    const rows = legSharesOf([{ units: e18(2), lastPrice: e18(50), beta: e18(1.2), idio: e18(0.0001) }], e18(0.00026));
+    expect(rows.map((r) => [r.weight, r.share])).toEqual([[1, 1]]);
+  });
+
+  it('has no risk share to show when no leg moves', () => {
+    const legs = [
+      { units: e18(1), lastPrice: e18(100), beta: 0n, idio: 0n },
+      { units: e18(1), lastPrice: e18(300), beta: 0n, idio: 0n },
+    ];
+    expect(legSharesOf(legs, e18(0.00026)).map((r) => r.share)).toEqual([null, null]);
   });
 
   it('explains a grade with vol, beta and its band', () => {

@@ -1,5 +1,4 @@
-import { feeBarsOf, feeReasonOf, legSharesOf, type ExplainerView } from '../../domain/explain';
-import { gradeViewOf } from '../../domain/grade';
+import { feeReasonOf, legSharesOf, type ExplainerView } from '../../domain/explain';
 import type { Address } from '../../domain/types';
 import type { Watch } from '../ports/capability';
 import type { Ports } from '../ports/ports';
@@ -9,7 +8,6 @@ export const explainerViewOf = (s: RiskSnapshot): ExplainerView => ({
   legs: legSharesOf(s.legs, s.marketVariance).map(({ leg, weight, share }) => ({ token: leg.token, weight, share })),
   reason: feeReasonOf(s.sigma),
   samples: s.marketSamples,
-  bars: feeBarsOf(s.fees, gradeViewOf(s.stored)),
 });
 
 export const watchBasketExplainer =

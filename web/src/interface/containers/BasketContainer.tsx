@@ -1,25 +1,29 @@
 'use client';
 
 import { useState } from 'react';
+import { watchBasketExplainer } from '../../application/use-cases/explainerView';
 import type { Address } from '../../domain/types';
 import { Skeleton } from '../ui/atoms/Skeleton';
 import { StatusStrip } from '../ui/molecules/StatusStrip';
 import { BasketHeader } from '../ui/organisms/BasketHeader';
 import { FaqChips } from '../ui/organisms/FaqChips';
+import { RiskGradeCard } from '../ui/organisms/RiskGradeCard';
 import type { TradeSide } from '../ui/organisms/TradeCard';
-import { BasketExplainersContainer } from './BasketExplainersContainer';
 import { BasketChartContainer } from './BasketChartContainer';
 import { basketHeaderProps, type Scrub } from './basketHeaderProps';
+import { BasketExplainersContainer } from './BasketExplainersContainer';
 import { MoneyFlowContainer } from './MoneyFlowContainer';
 import { ShortPreviewContainer } from './ShortPreviewContainer';
 import { TradePanelContainer } from './TradePanelContainer';
 import { isFrozen } from './ticketView';
 import { useNav, useRisk } from './useBasket';
+import { useWatched } from './useWatched';
 import styles from './BasketContainer.module.css';
 
 export function BasketContainer({ address, side }: { address: Address; side?: TradeSide }) {
   const nav = useNav(address);
   const risk = useRisk(address);
+  const explainer = useWatched((ports) => watchBasketExplainer(ports, address), `explainer:${address}`);
   const [scrub, setScrub] = useState<Scrub | null>(null);
 
   if (nav.status === 'error' || risk.status === 'error') return <p role="alert">This basket was not found or cannot be read right now.</p>;
@@ -31,11 +35,12 @@ export function BasketContainer({ address, side }: { address: Address; side?: Tr
         <StatusStrip swapsOpen={!isFrozen(risk.value.freeze)} gradeFresh={!risk.value.gradeStale} />
         <BasketChartContainer address={address} symbol={nav.value.symbol} onScrub={setScrub} />
         <MoneyFlowContainer address={address} symbol={nav.value.symbol} className={styles.section} />
-        <BasketExplainersContainer address={address} />
+        {explainer.status === 'ready' ? <BasketExplainersContainer address={address} legs={explainer.value.legs} /> : null}
         <ShortPreviewContainer address={address} symbol={nav.value.symbol} />
       </div>
       <div className={styles.side}>
         <TradePanelContainer address={address} symbol={nav.value.symbol} navWad={nav.value.navWad} risk={risk.value} side={side} />
+        {explainer.status === 'ready' ? <RiskGradeCard grade={risk.value.grade} reason={explainer.value.reason} samples={explainer.value.samples} /> : null}
         <FaqChips />
       </div>
     </div>
