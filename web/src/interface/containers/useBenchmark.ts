@@ -5,10 +5,14 @@ import type { ChartView } from '../../application/use-cases/getBasketHistory';
 import { getBenchmark, type BenchmarkPoint } from '../../application/use-cases/getBenchmark';
 import { useServices } from '../ServicesProvider';
 
-export function useBenchmark(view: ChartView | null, enabled: boolean): readonly BenchmarkPoint[] {
+export type Benchmark = { available: boolean; points: readonly BenchmarkPoint[] };
+
+export function useBenchmark(view: ChartView | null, wanted: boolean): Benchmark {
   const services = useServices();
   const [loaded, setLoaded] = useState<{ view: ChartView; points: readonly BenchmarkPoint[] } | null>(null);
   const ports = services.status === 'ready' ? services.services.ports : null;
+  const available = ports !== null && ports.marketData.capability('benchmark') !== 'unavailable';
+  const enabled = wanted && available;
 
   useEffect(() => {
     if (ports === null || view === null || !enabled) return undefined;
@@ -21,5 +25,5 @@ export function useBenchmark(view: ChartView | null, enabled: boolean): readonly
   }, [ports, view, enabled]);
 
   // points belong to the view they were read for, so a new range never shows the old line
-  return enabled && loaded?.view === view ? loaded.points : [];
+  return { available, points: enabled && loaded?.view === view ? loaded.points : [] };
 }

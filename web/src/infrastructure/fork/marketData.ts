@@ -90,7 +90,10 @@ export function createForkMarketData({ client, config, snapshot, ticker, rounds 
   }
 
   return {
-    capability: (feature) => (feature === 'shelf' ? (ZERO.test(config.factory) ? 'unavailable' : 'preview') : 'live'),
+    capability: (feature) => {
+      if (feature === 'shelf') return ZERO.test(config.factory) ? 'unavailable' : 'preview';
+      return feature === 'benchmark' && config.marketFeed === undefined ? 'unavailable' : 'live';
+    },
     async listBaskets() {
       const count = await client.readContract({ address: config.factory, abi: factoryAbi, functionName: 'basketCount' });
       const addresses = await Promise.all(Array.from({ length: Number(count) }, (_, i) => client.readContract({ address: config.factory, abi: factoryAbi, functionName: 'basketAt', args: [BigInt(i)] })));

@@ -41,12 +41,13 @@ export function BasketChartContainer({ address, symbol, onScrub }: BasketChartCo
   const grades = useGradeEvents(address, range);
   const view = history.status === 'ready' ? history.view : null;
   const [shown, setShown] = useState<readonly string[]>([]);
-  const benchmarkOn = shown.includes('benchmark');
+  const benchmark = useBenchmark(view, shown.includes('benchmark'));
+  const benchmarkOn = shown.includes('benchmark') && benchmark.available;
+  const spy = benchmark.points;
   // the benchmark only reads against the NAV rebased to 100, so it forces the index unit
   const unit: ChartMode = benchmarkOn ? 'Index' : mode;
   const format = useMemo(() => formatOf(unit), [unit]);
   const points = useMemo(() => (view ? seriesOf(view, unit) : []), [view, unit]);
-  const spy = useBenchmark(view, benchmarkOn);
 
   const overlays = useMemo(() => {
     const start = view?.points[0]?.t;
@@ -62,12 +63,12 @@ export function BasketChartContainer({ address, symbol, onScrub }: BasketChartCo
     if (!view || start === undefined || end === undefined) return [];
     const index = { id: 'index', token: '--green' as const, points: seriesOf(view, 'Index'), step: false, format: formatOf('Index') };
     const fee = grades.status === 'ready' ? [{ id: 'fee', token: '--copper' as const, points: feeSeriesOf(grades.events, start, end, calibratedFeeSchedule), step: true, format: (v: number) => `${v.toFixed(3)}%` }] : [];
-    const benchmark = { id: 'benchmark', main: true, token: '--copper' as const, points: spy, step: view.step, format: formatOf('Index') };
+    const bench = { id: 'benchmark', main: true, token: '--copper' as const, points: spy, step: view.step, format: formatOf('Index') };
     const legs = shown.includes('constituents') ? legKeys.map(({ symbol, token }, i) => ({ id: `leg-${symbol}`, group: 'constituents', token, points: legLines[i]?.points ?? [], step: false, format: formatOf('Index') })) : [];
-    return ([benchmark, index, ...fee, ...legs] as PaneSeries[]).filter((pane) => shown.includes(pane.group ?? pane.id) && pane.points.length > 0);
+    return ([bench, index, ...fee, ...legs] as PaneSeries[]).filter((pane) => shown.includes(pane.group ?? pane.id) && pane.points.length > 0);
   }, [view, grades, shown, legKeys, legLines, spy]);
   const toggles = [
-    { id: 'benchmark', label: 'vs S&P 500', on: benchmarkOn },
+    { id: 'benchmark', label: 'vs S&P 500', on: benchmarkOn, disabled: !benchmark.available, note: 'Benchmark unavailable' },
     { id: 'index', label: 'Index', on: shown.includes('index') },
     { id: 'fee', label: 'LP fee', on: shown.includes('fee'), disabled: grades.status === 'unavailable', note: 'Coming soon' },
     { id: 'constituents', label: 'Constituents', on: shown.includes('constituents') },
@@ -104,8 +105,6 @@ export function BasketChartContainer({ address, symbol, onScrub }: BasketChartCo
           </Button>
         </div>
       ) : null}
-      {benchmarkOn && view && spy.length > 0 ? <LegLegend keys={benchmarkKeys(symbol, points.map((p) => p.value), spy.map((p) => p.value))} label={`${symbol} against SPY, rebased to 100`} /> : null}
-      {shown.includes('constituents') && legKeys.length > 0 ? <LegLegend keys={legKeys} /> : null}
       {view && view.points.length === 0 ? <p className={styles.empty}>No history for {view.range} yet.</p> : null}
       {view && view.points.length > 0 ? (
         <figure className={styles.figure}>
@@ -113,6 +112,8 @@ export function BasketChartContainer({ address, symbol, onScrub }: BasketChartCo
           <figcaption>{summaryOf(view, unit)}</figcaption>
         </figure>
       ) : null}
+      {benchmarkOn && view && spy.length > 0 ? <LegLegend keys={benchmarkKeys(symbol, points.map((p) => p.value), spy.map((p) => p.value))} label={`${symbol} against SPY, rebased to 100`} /> : null}
+      {shown.includes('constituents') && legKeys.length > 0 ? <LegLegend keys={legKeys} /> : null}
     </section>
   );
 }

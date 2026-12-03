@@ -22,7 +22,8 @@ export type History = {
 export type LegSeries = { symbol: string; points: readonly { t: Seconds; priceWad: Wad }[] };
 export type HistoryOptions = { signal?: AbortSignal; onProgress?: (partial: History) => void };
 
-export interface MarketDataPort extends Capable<'liveNav' | 'history' | 'shelf'> {
+export type MarketFeature = 'liveNav' | 'history' | 'shelf' | 'benchmark';
+export interface MarketDataPort extends Capable<MarketFeature> {
   listBaskets(): Promise<readonly BasketRef[]>;
   readNav(basket: Address): Promise<NavSnapshot>;
   watchNav(basket: Address): Watch<NavSnapshot>;

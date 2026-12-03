@@ -26,7 +26,7 @@ export function marketDataContract(name: string, make: () => MarketDataPort, bas
   describe(`${name} market data port`, () => {
     it('reports a capability for every feature', () => {
       const port = make();
-      expect((['liveNav', 'history', 'shelf'] as const).map((f) => port.capability(f)).every((c) => CAPABILITIES.includes(c))).toBe(true);
+      expect((['liveNav', 'history', 'shelf', 'benchmark'] as const).map((f) => port.capability(f)).every((c) => CAPABILITIES.includes(c))).toBe(true);
     });
 
     it('reads and watches the same basket', async () => {

@@ -91,7 +91,10 @@ describe('fork market data', () => {
     const chain = createWorldChain();
     const client = createForkClient(chain.transport);
     const snapshot = createForkSnapshot({ client, hook: HOOK, oracle: ORACLE });
-    expect(await createForkMarketData({ client, config: { factory: FACTORY }, snapshot, ticker, rounds: createRoundCache() }).marketHistory('1D')).toEqual([]);
+    const port = createForkMarketData({ client, config: { factory: FACTORY }, snapshot, ticker, rounds: createRoundCache() });
+    expect(port.capability('benchmark')).toBe('unavailable');
+    expect(await port.marketHistory('1D')).toEqual([]);
+    expect(build().marketData.capability('benchmark')).toBe('live');
   });
 
   it('cancels a history walk', async () => {
