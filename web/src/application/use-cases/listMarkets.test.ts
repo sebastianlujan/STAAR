@@ -9,6 +9,13 @@ describe('listMarkets', () => {
     expect(rows.slice(1)).toEqual(ILLUSTRATIVE_BASKETS.map((symbol) => ({ kind: 'illustrative', symbol })));
   });
 
+  it('drops the illustrative row of a basket that is live', async () => {
+    const ports = createFakePorts();
+    ports.marketData.listBaskets = async () => [BASKET_REF, { ...BASKET_REF, symbol: 'DEFN' }];
+    const symbols = (await listMarkets(ports)).map((row) => `${row.kind}:${row.symbol}`);
+    expect(symbols).toEqual(['basket:TECH', 'basket:DEFN', 'illustrative:HBETA']);
+  });
+
   it('reports a seated basket as paying its seat holder', async () => {
     const ports = createFakePorts();
     ports.seat.readSeat = async () => ({ ...sampleSeat, manager: '0x0000000000000000000000000000000000000c01' });

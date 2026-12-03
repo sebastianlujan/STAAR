@@ -26,7 +26,7 @@ export function BasketShelf({ baskets }: { baskets: readonly ShelfBasket[] | nul
             </Link>
           </li>
         ))}
-        {ILLUSTRATIVE.map(({ symbol, notch, letter }) => (
+        {ILLUSTRATIVE.filter(({ symbol }) => !baskets?.some((basket) => basket.symbol === symbol)).map(({ symbol, notch, letter }) => (
           <li key={symbol} className={styles.row}>
             <span className={styles.symbol}>{symbol}</span>
             <span className={styles.meta}>

@@ -50,5 +50,6 @@ export async function listMarkets({ marketData, risk, seat }: Reads): Promise<re
       }
     }),
   );
-  return [...rows, ...ILLUSTRATIVE_BASKETS.map((symbol): MarketRow => ({ kind: 'illustrative', symbol }))];
+  const live = new Set(rows.map((row) => row.symbol));
+  return [...rows, ...ILLUSTRATIVE_BASKETS.filter((symbol) => !live.has(symbol)).map((symbol): MarketRow => ({ kind: 'illustrative', symbol }))];
 }
