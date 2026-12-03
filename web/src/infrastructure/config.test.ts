@@ -58,6 +58,16 @@ describe('isComplete', () => {
     expect(isComplete({ ...config, oracle: A(0) })).toBe(false);
     expect(isComplete({ ...config, baskets: [] })).toBe(false);
   });
+
+  it('needs every basket to share the singleton hook and seat', () => {
+    const config = deployed();
+    const [basket] = config.baskets;
+    if (!basket) throw new Error('missing basket');
+    const second = { ...basket, vault: A(9) };
+    expect(isComplete({ ...config, baskets: [basket, second] })).toBe(true);
+    expect(isComplete({ ...config, baskets: [basket, { ...second, hook: A(8) }] })).toBe(false);
+    expect(isComplete({ ...config, baskets: [basket, { ...second, seat: A(8) }] })).toBe(false);
+  });
 });
 
 describe('isAllowedRpcUrl', () => {
