@@ -12,7 +12,7 @@ Chainlink feeds on 4663 update on a 0.5% move or a 24h heartbeat, so rounds are 
 - The caller passes one round hint per feed, market first. The contract accepts `h` only if `getRoundData(h)` has `0 < updatedAt ≤ T` and `answer > 0`, the next round has `updatedAt > T` or is missing, and `h` is not older than the last sampled round. Otherwise it reverts with `StarrRiskOracle_InvalidHint`.
 - The next round is `h + 1`. If that is missing, it is round 1 of the next phase (`((phase + 1) << 64) | 1`), whenever `latestRoundData().roundId > h`.
 - Hint 0 means there is no round at or before T. It is valid only if the feed's first round (phase 1, round 1) is missing or later than T, and that asset skips the day. A market hint of 0, or one equal to the last market round, skips the day as a holiday.
-- A return with |r| ≥ 0.5 is dropped, while the reference price still advances. The web API computes hints off-chain by binary search.
+- Every verified positive representable close contributes to the log return, including large shocks. The web API computes hints off-chain by binary search.
 
 ## Options Considered
 

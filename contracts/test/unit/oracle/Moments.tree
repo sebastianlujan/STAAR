@@ -13,9 +13,9 @@ UnitMoments
 │   └── it should divide the raw moments by one minus lambda to the n
 ├── when no return was counted
 │   └── it should return zero moments
-├── when an asset return is dropped
-│   └── it should leave the asset moments untouched and update the market variance
-├── when the market return is dropped
-│   └── it should leave every moment untouched
+├── when an asset doubles
+│   └── it should include the full move in asset variance and covariance
+├── when the market falls forty percent
+│   └── it should retain the shock after a subsequent flat day
 └── when a random path is sampled
     └── it should never report a negative variance

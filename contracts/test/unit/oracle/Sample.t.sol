@@ -156,13 +156,13 @@ contract UnitSample is Test {
   function test_WhenAReturnIsAtLeastPlusOneHalf() external {
     // 164.8722 is just above 100 * e^0.5
     _sampleTwice(100e8, 16_487_220_000);
-    _assertAsset(0, 16_487_220_000e10);
+    _assertAsset(1, 16_487_220_000e10);
   }
 
   function test_WhenAReturnIsAtMostMinusOneHalf() external {
     // 60.6530 is just below 100 * e^-0.5
     _sampleTwice(100e8, 6_065_300_000);
-    _assertAsset(0, 6_065_300_000e10);
+    _assertAsset(1, 6_065_300_000e10);
   }
 
   function test_WhenAReturnIsJustUnderOneHalf() external {
@@ -171,12 +171,12 @@ contract UnitSample is Test {
     _assertAsset(1, 16_470_730_000e10);
   }
 
-  function test_WhenTheMarketReturnIsDropped() external {
+  function test_WhenTheMarketHasALargeReturn() external {
     _sampleTwice(16_487_220_000, 100e8);
-    assertEq(_oracle.marketState().samples, 0);
+    assertEq(_oracle.marketState().samples, 1);
     assertEq(_oracle.marketState().lastPrice, 16_487_220_000e10);
-    // The asset return itself is flat and valid, but has no market return to pair with
-    _assertAsset(0, 100e18);
+    // Pair the flat asset return with the observed market move.
+    _assertAsset(1, 100e18);
   }
 
   function _deploy(uint40 _seedDays) internal returns (StarrRiskOracle) {

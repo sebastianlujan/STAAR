@@ -57,11 +57,11 @@ class GridTest(unittest.TestCase):
 
 
 class MomentsTest(unittest.TestCase):
-    def test_log_return_drops_a_first_sample_and_bad_data(self):
+    def test_log_return_counts_shocks_after_first_sample(self):
         self.assertIsNone(risk.log_return(0.0, 100.0))
         self.assertAlmostEqual(risk.log_return(100.0, 105.0), C)
-        self.assertIsNone(risk.log_return(100.0, 200.0))
-        self.assertIsNone(risk.log_return(100.0, 100.0 * math.exp(-0.5)))
+        self.assertAlmostEqual(risk.log_return(100.0, 200.0), math.log(2))
+        self.assertAlmostEqual(risk.log_return(100.0, 100.0 * math.exp(-0.5)), -0.5)
 
     def test_two_returns_by_hand(self):
         # rM = 0.01, -0.02 and r = 0.02, -0.03, lambda 0.97: raw varM = 0.97 * 0.03e-4 + 0.03 * 4e-4 = 1.491e-5,
@@ -88,15 +88,15 @@ class MomentsTest(unittest.TestCase):
             self.assertAlmostEqual(beta, 1, places=12)
             self.assertAlmostEqual(idio, 0, places=15)
 
-    def test_a_dropped_leg_return_still_counts_the_market(self):
+    def test_a_large_leg_return_counts_both_series(self):
         m, legs = replay([100.0, 105.0], a=[100.0, 200.0])
-        self.assertEqual((m.n, legs['a'].n, legs['a'].last), (1, 0, 200.0))
+        self.assertEqual((m.n, legs['a'].n, legs['a'].last), (1, 1, 200.0))
         self.assertAlmostEqual(m.moments()[0], C**2)
-        self.assertEqual(legs['a'].moments(), (0.0, 0.0))
+        self.assertAlmostEqual(legs['a'].moments()[0], math.log(2)**2)
 
-    def test_a_dropped_market_return_leaves_every_moment_untouched(self):
+    def test_a_large_market_return_counts_every_joint_sample(self):
         m, legs = replay([100.0, 200.0], a=[100.0, 105.0])
-        self.assertEqual((m.n, m.last, legs['a'].n, legs['a'].last), (0, 200.0, 0, 105.0))
+        self.assertEqual((m.n, m.last, legs['a'].n, legs['a'].last), (1, 200.0, 1, 105.0))
 
     def test_a_leg_without_a_round_is_skipped(self):
         _, legs = replay([100.0, 105.0, 110.0], a=[None, 100.0, 105.0])

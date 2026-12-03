@@ -26,10 +26,6 @@ contract StarrRiskOracle is IRiskSampler, IRiskReader, IRiskGrader {
     bool ddExempt;
   }
 
-  /// @notice `e^0.5` in WAD: a price ratio at or above it is a return of at least +0.5
-  uint256 internal constant _EXP_HALF = 1_648_721_270_700_128_146;
-  /// @notice `e^-0.5` in WAD: a price ratio at or below it is a return of at most -0.5
-  uint256 internal constant _EXP_NEG_HALF = 606_530_659_712_633_423;
   /// @notice Round 1 of phase 1, the earliest round a feed can have
   uint80 internal constant _FIRST_ROUND = (1 << 64) | 1;
 
@@ -264,16 +260,13 @@ contract StarrRiskOracle is IRiskSampler, IRiskReader, IRiskGrader {
     int256 _marketReturn
   ) internal returns (int256 _return, bool _ok) {
     uint256 _last = _state.lastPrice;
-    // The first sample only sets the reference. The ratio is checked before lnWad: it equals |r| < 0.5
-    // and never reaches ln(0)
-    if (_last != 0) {
-      uint256 _ratio = FixedPointMathLib.divWad(_price, _last);
-      _ok = _ratio < _EXP_HALF && _ratio > _EXP_NEG_HALF;
-      if (_ok) _return = FixedPointMathLib.lnWad(int256(_ratio));
-    }
-    // A dropped return still moves the reference
+    // Positive uint128 WAD prices give |log return| < 89 WAD, safely within the packed moment bounds.
+    // Subtract logs so even the smallest representable price relative to the largest retains its return.
+    uint128 _current = SafeCastLib.toUint128(_price);
+    _ok = _last != 0;
+    if (_ok) _return = FixedPointMathLib.lnWad(int256(uint256(_current))) - FixedPointMathLib.lnWad(int256(_last));
     _state.lastRound = _hint;
-    _state.lastPrice = SafeCastLib.toUint128(_price);
+    _state.lastPrice = _current;
     // Moments move only on a joint-valid day, so every series keeps the same weights as its count
     if (_ok && _marketOk) {
       ++_state.samples;

@@ -113,7 +113,7 @@ def daily_closes(rounds, end_day=END_DAY):
 
 
 def ann_vol(prices):
-    """Zero-mean annualized volatility of daily log returns, dropping |r| >= 0.5 like the oracle's bad-data rule."""
+    """Zero-mean annualized volatility of daily log returns for the historical fee calibration, with its original magnitude filter."""
     r = [x for x in (math.log(b / a) for a, b in zip(prices, prices[1:])) if abs(x) < 0.5]
     return math.sqrt(TRADING_DAYS * sum(x * x for x in r) / len(r))
 

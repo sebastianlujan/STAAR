@@ -23,7 +23,7 @@ The oracle grades each basket with a risk notch, 0 (A+) to 11 (D−), plus a `fr
   - `h` is not older than the asset's previous sampled round
   - Any invalid hint reverts with `StarrRiskOracle_InvalidHint(feed, hint)`.
 - **Holidays.** If the market hint equals the market's last sampled round, the day is skipped: the cursor advances and no moments are updated.
-- **Bad data.** The return is `r = ln(p / lastPrice)`. If |r| ≥ 0.5, the return is dropped but `lastPrice` still advances. An asset's first sample only sets its reference price.
+- **Large price moves.** All verified positive representable closes contribute their full log return. A large change alone cannot distinguish a real shock from a feed unit discontinuity. An asset's first sample only sets its reference price.
 
 ## 2. EWMA single-index moments
 
