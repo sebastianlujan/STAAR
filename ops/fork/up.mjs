@@ -135,6 +135,10 @@ for (const k of ['DEMO_FACTORY', 'DEMO_BASKET', 'DEMO_HOOK', 'DEMO_SEAT', 'DEMO_
   if (!d[k]) die(`the demo printed no ${k}, see ${log('demo')}`);
 }
 await script('script/Smoke.s.sol:Smoke', 'smoke()', d);
+// The basket each smoke run trades is DEMO_BASKET, so the live DEFN and HBETA get their own runs
+for (const [, vault] of demo.matchAll(/basket (?:DEFN|HBETA) (0x[0-9a-fA-F]{40}) pool/g)) {
+  await script('script/Smoke.s.sol:Smoke', 'smoke()', { ...d, DEMO_BASKET: vault });
+}
 if (FULL) {
   await script('script/Smoke.s.sol:Smoke', 'seated()', d);
   await script('script/Smoke.s.sol:Smoke', 'rent()', d, asDeployer);

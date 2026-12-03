@@ -19,7 +19,7 @@ contract UnitDemo is Test, Demo {
       assertEq(_p.listedFeeds[_i], _full.listedFeeds[_j]);
       assertEq(_p.listedDdExempt[_i], _full.listedDdExempt[_j]);
     }
-    assertEq(_demoBaskets.length, 4);
+    assertEq(_demoBaskets.length, 6);
     for (uint256 _i; _i < _demoBaskets.length; ++_i) {
       assertEq(_demoBaskets[_i].legs.length, _demoBaskets[_i].units.length);
       for (uint256 _j; _j < _demoBaskets[_i].legs.length; ++_j) {

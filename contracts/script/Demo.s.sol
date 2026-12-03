@@ -113,6 +113,24 @@ contract Demo is Deploy {
       0x6330D8C3178a418788dF01a47479c0ce7CCF450b // COIN
     ];
     _b.units = [uint256(1e18), 1e18, 1e18, 1e18, 1e18];
+    _b = _demoBaskets.push();
+    (_b.name, _b.symbol) = ('STARR Defensive Basket', 'DEFN');
+    // SGOV is about 83% of NAV, which keeps the basket's volatility in the A band
+    _b.legs = [
+      0x92FD66527192E3e61d4DDd13322Aa222DE86F9B5, // SGOV
+      0xe93237C50D904957Cf27E7B1133b510C669c2e74, // MSFT
+      0xaF3D76f1834A1d425780943C99Ea8A608f8a93f9 // AAPL
+    ];
+    _b.units = [uint256(8e18), 0.2e18, 0.2e18];
+    _b = _demoBaskets.push();
+    (_b.name, _b.symbol) = ('STARR High Beta Basket', 'HBETA');
+    // About a third of NAV each, so the basket grades in the D band
+    _b.legs = [
+      0xec262a75e413fAfD0dF80480274532C79D42da09, // MSTR
+      0x6330D8C3178a418788dF01a47479c0ce7CCF450b, // COIN
+      0x284358abc07F9359f19f4b5b4aC91901Be2597Ba // RGTI
+    ];
+    _b.units = [uint256(1e18), 1e18, 8e18];
   }
 
   /// @notice Deploys the stack, seeds every ready day, pokes, mints shares, adds liquidity, swaps at the grade's fee,

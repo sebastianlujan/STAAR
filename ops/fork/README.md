@@ -16,7 +16,7 @@ Settings come from `.env` at the repo root (copy `.env.example`). Set `STARR_FOR
 1. Stops the anvil and server that its last run on the same anvil port started (pids in `ops/fork/.run/`, checked against their command lines), and refuses a port that anything else holds.
 2. Starts anvil from `STARR_FORK_URL` with chain id 466399 and `--block-time 5 --mixed-mining`, so `latest` keeps a current timestamp while transactions confirm at once. Retried up to 3 times.
 3. Clears the EIP-7702 delegation code that anvil accounts #0 (deployer) and #9 (faucet) carry on 4663.
-4. Runs `Demo.demo()` with `DEMO_BID=false`, so the seat is free for reviewers, then the smoke run below. The demo launches the five baskets below, each pool initialized at NAV with liquidity and a free seat, and registers only their 19 legs (20 feeds with the market's), since seeding all 35 feeds takes over 15 minutes on the archive RPC; set `DEMO_FULL_REGISTRY=true` for the full registry the deploy uses. Each script run is retried up to 3 times: the archive RPC sometimes routes a read to a pruned upstream, and forge sends nothing until a run's simulation passes.
+4. Runs `Demo.demo()` with `DEMO_BID=false`, so the seat is free for reviewers, then the smoke run below. The demo launches the seven baskets below, each pool initialized at NAV with liquidity and a free seat, and registers only their 19 legs (20 feeds with the market's), since seeding all 35 feeds takes over 15 minutes on the archive RPC; set `DEMO_FULL_REGISTRY=true` for the full registry the deploy uses. Each script run is retried up to 3 times: the archive RPC sometimes routes a read to a pruned upstream, and forge sends nothing until a run's simulation passes.
 5. Writes `STARR_CONFIG` from `config.example.json` and the deployment: one `baskets[]` entry per basket the demo printed (symbol, name, vault, hook, seat, pool id), and every basket's legs as `tokens.legs`, reading USDG, names and symbols on chain.
 6. Starts `serve.mjs` and checks through it that `/config.json` is the new file, `/rpc` answers chain id `0x71ddf` and a fresh address holds 0 USDG.
 
@@ -29,8 +29,10 @@ The demo baskets, defined in `Demo.setUp()`. Units are round amounts per share f
 | CHIPS | STARR Chips Basket | NVDA, AMD, TSM, ASML, MU 0.2 each | ~599 |
 | BALLAST | STARR Ballast Basket | SGOV 2, SLV 5 | ~403 |
 | MOONSHOT | STARR Moonshots Basket | IONQ, RGTI, RKLB, MSTR, COIN 1 each | ~287 |
+| DEFN | STARR Defensive Basket | SGOV 8, MSFT 0.2, AAPL 0.2 (grades A) | ~978 |
+| HBETA | STARR High Beta Basket | MSTR 1, COIN 1, RGTI 8 (grades D) | ~267 |
 
-Only TECH gets the demo swap and the `DEMO_*` exports the demo and smoke runs use. It prints a summary of the addresses. A failed step exits non-zero with the end of its log; logs are in `ops/fork/.run/`, and rerunning is the retry. The tunnel keeps working across rebuilds because the server comes back on the same port.
+Only TECH gets the demo swap and the `DEMO_*` exports the demo and smoke runs use. DEFN and HBETA reuse legs the others already register, so they add no seeding time; the smoke run also trades each of them. It prints a summary of the addresses. A failed step exits non-zero with the end of its log; logs are in `ops/fork/.run/`, and rerunning is the retry. The tunnel keeps working across rebuilds because the server comes back on the same port.
 
 | Env | Default | Meaning |
 | --- | --- | --- |
