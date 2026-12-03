@@ -6,6 +6,7 @@ const SHAPES = {
   clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l4 2"/>',
   close: '<path d="m6 6 12 12M18 6 6 18"/>',
   code: '<path d="m8 7-5 5 5 5m8-10 5 5-5 5M14 4l-4 16"/>',
+  expand: '<path d="M14 4h6v6M10 20H4v-6M20 4l-6 6M4 20l6-6"/>',
   fees: '<path d="M5 20V10M12 20V4M19 20v-7M3 20h18"/>',
   info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7h.01"/>',
   overview: '<path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1Z"/>',

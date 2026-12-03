@@ -17,9 +17,10 @@ export type PriceChartProps = {
   label: string;
   overlays?: Overlays;
   panes?: readonly PaneSeries[];
+  tall?: boolean;
 };
 
-export function PriceChart({ points, step, format, onScrub, label, overlays, panes }: PriceChartProps) {
+export function PriceChart({ points, step, format, onScrub, label, overlays, panes, tall = false }: PriceChartProps) {
   const [api, setApi] = useState<IChartApi | null>(null);
   const host = useRef<HTMLDivElement>(null);
   const chart = useRef<IChartApi | null>(null);
@@ -76,7 +77,7 @@ export function PriceChart({ points, step, format, onScrub, label, overlays, pan
 
   return (
     <div className={styles.frame}>
-      <div ref={host} className={styles.chart} role="img" aria-label={label} onPointerLeave={() => onScrub(null)} />
+      <div ref={host} className={styles.chart} data-tall={tall} role="img" aria-label={label} onPointerLeave={() => onScrub(null)} />
       {overlays ? <ChartOverlay api={api} overlays={overlays} /> : null}
     </div>
   );
