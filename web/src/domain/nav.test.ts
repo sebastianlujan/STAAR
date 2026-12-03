@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Address, LegRef } from './types';
-import { changeOf, indexOf, mintAmounts, navOf, navSeries, priceImpactBps, priceToWad, redeemAmounts, weightsOf } from './nav';
+import { changeOf, indexOf, mintAmounts, navOf, navSeries, priceImpactBps, priceToWad, redeemAmounts, vsNavBps, weightsOf } from './nav';
 import { WAD } from './wad';
 
 const wad = (n: number): bigint => BigInt(n) * WAD;
@@ -112,5 +112,27 @@ describe('weightsOf', () => {
 
   it('is all zero for an empty basket value', () => {
     expect(weightsOf([{ units: 0n, priceWad: WAD }])).toEqual([0]);
+  });
+});
+
+describe('vsNavBps', () => {
+  const nav = 100n * WAD;
+
+  it('is a premium when the trade pays more per share than NAV', () => {
+    expect(vsNavBps(1_004n * WAD, 10n * WAD, nav)).toBe(40);
+  });
+
+  it('is a discount when the trade pays less per share than NAV', () => {
+    expect(vsNavBps(995n * WAD, 10n * WAD, nav)).toBe(-50);
+  });
+
+  it('is zero at NAV', () => {
+    expect(vsNavBps(1_000n * WAD, 10n * WAD, nav)).toBe(0);
+  });
+
+  it('hides when NAV is unknown or zero, or no shares trade', () => {
+    expect(vsNavBps(1_000n * WAD, 10n * WAD, null)).toBeNull();
+    expect(vsNavBps(1_000n * WAD, 10n * WAD, 0n)).toBeNull();
+    expect(vsNavBps(1_000n * WAD, 0n, nav)).toBeNull();
   });
 });

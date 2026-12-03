@@ -6,10 +6,10 @@ import { feeText } from '../../domain/fee';
 import { formatRemaining } from '../format';
 import { BASKET_DECIMALS, SLIPPAGE_BPS, formatAmount, parseAmount } from '../../domain/amount';
 import { minOutOf } from '../../domain/pool';
-import type { Address } from '../../domain/types';
+import type { Address, Wad } from '../../domain/types';
 import { useServices } from '../ServicesProvider';
 import { TradeTicket } from '../ui/organisms/TradeTicket';
-import { ctaOf, fillOf, freezeReasonOf, isFrozen, isLiquidityShort, quoteNoteOf, quoteRowsOf, refreshable } from './ticketView';
+import { ctaOf, fillOf, freezeReasonOf, isFrozen, isLiquidityShort, quoteNoteOf, quoteRowsOf, refreshable, vsNavOf } from './ticketView';
 import { useHoldings, useUsdg } from './useHoldings';
 import { useQuote } from './useQuote';
 import { useSubmit } from './useSubmit';
@@ -18,9 +18,9 @@ import { useWalletState } from './useWalletState';
 
 const USDG_DECIMALS = 6;
 
-export type TradeTicketContainerProps = { side: 'buy' | 'sell'; address: Address; symbol: string; risk: RiskView; onInKind: () => void };
+export type TradeTicketContainerProps = { side: 'buy' | 'sell'; address: Address; symbol: string; navWad: Wad | null; risk: RiskView; onInKind: () => void };
 
-export function TradeTicketContainer({ side, address, symbol, risk, onInKind }: TradeTicketContainerProps) {
+export function TradeTicketContainer({ side, address, symbol, navWad, risk, onInKind }: TradeTicketContainerProps) {
   const services = useServices();
   const ready = services.status === 'ready' ? services.services : null;
   const [amount, setAmount] = useState(side === 'buy' ? '100' : '0.1');
@@ -70,7 +70,7 @@ export function TradeTicketContainer({ side, address, symbol, risk, onInKind }: 
       amount={amount}
       onAmount={change}
       fill={holdings !== null && holdings > 0n ? { half: () => change(fillOf(holdings, 2n, decimals)), max: () => change(fillOf(holdings, 1n, decimals)) } : null}
-      rows={quote && !frozen ? quoteRowsOf(quote, minOut, risk.grade) : null}
+      rows={quote && !frozen ? { ...quoteRowsOf(quote, minOut, risk.grade), vsNav: vsNavOf(quote, side, navWad) } : null}
       quoteNote={frozen ? 'Quotes resume when swaps reopen' : quoteNote}
       frozen={
         frozen

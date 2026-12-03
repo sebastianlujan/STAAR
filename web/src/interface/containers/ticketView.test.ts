@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { WalletState } from '../../application/ports/wallet';
 import type { SwapQuote } from '../../application/use-cases/quoteSwap';
 import { parseAmount } from '../../domain/amount';
-import { ctaOf, fillOf, freezeReasonOf, isFrozen, quoteNoteOf, quoteRowsOf, refreshable, sideOf, swapStatusOf, type CtaInput } from './ticketView';
+import { ctaOf, fillOf, freezeReasonOf, isFrozen, quoteNoteOf, quoteRowsOf, refreshable, sideOf, swapStatusOf, vsNavOf, type CtaInput } from './ticketView';
 
 const connected: WalletState = { kind: 'connected', address: '0x0000000000000000000000000000000000000001', onForkChain: true };
 const base: CtaInput = { action: 'buy', short: null, frozen: false, capability: 'live', simulated: false, wallet: connected, hasQuote: true, amountValid: true };
@@ -69,6 +69,26 @@ describe('quoteRowsOf', () => {
     expect(rows.priceImpact).toBe('1.23% · thin liquidity');
     expect(rows.minReceived).toBe('0.079 TECH');
     expect(quoteRowsOf(ok('seatHolder'), 0n, { kind: 'ungraded' }).fee).toMatchObject({ letter: null, recipient: 'seatHolder' });
+  });
+});
+
+describe('vsNavOf', () => {
+  const nav = (usd: number) => BigInt(usd) * 10n ** 18n;
+  const sell: Extract<SwapQuote, { status: 'ok' }> = {
+    ...ok('lps'),
+    quote: { ...ok('lps').quote, amountIn: 80n * 10n ** 15n, amountOut: 100_000_000n, tokenIn: tech, tokenOut: usdg },
+  };
+
+  it('shows a premium or a discount of the trade price per share against NAV, on either side', () => {
+    expect(vsNavOf(ok('lps'), 'buy', nav(1245))).toBe('+0.4% vs NAV');
+    expect(vsNavOf(ok('lps'), 'buy', nav(1255))).toBe('−0.4% vs NAV');
+    expect(vsNavOf(sell, 'sell', nav(1255))).toBe('−0.4% vs NAV');
+    expect(vsNavOf(sell, 'sell', nav(1250))).toBe('0.0% vs NAV');
+  });
+
+  it('hides when NAV is unknown or zero', () => {
+    expect(vsNavOf(ok('lps'), 'buy', null)).toBeNull();
+    expect(vsNavOf(sell, 'sell', 0n)).toBeNull();
   });
 });
 

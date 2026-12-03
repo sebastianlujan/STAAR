@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import type { RiskView } from '../../application/use-cases/riskView';
-import type { Address } from '../../domain/types';
+import type { Address, Wad } from '../../domain/types';
 import { Difficulty } from '../ui/atoms/Difficulty';
 import { RangeTabs } from '../ui/molecules/RangeTabs';
 import { TradeCard, type TradeSide } from '../ui/organisms/TradeCard';
@@ -14,9 +14,9 @@ const SIDES = ['Buy', 'Sell'] as const;
 const KINDS = ['Mint', 'Redeem'] as const;
 type Kind = (typeof KINDS)[number];
 
-export type TradePanelContainerProps = { address: Address; symbol: string; risk: RiskView; side?: TradeSide };
+export type TradePanelContainerProps = { address: Address; symbol: string; navWad: Wad | null; risk: RiskView; side?: TradeSide };
 
-export function TradePanelContainer({ address, symbol, risk, side: initial }: TradePanelContainerProps) {
+export function TradePanelContainer({ address, symbol, navWad, risk, side: initial }: TradePanelContainerProps) {
   const [side, setSide] = useState<TradeSide>(initial ?? 'buy');
   // null is the Buy / Sell mode; a kind is the in-kind mode
   const [kind, setKind] = useState<Kind | null>(null);
@@ -50,7 +50,7 @@ export function TradePanelContainer({ address, symbol, risk, side: initial }: Tr
       onClose={() => setOpen(false)}
     >
       {kind === null ? (
-        <TradeTicketContainer key={side} side={side} address={address} symbol={symbol} risk={risk} onInKind={() => setKind(side === 'buy' ? 'Mint' : 'Redeem')} />
+        <TradeTicketContainer key={side} side={side} address={address} symbol={symbol} navWad={navWad} risk={risk} onInKind={() => setKind(side === 'buy' ? 'Mint' : 'Redeem')} />
       ) : (
         <MintRedeemContainer key={kind} mode={kind === 'Mint' ? 'mint' : 'redeem'} address={address} symbol={symbol} />
       )}
