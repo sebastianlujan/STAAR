@@ -7,7 +7,8 @@ export type ForkConfig = {
   tokens: { USDG: Address; legs: { symbol: string; address: Address }[] };
   oracle: Address;
   baskets: ForkBasket[];
-  periphery: { permit2: Address; positionManager: Address };
+  factory: Address;
+  periphery: { permit2: Address; positionManager: Address; stateView: Address };
 };
 
 export const forkOrigin = (): string => (process.env.STARR_E2E_FORK_ORIGIN ?? '').replace(/\/$/, '');
