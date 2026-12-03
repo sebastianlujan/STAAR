@@ -12,7 +12,7 @@ test.describe('F7 Curate', () => {
     await expect(tech.getByRole('term').filter({ hasText: 'Holder' })).toBeVisible();
     const floor = tech.getByRole('definition').filter({ hasText: /USDG per day$/ }).first();
     await expect(floor).toBeVisible();
-    await expect(tech.getByRole('definition').filter({ hasText: "Floor set by the pool's LVR" })).toBeVisible();
+    await expect(tech.getByRole('definition').filter({ hasText: 'Floor set by price risk' })).toBeVisible();
 
     const bid = tech.getByRole('region', { name: 'Bid for the seat' });
     await bid.getByRole('textbox', { name: /Rent per day/ }).fill('100');

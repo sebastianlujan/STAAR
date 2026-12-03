@@ -7,7 +7,7 @@ export function FeeLadder({ symbol, rungs }: { symbol: string; rungs: readonly F
     <section className={styles.section} aria-label={`${symbol} fee ladder`}>
       <h2>Fee ladder</h2>
       <p className={styles.note}>
-        One grade sets the fee and the seat rent floor. LP fees are Calibrated (LVR study), not final. A+, B+, C+ and D+ are muted: each needs fundamentals (planned).
+        One grade sets the fee and the seat rent floor. LP fees are set from a price-risk study, not final. A+, B+, C+ and D+ are muted: they are planned.
       </p>
       <ol className={styles.ladder}>
         {rungs.map(({ letter, fee, height, state }) => (

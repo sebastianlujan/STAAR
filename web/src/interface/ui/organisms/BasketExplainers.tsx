@@ -41,11 +41,11 @@ export function BasketExplainers({ view, symbols }: BasketExplainersProps) {
             <div><dt>Volatility</dt><dd>{pct(reason.vol)}</dd></div>
             <div><dt>Beta to market</dt><dd>{reason.beta.toFixed(2)}</dd></div>
             <div><dt>Samples</dt><dd>{samples}</dd></div>
-            <div><dt>Band</dt><dd>{reason.band} ({reason.range})</dd></div>
+            <div><dt>Volatility band</dt><dd>{reason.band} ({reason.range})</dd></div>
           </dl>
         )}
         <h3>Fee by grade</h3>
-        <p className={styles.note}>Calibrated (LVR study)</p>
+        <p className={styles.note}>Set from a price-risk study, not final</p>
         <ul className={styles.fees}>
           {bars.map(({ letter, pips, applied, planned }) => (
             <li key={letter} data-applied={applied} data-planned={planned}>
@@ -54,7 +54,7 @@ export function BasketExplainers({ view, symbols }: BasketExplainersProps) {
                 <i style={{ width: `${(pips / top) * 100}%` }} />
               </span>
               <span className={styles.num} title={`${feePercent(pips)}%`}>
-                {planned ? 'needs fundamentals (planned)' : feeText(pips)}
+                {planned ? 'planned' : feeText(pips)}
               </span>
             </li>
           ))}
