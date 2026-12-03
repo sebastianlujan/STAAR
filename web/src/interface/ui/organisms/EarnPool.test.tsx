@@ -4,6 +4,7 @@ import { EarnPool, type EarnPoolProps } from './EarnPool';
 
 const props: EarnPoolProps = {
   symbol: 'TECH',
+  name: 'Tech',
   href: '/app/b/0x1',
   tvl: '12,000 USDG',
   lpFee: '0.000%',
@@ -17,6 +18,7 @@ describe('EarnPool', () => {
     const html = renderToStaticMarkup(<EarnPool {...props} />);
     expect(html).toContain('estimate');
     expect(html).toContain('Exits never freeze');
+    expect(html).toContain('>Tech<');
     expect(html).toContain('Rent reaches active liquidity only');
     expect(html).toContain('1.25 USDG');
   });

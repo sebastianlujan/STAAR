@@ -8,7 +8,7 @@ import { basketHeaderProps } from './basketHeaderProps';
 describe('basketHeaderProps', () => {
   it('formats the NAV, change and status from the views', () => {
     const props = basketHeaderProps(navViewOf('TECH', sampleNav, 800n * WAD), riskViewOf(sampleRisk));
-    expect(props).toMatchObject({ symbol: 'TECH', nav: '$900.00', change: '+12.50%', direction: 'up', grade: { letter: 'C' }, pending: null });
+    expect(props).toMatchObject({ symbol: 'TECH', about: { name: 'Tech' }, nav: '$900.00', change: '+12.50%', direction: 'up', grade: { letter: 'C' }, pending: null });
   });
 
   it('formats a pending upgrade as fee and remaining time', () => {

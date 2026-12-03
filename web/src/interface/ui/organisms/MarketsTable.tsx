@@ -2,8 +2,6 @@ import Link from 'next/link';
 import type { GradeView } from '../../../domain/grade';
 import { Constellation } from '../atoms/Constellation';
 import { GradeBadge } from '../atoms/GradeBadge';
-import { Label } from '../atoms/Label';
-import { ComingSoon } from '../atoms/ComingSoon';
 import { StatusPill, type StatusState } from '../atoms/StatusPill';
 import styles from './MarketsTable.module.css';
 
@@ -15,6 +13,7 @@ export type MarketsTableRow =
       kind: 'basket';
       key: string;
       symbol: string;
+      name: string | null;
       href: string;
       legs: readonly { symbol: string; weight: number }[];
       nav: string;
@@ -23,8 +22,7 @@ export type MarketsTableRow =
       feeTo: string;
       state: StatusState;
     }
-  | { kind: 'unreadable'; key: string; symbol: string }
-  | { kind: 'illustrative'; key: string; symbol: string };
+  | { kind: 'unreadable'; key: string; symbol: string };
 
 export type MarketsTableProps = {
   rows: readonly MarketsTableRow[];
@@ -50,18 +48,6 @@ function SortHead({ id, label, sort, onSort }: { id: SortKey; label: string; sor
 }
 
 function RowCells({ row }: { row: MarketsTableRow }) {
-  if (row.kind === 'illustrative') {
-    return (
-      <>
-        <th scope="row">
-          <span className={styles.symbol}>{row.symbol}</span>
-        </th>
-        <td colSpan={5}>
-          <Label kind="Illustrative" /> <ComingSoon capability="comingSoon" />
-        </td>
-      </>
-    );
-  }
   if (row.kind === 'unreadable') {
     return (
       <>
@@ -81,6 +67,7 @@ function RowCells({ row }: { row: MarketsTableRow }) {
             <Link href={row.href} className={styles.symbol}>
               {row.symbol}
             </Link>
+            {row.name ? <span className={styles.legs}>{row.name}</span> : null}
             <span className={styles.legs}>{row.legs.map((leg) => leg.symbol).join(' · ')}</span>
           </span>
         </div>

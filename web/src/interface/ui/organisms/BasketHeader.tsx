@@ -9,6 +9,7 @@ import styles from './BasketHeader.module.css';
 
 export type BasketHeaderProps = {
   symbol: string;
+  about: { name: string; thesis: string } | null;
   nav: string;
   change: string;
   changeLabel: string;
@@ -20,7 +21,7 @@ export type BasketHeaderProps = {
   pending: PendingUpgradeNoteProps | null;
 };
 
-export function BasketHeader({ symbol, nav, change, changeLabel, direction, state, grade, ageSeconds, marketOpen, pending }: BasketHeaderProps) {
+export function BasketHeader({ symbol, about, nav, change, changeLabel, direction, state, grade, ageSeconds, marketOpen, pending }: BasketHeaderProps) {
   return (
     <header className={styles.header}>
       <div className={styles.title}>
@@ -29,6 +30,11 @@ export function BasketHeader({ symbol, nav, change, changeLabel, direction, stat
         <StatusPill state={state} />
         {marketOpen ? null : <Badge>Market closed</Badge>}
       </div>
+      {about ? (
+        <p className={styles.about}>
+          <strong>{about.name}.</strong> {about.thesis}
+        </p>
+      ) : null}
       <div className={styles.nav} role="img" aria-label={`NAV ${nav}`}>
         <Odometer value={nav} direction={direction} />
       </div>

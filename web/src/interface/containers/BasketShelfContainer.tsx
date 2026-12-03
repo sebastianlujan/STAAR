@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { BasketShelf } from '../ui/organisms/BasketShelf';
-import { shelfBasketsOf, type ShelfBasket } from './shelfBaskets';
+import { DEMO_SHELF, shelfBasketsOf, type ShelfBasket } from './shelfBaskets';
 
 export function BasketShelfContainer() {
   const [baskets, setBaskets] = useState<ShelfBasket[] | null>(null);
@@ -18,5 +18,6 @@ export function BasketShelfContainer() {
     return () => abort.abort();
   }, []);
 
-  return <BasketShelf baskets={baskets} />;
+  const demo = baskets?.length === 0;
+  return <BasketShelf baskets={demo ? DEMO_SHELF : baskets} demo={demo} />;
 }

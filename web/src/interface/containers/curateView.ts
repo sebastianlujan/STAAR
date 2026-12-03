@@ -1,6 +1,7 @@
 import type { SeatAccount } from '../../application/ports/seat';
 import type { CurateRow } from '../../application/use-cases/listCurate';
 import { formatAmount } from '../../domain/amount';
+import { basketInfoOf } from '../../domain/basketInfo';
 import { feeText } from '../../domain/fee';
 import { AUCTION_SECONDS, EXTENSION_SECONDS, TERM_SECONDS } from '../../domain/seat';
 import type { Seconds } from '../../domain/types';
@@ -22,6 +23,7 @@ export function seatCardOf(row: CurateRow, now: Seconds): SeatCardView {
   const high = epoch.kind === 'open' || epoch.kind === 'ended' ? epoch.high : 0n;
   return {
     symbol: row.symbol,
+    name: basketInfoOf(row.symbol)?.name ?? null,
     phase: epoch.kind,
     holder: epoch.kind === 'term' ? shorten(epoch.manager) : null,
     term: epoch.kind === 'term' ? { remaining: formatClock(epoch.end - now), length: `${TERM_SECONDS / 3_600} hours` } : null,

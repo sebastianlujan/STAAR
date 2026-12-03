@@ -6,6 +6,7 @@ const basket: MarketsTableRow = {
   kind: 'basket',
   key: '0xb01',
   symbol: 'TECH',
+  name: 'Tech',
   href: '/app/b/0xb01',
   legs: [{ symbol: 'QQQ', weight: 0.5 }, { symbol: 'NVDA', weight: 0.2 }, { symbol: 'TSLA', weight: 0.3 }],
   nav: '$900.00',
@@ -15,7 +16,7 @@ const basket: MarketsTableRow = {
   state: 'live',
 };
 const props: MarketsTableProps = {
-  rows: [basket, { kind: 'illustrative', key: 'DEFN', symbol: 'DEFN' }],
+  rows: [basket, { kind: 'unreadable', key: '0xb02', symbol: 'GONE' }],
   sort: { key: 'nav', dir: 'desc' },
   band: 'all',
   text: '',
@@ -32,9 +33,11 @@ describe('MarketsTable', () => {
     expect(html).toContain('0.031%');
   });
 
-  it('marks unbuilt baskets Illustrative and Coming soon', () => {
+  it('shows the display name and lists no illustrative baskets', () => {
     const html = renderToStaticMarkup(<MarketsTable {...props} />);
-    expect(html).toMatch(/DEFN[\s\S]*Illustrative[\s\S]*Coming soon/);
+    expect(html).toContain('>Tech<');
+    expect(html).not.toContain('Illustrative');
+    expect(html).toMatch(/GONE[\s\S]*Unavailable right now/);
   });
 
   it('exposes the active sort to assistive tech', () => {

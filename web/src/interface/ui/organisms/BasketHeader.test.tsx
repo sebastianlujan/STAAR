@@ -4,6 +4,7 @@ import { BasketHeader, type BasketHeaderProps } from './BasketHeader';
 
 const props: BasketHeaderProps = {
   symbol: 'TECH',
+  about: { name: 'Tech', thesis: 'The Nasdaq-100 fund with NVIDIA and Tesla on top.' },
   nav: '$900.00',
   change: '+1.25%',
   changeLabel: '1D',
@@ -24,6 +25,11 @@ describe('BasketHeader', () => {
     expect(html).toContain('Updated 12 min ago');
     expect(html).toContain('Live');
     expect(html).not.toContain('aria-live');
+  });
+
+  it('shows the display name and thesis, and nothing for a basket without one', () => {
+    expect(renderToStaticMarkup(<BasketHeader {...props} />)).toContain('<strong>Tech.</strong> The Nasdaq-100 fund');
+    expect(renderToStaticMarkup(<BasketHeader {...props} about={null} />)).not.toContain('<strong>');
   });
 
   it('flags a closed market and a pending upgrade', () => {

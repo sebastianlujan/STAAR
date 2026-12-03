@@ -1,3 +1,4 @@
+import { basketInfoOf } from '../../domain/basketInfo';
 import type { MarketRow } from './listMarkets';
 
 export type SortKey = 'symbol' | 'nav' | 'fee';
@@ -14,7 +15,7 @@ const compare = (a: string | number, b: string | number): number => (typeof a ==
 
 function matches(row: MarketRow, { band, text }: MarketsQuery): boolean {
   const needle = text.trim().toLowerCase();
-  const names = row.kind === 'basket' ? [row.symbol, ...row.legs.map((leg) => leg.symbol)] : [row.symbol];
+  const names = [row.symbol, basketInfoOf(row.symbol)?.name ?? '', ...(row.kind === 'basket' ? row.legs.map((leg) => leg.symbol) : [])];
   if (needle && !names.some((name) => name.toLowerCase().includes(needle))) return false;
   if (band === 'all') return true;
   return row.kind === 'basket' && row.grade.kind === 'graded' && row.grade.letter.startsWith(band);

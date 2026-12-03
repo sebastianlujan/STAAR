@@ -52,3 +52,8 @@
   color: var(--muted);
   font-size: 0.8125rem;
 }
+
+.name {
+  color: var(--muted);
+  font-weight: 400;
+}

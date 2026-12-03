@@ -8,6 +8,7 @@ import styles from './SeatCard.module.css';
 export type SeatAction = { label: string; onClick: () => void };
 export type SeatCardProps = {
   symbol: string;
+  name: string | null;
   phase: 'idle' | 'open' | 'ended' | 'term';
   holder: string | null;
   term: { remaining: string; length: string } | null;
@@ -23,12 +24,14 @@ export type SeatCardProps = {
   children?: ReactNode;
 };
 
-export function SeatCard({ symbol, phase, holder, term, feeRights, auction, floor, floorNote, claims, refund, settle, busy, status, children }: SeatCardProps) {
+export function SeatCard({ symbol, name, phase, holder, term, feeRights, auction, floor, floorNote, claims, refund, settle, busy, status, children }: SeatCardProps) {
   const actions = [...claims, ...(refund ? [refund] : []), ...(settle ? [settle] : [])];
   return (
     <article className={styles.card} aria-label={`${symbol} fee-rights seat`}>
       <header className={styles.head}>
-        <h2>{symbol} seat</h2>
+        <h2>
+          {symbol} seat {name ? <span className={styles.name}>{name}</span> : null}
+        </h2>
         <Badge tone={phase === 'term' ? 'up' : 'neutral'}>{phase === 'term' ? 'Seated' : 'Open seat'}</Badge>
       </header>
       <p className={styles.note}>{feeRights}</p>
