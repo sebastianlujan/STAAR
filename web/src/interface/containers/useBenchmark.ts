@@ -5,6 +5,8 @@ import type { ChartView } from '../../application/use-cases/getBasketHistory';
 import { getBenchmark, type BenchmarkPoint } from '../../application/use-cases/getBenchmark';
 import { useServices } from '../ServicesProvider';
 
+const NONE: readonly BenchmarkPoint[] = [];
+
 export type Benchmark = { available: boolean; points: readonly BenchmarkPoint[] };
 
 export function useBenchmark(view: ChartView | null, wanted: boolean): Benchmark {
@@ -25,5 +27,5 @@ export function useBenchmark(view: ChartView | null, wanted: boolean): Benchmark
   }, [ports, view, enabled]);
 
   // points belong to the view they were read for, so a new range never shows the old line
-  return { available, points: enabled && loaded?.view === view ? loaded.points : [] };
+  return { available, points: enabled && loaded?.view === view ? loaded.points : NONE };
 }

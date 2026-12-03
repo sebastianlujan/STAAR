@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { ChartView } from '../../application/use-cases/getBasketHistory';
 import { WAD } from '../../domain/wad';
-import { benchmarkKeys, formatOf, seriesOf, summaryOf } from './chartData';
+import { benchmarkKeys, formatOf, seriesOf, smoothed, summaryOf } from './chartData';
 
 const point = (t: number, usd: number, index: number) => ({ t, navWad: BigInt(usd) * WAD, changeWad: 0n, usd, index });
 const view: ChartView = { range: '1W', points: [point(1, 200, 100), point(2, 250, 125), point(3, 190, 95)], step: true, truncated: true };
@@ -33,5 +33,15 @@ describe('chart data', () => {
 
   it('shows no spread when SPY has no rounds in the range', () => {
     expect(benchmarkKeys('TECH', [100, 110], [null, null]).map((k) => k.symbol)).toEqual(['TECH · NAV +10.00%', 'SPY · S&P 500 ETF n/a', 'Spread n/a']);
+  });
+
+  it('smooths a stepped line for display, keeping the times, the endpoints and every gap', () => {
+    const line = (values: (number | null)[]) => values.map((value, time) => ({ time, value }));
+    const step = smoothed(line([100, 100, 100, 110, 110, 110]));
+    expect(step.map((p) => p.time)).toEqual([0, 1, 2, 3, 4, 5]);
+    expect(step.map((p) => p.value)).toEqual([100, 100, 104, 106, 110, 110]);
+    expect(smoothed(line([100, 100, 120, null, 90, 100])).map((p) => p.value)).toEqual([100, 320 / 3, 120, null, 90, 100]);
+    expect(smoothed(line([100, 102, 104, 106, 108])).map((p) => p.value)).toEqual([100, 102, 104, 106, 108]);
+    expect(smoothed([])).toEqual([]);
   });
 });
