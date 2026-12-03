@@ -18,6 +18,8 @@ import {Currency} from '@uniswap/v4-core/src/types/Currency.sol';
 import {PoolId} from '@uniswap/v4-core/src/types/PoolId.sol';
 import {PoolKey} from '@uniswap/v4-core/src/types/PoolKey.sol';
 import {ModifyLiquidityParams, SwapParams} from '@uniswap/v4-core/src/types/PoolOperation.sol';
+import {StarrBasketFactory} from 'contracts/StarrBasketFactory.sol';
+import {StarrBasketVault} from 'contracts/StarrBasketVault.sol';
 import {StarrHook} from 'contracts/StarrHook.sol';
 import {StarrRiskOracle} from 'contracts/StarrRiskOracle.sol';
 import {IRiskSampler} from 'interfaces/IRiskSampler.sol';
@@ -33,10 +35,10 @@ import {SafeCastLib} from 'solady/utils/SafeCastLib.sol';
 
 /// @notice The STARR flow on a local anvil fork of Robinhood Chain (4663, or 466399 for the reviewers' fork).
 /// `demo()` deploys and launches the Tech basket at its NAV, seeds the real feeds, grades the basket, mints shares from
-/// the legs, swaps BASKET/USDG at its fee, bids for the seat (skip with `DEMO_BID=false`) and funds the faucet. Run
-/// next with the printed exports: `seat()` seats the bidder, swaps and claims the fee, `rent()` drips half a term of
-/// rent, `freeze()` freezes the grade. Forge broadcasts after a run ends, so each run moves anvil's clock at most
-/// once, before its first transaction
+/// the legs, swaps BASKET/USDG at its fee, bids for the seat (skip with `DEMO_BID=false`), launches the other demo
+/// baskets with liquidity and free seats and funds the faucet. Run next with the printed exports: `seat()` seats the
+/// bidder, swaps and claims the fee, `rent()` drips half a term of rent, `freeze()` freezes the grade. Forge broadcasts
+/// after a run ends, so each run moves anvil's clock at most once, before its first transaction
 contract Demo is Deploy {
   using stdStorage for StdStorage;
 
@@ -55,21 +57,75 @@ contract Demo is Deploy {
 
   StdStorage internal _stdstore;
 
+  /// @notice A demo basket besides Tech, launched with a free seat
+  /// @param name The basket's name
+  /// @param symbol The basket's symbol
+  /// @param legs The leg tokens, each a Tech leg or a listed asset
+  /// @param units The units of each leg per share, WAD
+  struct DemoBasket {
+    string name;
+    string symbol;
+    address[] legs;
+    uint256[] units;
+  }
+
+  /// @notice The demo baskets besides Tech
+  DemoBasket[] internal _demoBaskets;
+
+  /// @notice Adds the demo baskets. Units are round amounts for a NAV of about 100-1000 USDG at the feeds' prices on
+  /// 2 Dec 2026; see ops/fork/README.md
+  function setUp() public virtual override {
+    super.setUp();
+    DemoBasket storage _b = _demoBaskets.push();
+    (_b.name, _b.symbol) = ('STARR Megacaps Basket', 'MEGA');
+    _b.legs = [
+      0xaF3D76f1834A1d425780943C99Ea8A608f8a93f9, // AAPL
+      0xe93237C50D904957Cf27E7B1133b510C669c2e74, // MSFT
+      0x12f190a9F9d7D37a250758b26824B97CE941bF54, // AMZN
+      0x2e0847E8910a9732eB3fb1bb4b70a580ADAD4FE3, // GOOGL
+      0xc0D6457C16Cc70d6790Dd43521C899C87ce02f35 // META
+    ];
+    _b.units = [uint256(0.4e18), 0.4e18, 0.4e18, 0.4e18, 0.4e18];
+    _b = _demoBaskets.push();
+    (_b.name, _b.symbol) = ('STARR Chips Basket', 'CHIPS');
+    _b.legs = [
+      0xd0601CE157Db5bdC3162BbaC2a2C8aF5320D9EEC, // NVDA, a Tech leg
+      0x86923f96303D656E4aa86D9d42D1e57ad2023fdC, // AMD
+      0x58FfE4a942d3885bAa22D7520691F611EF09e7AA, // TSM
+      0x47F93d52cBeC7C6D2CfC080e154002370a60dAEA, // ASML
+      0xfF080c8ce2E5feadaCa0Da81314Ae59D232d4afD // MU
+    ];
+    _b.units = [uint256(0.2e18), 0.2e18, 0.2e18, 0.2e18, 0.2e18];
+    _b = _demoBaskets.push();
+    (_b.name, _b.symbol) = ('STARR Ballast Basket', 'BALLAST');
+    _b.legs = [
+      0x92FD66527192E3e61d4DDd13322Aa222DE86F9B5, // SGOV
+      0x411eFb0E7f985935DAec3D4C3ebaEa0d0AD7D89f // SLV
+    ];
+    _b.units = [uint256(2e18), 5e18];
+    _b = _demoBaskets.push();
+    (_b.name, _b.symbol) = ('STARR Moonshots Basket', 'MOONSHOT');
+    _b.legs = [
+      0x558378E000D634A36593E338eBacdd6207640EfE, // IONQ
+      0x284358abc07F9359f19f4b5b4aC91901Be2597Ba, // RGTI
+      0x3b14C39E89D60D627b42a1A4CA45b5bb45Fc12e2, // RKLB
+      0xec262a75e413fAfD0dF80480274532C79D42da09, // MSTR
+      0x6330D8C3178a418788dF01a47479c0ce7CCF450b // COIN
+    ];
+    _b.units = [uint256(1e18), 1e18, 1e18, 1e18, 1e18];
+  }
+
   /// @notice Deploys the stack, seeds every ready day, pokes, mints shares, adds liquidity, swaps at the grade's fee,
-  /// bids and funds the faucet
+  /// bids, launches the other demo baskets and funds the faucet
   function demo() external {
     DeploymentParams memory _p = _deploymentParams[block.chainid];
     if (_p.poolManager == address(0)) revert Deploy_UnsupportedChain(block.chainid);
     (IStarrRiskOracle.Params memory _oracleParams, uint24[12] memory _fees, uint256[12] memory _minRent) = _loadParams();
     // The public RPC serves about 10 minutes of state, so the demo seeds a shorter window than the deploy
     _oracleParams.seedDays = SafeCastLib.toUint40(vm.envOr('DEMO_SEED_DAYS', uint256(60)));
-    // Seeding 35 feeds takes over 15 minutes on a flaky archive RPC, so the demo registers only the Tech legs
-    // unless asked for the full registry; the deploy itself always registers every listed asset
-    if (!vm.envOr('DEMO_FULL_REGISTRY', false)) {
-      _p.listedTokens = new address[](0);
-      _p.listedFeeds = new address[](0);
-      _p.listedDdExempt = new bool[](0);
-    }
+    // Seeding 35 feeds takes over 15 minutes on a flaky archive RPC, so the demo registers only the demo baskets'
+    // legs unless asked for the full registry; the deploy itself always registers every listed asset
+    if (!vm.envOr('DEMO_FULL_REGISTRY', false)) _keepDemoLegs(_p);
 
     vm.startBroadcast();
     (, address _sender,) = vm.readCallers();
@@ -79,9 +135,18 @@ contract Demo is Deploy {
     uint24 _fee = _logGrade(_d.oracle, address(_d.basket), _d.hook);
     (PoolSwapTest _swapper, PoolModifyLiquidityTest _liquidity) = _trade(_p, _d, _sender, _fee);
     if (vm.envOr('DEMO_BID', true)) _unseated(_p, _d.oracle, _d.hook, address(_d.basket));
+    address[] memory _others = new address[](_demoBaskets.length);
+    for (uint256 _i; _i < _others.length; ++_i) {
+      _others[_i] = _launch(_p, _d, _sender, _liquidity, _demoBaskets[_i]);
+    }
     _fundFaucet(_p);
     vm.stopBroadcast();
 
+    // fork:up reads these lines into config.json, Tech first
+    _logBasket(_d.hook, address(_d.basket));
+    for (uint256 _i; _i < _others.length; ++_i) {
+      _logBasket(_d.hook, _others[_i]);
+    }
     console.log('--- addresses: paste these exports, then run pnpm demo:seat ---');
     console.log(string.concat('export DEMO_FACTORY=', vm.toString(address(_d.factory))));
     console.log(string.concat('export DEMO_BASKET=', vm.toString(address(_d.basket))));
@@ -265,11 +330,89 @@ contract Demo is Deploy {
     vm.assertApproxEqAbs(_feePaid, (_AMOUNT_IN * _fee) / 1e6, 2, 'fee charged is not feeByNotch(notch)');
   }
 
-  /// @dev Gives the fork faucet's sender USDG and each leg to hand out
+  /// @dev Creates a demo basket, initializes its pool at NAV, pokes it, mints shares from the legs and adds the same
+  ///      liquidity as Tech, so its pool is tradable; its seat stays free. Tech's `_trade` already funded and approved
+  ///      the USDG
+  function _launch(
+    DeploymentParams memory _p,
+    Deployment memory _d,
+    address _sender,
+    PoolModifyLiquidityTest _liquidity,
+    DemoBasket storage _b
+  ) internal returns (address _basket) {
+    _basket = _create(_d.factory, _p.quote, _b);
+    PoolKey memory _key = _d.hook.poolKeyOf(_basket);
+    IPoolManager(_p.poolManager).initialize(_key, _navSqrtPrice(_d.oracle, _basket, _p.quote));
+    _d.oracle.poke(_basket);
+    _logGrade(_d.oracle, _basket, _d.hook);
+    for (uint256 _i; _i < _b.legs.length; ++_i) {
+      _fund(_b.legs[_i], _sender, FixedPointMathLib.mulDivUp(_SHARES, _b.units[_i], 1e18));
+      IERC20(_b.legs[_i]).approve(_basket, type(uint256).max);
+    }
+    StarrBasketVault(_basket).mint(_SHARES, _sender);
+    StarrBasketVault(_basket).approve(address(_liquidity), type(uint256).max);
+    (int24 _lower, int24 _upper) = _range(_p, _d.oracle, _basket);
+    _liquidity.modifyLiquidity(_key, ModifyLiquidityParams(_lower, _upper, _LIQUIDITY, 0), '');
+  }
+
+  /// @dev Creates the basket at an address mined below the quote
+  function _create(StarrBasketFactory _factory, address _quote, DemoBasket storage _b) internal returns (address) {
+    (string memory _name, string memory _symbol, address[] memory _legs, uint256[] memory _units) =
+      (_b.name, _b.symbol, _b.legs, _b.units);
+    bytes32 _salt = _basketSalt(_factory, _name, _symbol, _legs, _units, _quote);
+    return _factory.createBasket(_name, _symbol, _legs, _units, _salt, address(0));
+  }
+
+  /// @dev Keeps only the listed assets a demo basket uses, so the seed reads 19 asset feeds instead of 34
+  function _keepDemoLegs(DeploymentParams memory _p) internal view {
+    uint256 _n;
+    for (uint256 _i; _i < _p.listedTokens.length; ++_i) {
+      if (!_isDemoLeg(_p.listedTokens[_i])) continue;
+      (_p.listedTokens[_n], _p.listedFeeds[_n], _p.listedDdExempt[_n]) =
+      (_p.listedTokens[_i], _p.listedFeeds[_i], _p.listedDdExempt[_i]);
+      ++_n;
+    }
+    (address[] memory _tokens, address[] memory _feeds, bool[] memory _ddExempt) =
+      (_p.listedTokens, _p.listedFeeds, _p.listedDdExempt);
+    // Truncates the arrays in place to the kept prefix
+    assembly ('memory-safe') {
+      mstore(_tokens, _n)
+      mstore(_feeds, _n)
+      mstore(_ddExempt, _n)
+    }
+  }
+
+  function _isDemoLeg(address _token) internal view returns (bool) {
+    for (uint256 _i; _i < _demoBaskets.length; ++_i) {
+      for (uint256 _j; _j < _demoBaskets[_i].legs.length; ++_j) {
+        if (_demoBaskets[_i].legs[_j] == _token) return true;
+      }
+    }
+    return false;
+  }
+
+  /// @dev One `basket <symbol> <vault> pool <poolId>` line per basket
+  function _logBasket(StarrHook _hook, address _basket) internal view {
+    console.log(
+      string.concat(
+        'basket ',
+        IERC20(_basket).symbol(),
+        ' ',
+        vm.toString(_basket),
+        ' pool ',
+        vm.toString(PoolId.unwrap(_hook.poolKeyOf(_basket).toId()))
+      )
+    );
+  }
+
+  /// @dev Gives the fork faucet's sender USDG and each registered leg to hand out
   function _fundFaucet(DeploymentParams memory _p) internal {
     _fund(_p.quote, _FAUCET, 1_000_000e6);
     for (uint256 _i; _i < _p.tokens.length; ++_i) {
       _fund(_p.tokens[_i], _FAUCET, 1000e18);
+    }
+    for (uint256 _i; _i < _p.listedTokens.length; ++_i) {
+      _fund(_p.listedTokens[_i], _FAUCET, 1000e18);
     }
     console.log('faucet funded: USDG units / wei of each leg', 1_000_000e6, 1000e18);
   }

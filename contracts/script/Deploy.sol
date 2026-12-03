@@ -247,12 +247,24 @@ contract Deploy is Script {
 
   /// @dev Mined off-chain against the factory's init code hash and its caller-bound salt, so the basket sorts below
   ///      the quote as currency0. The creator is the broadcaster or prank `_deploy` runs under, else this contract
-  function _basketSalt(StarrBasketFactory _factory, DeploymentParams memory _p) internal returns (bytes32 _salt) {
+  function _basketSalt(StarrBasketFactory _factory, DeploymentParams memory _p) internal view returns (bytes32) {
+    return _basketSalt(_factory, _BASKET_NAME, _BASKET_SYMBOL, _p.tokens, _p.basketUnits, _p.quote);
+  }
+
+  /// @dev The same for any basket the caller creates
+  function _basketSalt(
+    StarrBasketFactory _factory,
+    string memory _name,
+    string memory _symbol,
+    address[] memory _tokens,
+    uint256[] memory _units,
+    address _quote
+  ) internal view returns (bytes32 _salt) {
     (VmSafe.CallerMode _mode, address _creator,) = vm.readCallers();
     if (_mode == VmSafe.CallerMode.None) _creator = address(this);
-    bytes32 _hash = _factory.basketInitCodeHash(_BASKET_NAME, _BASKET_SYMBOL, _p.tokens, _p.basketUnits);
+    bytes32 _hash = _factory.basketInitCodeHash(_name, _symbol, _tokens, _units);
     while (
-      vm.computeCreate2Address(keccak256(abi.encode(_creator, address(0), _salt)), _hash, address(_factory)) >= _p.quote
+      vm.computeCreate2Address(keccak256(abi.encode(_creator, address(0), _salt)), _hash, address(_factory)) >= _quote
     ) {
       _salt = bytes32(uint256(_salt) + 1);
     }
