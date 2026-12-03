@@ -7,7 +7,7 @@ const TEXT: Record<Exclude<GateState, 'live'>, string> = {
   connect: 'Connect a wallet',
   switch: 'Switch to the fork',
   comingSoon: 'Coming soon',
-  demo: 'Coming soon',
+  demo: 'Demo data · connect to the fork to do this for real',
 };
 
 export function ComingSoon({ capability, note, href }: ComingSoonProps) {

@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import type { Address } from '../../domain/types';
 import { Skeleton } from '../ui/atoms/Skeleton';
+import { StatusStrip } from '../ui/molecules/StatusStrip';
 import { BasketHeader } from '../ui/organisms/BasketHeader';
 import type { TradeSide } from '../ui/organisms/TradeCard';
 import { BasketExplainersContainer } from './BasketExplainersContainer';
@@ -10,6 +11,7 @@ import { BasketChartContainer } from './BasketChartContainer';
 import { basketHeaderProps, type Scrub } from './basketHeaderProps';
 import { ShortPreviewContainer } from './ShortPreviewContainer';
 import { TradePanelContainer } from './TradePanelContainer';
+import { isFrozen } from './ticketView';
 import { useNav, useRisk } from './useBasket';
 import styles from './BasketContainer.module.css';
 
@@ -24,6 +26,7 @@ export function BasketContainer({ address, side }: { address: Address; side: Tra
     <div className={styles.layout}>
       <div className={styles.main}>
         <BasketHeader {...basketHeaderProps(nav.value, risk.value, scrub)} />
+        <StatusStrip swapsOpen={!isFrozen(risk.value.freeze)} gradeFresh={!risk.value.gradeStale} />
         <BasketChartContainer address={address} symbol={nav.value.symbol} onScrub={setScrub} />
         <BasketExplainersContainer address={address} />
         <ShortPreviewContainer address={address} symbol={nav.value.symbol} />

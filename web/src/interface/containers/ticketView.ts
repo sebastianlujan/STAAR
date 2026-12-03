@@ -1,6 +1,7 @@
 import type { Capability, TxResult } from '../../application/ports/capability';
 import type { TxState, WalletState } from '../../application/ports/wallet';
 import type { SwapQuote } from '../../application/use-cases/quoteSwap';
+import type { RiskView } from '../../application/use-cases/riskView';
 import { formatAmount } from '../../domain/amount';
 import { feeText } from '../../domain/fee';
 import { reasonText, swapsOpen, type FreezeView } from '../../domain/freeze';
@@ -24,19 +25,20 @@ export type CtaInput = {
 export type Swapping = TxResult | 'signing' | null;
 
 const VERB: Record<Action, string> = { buy: 'Buy', sell: 'Sell', mint: 'Mint', redeem: 'Redeem' };
-const FROZEN_REASON = 'Swaps are paused for safety. LP exits stay open.';
+const DEMO_REASON = 'Demo data · connect to the fork to do this for real';
 
 export function ctaOf({ action, short, frozen, capability, simulated, wallet, hasQuote, amountValid }: CtaInput): Cta {
   const verb = VERB[action];
   const blocked = (reason: string, label = verb): Cta => ({ label, reason, disabled: true });
-  if (frozen) return blocked(FROZEN_REASON, `${verb} paused`);
+  // the freeze banner above carries the reason and the ways out
+  if (frozen) return { label: `${verb} paused`, reason: null, disabled: true };
   if (capability === 'unavailable') return blocked('Not available on this network');
   if (!simulated) {
     if (wallet.kind === 'unavailable') return blocked('No wallet found');
     if (wallet.kind === 'disconnected') return blocked('Connect your wallet in the top bar');
     if (!wallet.onForkChain) return blocked('Switch network in the top bar');
   }
-  if (capability === 'preview') return blocked('Coming soon');
+  if (capability === 'preview') return blocked(simulated ? DEMO_REASON : 'Coming soon');
   if (!amountValid) return blocked('Enter an amount');
   if (short !== null) return blocked(`Not enough ${short}`);
   if (!hasQuote) return blocked('Waiting for a quote');
@@ -50,6 +52,9 @@ export const sideOf = (param: string | string[] | undefined): 'buy' | 'sell' => 
 export const fillOf = (balance: bigint, divisor: 1n | 2n, decimals: number): string => formatAmount(balance / divisor, decimals, decimals).replaceAll(',', '');
 
 export const isFrozen = (freeze: FreezeView): boolean => !swapsOpen(freeze);
+
+// a poke reopens swaps when the pause is the grade itself: never graded, stale, or cleared conditions
+export const refreshable = (risk: RiskView): boolean => risk.freeze.state === 'cleared' || risk.gradeStale;
 
 export function freezeReasonOf(freeze: FreezeView): string | undefined {
   if (freeze.state === 'frozen' || freeze.state === 'freezing') {

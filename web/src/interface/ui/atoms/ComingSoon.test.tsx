@@ -7,9 +7,10 @@ describe('ComingSoon', () => {
     expect(renderToStaticMarkup(<ComingSoon capability="live" note="x" />)).toBe('');
   });
 
-  it('renders the chip for preview without the note', () => {
+  it('labels demo data instead of coming soon, without the note', () => {
     const html = renderToStaticMarkup(<ComingSoon capability="demo" note="Opens a short" />);
-    expect(html).toContain('Coming soon');
+    expect(html).toContain('Demo data · connect to the fork to do this for real');
+    expect(html).not.toContain('Coming soon');
     expect(html).not.toContain('Opens a short');
   });
 

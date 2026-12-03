@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { WalletState } from '../../application/ports/wallet';
 import type { SwapQuote } from '../../application/use-cases/quoteSwap';
 import { parseAmount } from '../../domain/amount';
-import { ctaOf, fillOf, freezeReasonOf, isFrozen, quoteRowsOf, sideOf, swapStatusOf, type CtaInput } from './ticketView';
+import { ctaOf, fillOf, freezeReasonOf, isFrozen, quoteRowsOf, refreshable, sideOf, swapStatusOf, type CtaInput } from './ticketView';
 
 const connected: WalletState = { kind: 'connected', address: '0x0000000000000000000000000000000000000001', onForkChain: true };
 const base: CtaInput = { action: 'buy', short: null, frozen: false, capability: 'live', simulated: false, wallet: connected, hasQuote: true, amountValid: true };
@@ -42,9 +42,10 @@ describe('ctaOf', () => {
 
   it('stays disabled in preview, when frozen, and without an amount or quote', () => {
     expect(ctaOf({ ...base, capability: 'preview' })).toMatchObject({ disabled: true, reason: 'Coming soon' });
+    expect(ctaOf({ ...base, capability: 'preview', simulated: true }).reason).toMatch(/^Demo data/);
     expect(ctaOf({ ...base, capability: 'preview', wallet: { kind: 'disconnected' } }).reason).toMatch(/top bar/);
     expect(ctaOf({ ...base, action: 'sell', frozen: true }).label).toBe('Sell paused');
-    expect(ctaOf({ ...base, frozen: true })).toMatchObject({ disabled: true, label: 'Buy paused', reason: expect.stringContaining('LP exits stay open') });
+    expect(ctaOf({ ...base, frozen: true, simulated: true })).toEqual({ disabled: true, label: 'Buy paused', reason: null });
     expect(ctaOf({ ...base, amountValid: false }).reason).toBe('Enter an amount');
     expect(ctaOf({ ...base, hasQuote: false }).reason).toBe('Waiting for a quote');
   });
@@ -89,6 +90,13 @@ describe('freeze and swap status', () => {
     expect(freezeReasonOf(frozen)).toBe('TSLA is paused.');
     expect(isFrozen({ state: 'live' })).toBe(false);
     expect(freezeReasonOf({ state: 'live' })).toBeUndefined();
+  });
+
+  it('offers a grade refresh only when staleness can be the cause', () => {
+    const risk = { grade: { kind: 'ungraded' }, feePips: 0, pending: null, gradeStale: false } as const;
+    expect(refreshable({ ...risk, freeze: { state: 'cleared', cause: 'stale-grade' } })).toBe(true);
+    expect(refreshable({ ...risk, freeze: { state: 'frozen', conditions: [{ code: 'paused', leg: 'TSLA' }] } })).toBe(false);
+    expect(refreshable({ ...risk, gradeStale: true, freeze: { state: 'frozen', conditions: [{ code: 'stale-feed', leg: 'TSLA' }] } })).toBe(true);
   });
 
   it('maps swap outcomes onto the transaction status', () => {

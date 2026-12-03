@@ -32,11 +32,20 @@ describe('TradeTicket', () => {
   });
 
   it('frosts the ticket and disables the action when paused', () => {
-    const html = renderToStaticMarkup(<TradeTicket {...props} frozen={{ reason: 'TSLA is paused.' }} rows={null} quoteNote="Quotes resume" cta={{ ...props.cta, disabled: true, label: 'Buy paused', reason: 'Swaps are paused for safety. LP exits stay open.' }} />);
+    const html = renderToStaticMarkup(<TradeTicket {...props} frozen={{ reason: 'TSLA is paused.' }} rows={null} quoteNote="Quotes resume" cta={{ ...props.cta, disabled: true, label: 'Buy paused', reason: null }} />);
     expect(html).toContain('data-frozen="true"');
-    expect(html).toContain('LP exits open');
-    expect(html).toContain('LP exits stay open');
-    expect(html).toContain('disabled=""');
+    expect(html).toContain('Paused for safety · exits stay open');
+    expect(html).toContain('TSLA is paused.');
+    expect(html).toMatch(/disabled=""[^>]*>Buy paused/);
+    expect(html).not.toContain('Refresh grade');
+  });
+
+  it('offers a grade refresh and the in-kind way out while paused', () => {
+    const frozen = { reason: 'Grade not refreshed in 25h.', refresh: { disabled: false, onClick: () => undefined }, onInKind: () => undefined };
+    const html = renderToStaticMarkup(<TradeTicket {...props} frozen={frozen} />);
+    expect(html).toMatch(/<button[^>]*>Refresh grade<\/button>/);
+    expect(html).not.toMatch(/disabled=""[^>]*>Refresh grade/);
+    expect(html).toContain('Trade in kind instead');
   });
 
   it('offers Half and Max only when a balance can fill the input', () => {
@@ -44,7 +53,8 @@ describe('TradeTicket', () => {
     expect(renderToStaticMarkup(<TradeTicket {...props} />)).not.toContain('>Max<');
   });
 
-  it('marks the preview capability', () => {
-    expect(renderToStaticMarkup(<TradeTicket {...props} capability="demo" />)).toContain('Coming soon');
+  it('marks demo data apart from coming soon', () => {
+    expect(renderToStaticMarkup(<TradeTicket {...props} capability="demo" />)).toContain('Demo data');
+    expect(renderToStaticMarkup(<TradeTicket {...props} capability="comingSoon" />)).toContain('Coming soon');
   });
 });
