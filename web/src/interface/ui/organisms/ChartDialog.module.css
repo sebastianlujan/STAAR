@@ -10,6 +10,12 @@
   color: var(--ink);
 }
 
+@media (width > 40rem) {
+  .dialog[data-narrow='true'] {
+    width: min(36rem, calc(100vw - 2 * var(--space-4)));
+  }
+}
+
 .dialog[open] {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
