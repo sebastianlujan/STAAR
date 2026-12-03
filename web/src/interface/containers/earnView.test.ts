@@ -28,7 +28,7 @@ const detail = (props: ReturnType<typeof earnPoolOf>, label: string) => props.de
 
 describe('earnPoolOf', () => {
   it('shows the grade fee, liquidity and an open seat while unseated', () => {
-    const props = earnPoolOf(row, 1_000, false);
+    const props = earnPoolOf(row, 1_000);
     expect(props.thesis).toContain('Nasdaq-100');
     expect(metric(props, 'Fee now')).toEqual({ label: 'Fee now', value: 'B · 0.127%', hint: 'Goes to LPs' });
     expect(metric(props, 'Pool liquidity')?.value).toBe('≈ 12,000 USDG');
@@ -38,13 +38,13 @@ describe('earnPoolOf', () => {
 
   it('shows the term, the rent per day and the rent paid while seated', () => {
     const seated = { ...row, seated: true, lpFeePips: 0, rent: { perDay: 24n * 10n ** 18n, termEnd: 1_000 + 43_200 } };
-    const props = earnPoolOf(seated, 1_000, false);
+    const props = earnPoolOf(seated, 1_000);
     expect(metric(props, 'Fee now')?.hint).toBe('Goes to the seat holder this term');
     expect(metric(props, 'Seat')).toEqual({ label: 'Seat', value: 'Term · 12:00:00 left', hint: 'Rent 24 USDG a day to LPs, 12 USDG paid' });
   });
 
   it('compares the pool price with NAV and gives the narrow add range', () => {
-    const props = earnPoolOf({ ...row, navWad: 8n * 10n ** 17n }, 1_000, false);
+    const props = earnPoolOf({ ...row, navWad: 8n * 10n ** 17n }, 1_000);
     expect(detail(props, 'Pool price')).toBe('1 USDG');
     expect(detail(props, 'NAV')).toBe('0.80 USD');
     expect(detail(props, 'Pool vs NAV')).toBe('+25.00%');
@@ -52,7 +52,7 @@ describe('earnPoolOf', () => {
   });
 
   it('says n/a when NAV is unknown', () => {
-    const props = earnPoolOf({ ...row, navWad: null }, 1_000, false);
+    const props = earnPoolOf({ ...row, navWad: null }, 1_000);
     expect([detail(props, 'NAV'), detail(props, 'Pool vs NAV')]).toEqual(['n/a', 'n/a']);
   });
 });

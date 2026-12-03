@@ -57,7 +57,6 @@ export function PortfolioContainer() {
   });
   return (
     <Portfolio
-      demo={viewer.kind === 'demo'}
       empty={isEmptyPortfolio(value)}
       holdings={value.holdings.map(holdingRowOf)}
       positions={value.positions.map((group) => ({

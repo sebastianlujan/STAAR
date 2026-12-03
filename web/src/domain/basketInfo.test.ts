@@ -1,5 +1,18 @@
 import { describe, expect, it } from 'vitest';
-import { BASKET_INFO, basketInfoOf } from './basketInfo';
+import { BASKET_INFO, basketInfoOf, findBasket } from './basketInfo';
+
+describe('findBasket', () => {
+  const baskets = [
+    { symbol: 'TECH', address: '0xb01' },
+    { symbol: 'MEGA', address: '0xb02' },
+  ];
+
+  it('matches a symbol or display name in any case, and nothing else', () => {
+    expect(findBasket(baskets, 'tech')?.address).toBe('0xb01');
+    expect(findBasket(baskets, 'Megacaps')?.address).toBe('0xb02');
+    expect(findBasket(baskets, 'CHIPS')).toBeUndefined();
+  });
+});
 
 describe('basketInfoOf', () => {
   it('finds a basket by symbol or display name, in any case', () => {

@@ -1,6 +1,5 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
-import { Badge } from '../atoms/Badge';
 import type { GateState } from '../atoms/ComingSoon';
 import { CapabilityGate } from '../molecules/CapabilityGate';
 import { PositionItem, type PositionItemProps } from '../molecules/PositionItem';
@@ -10,7 +9,6 @@ import styles from './Portfolio.module.css';
 export type HoldingRow = { key: string; symbol: string; balance: string; value: string; buyHref: string; sellHref: string };
 export type PositionGroupView = { key: string; symbol: string; positions: readonly PositionItemProps[] };
 export type PortfolioProps = {
-  demo: boolean;
   empty: boolean;
   holdings: readonly HoldingRow[];
   positions: readonly PositionGroupView[];
@@ -19,10 +17,9 @@ export type PortfolioProps = {
   children?: ReactNode;
 };
 
-export function Portfolio({ demo, empty, holdings, positions, positionsGate, status, children }: PortfolioProps) {
+export function Portfolio({ empty, holdings, positions, positionsGate, status, children }: PortfolioProps) {
   return (
     <div className={styles.portfolio}>
-      {demo ? <Badge tone="accent">Demo data</Badge> : null}
       {empty ? (
         <p className={styles.empty}>
           Nothing here yet · <Link href="/app">Browse baskets</Link>

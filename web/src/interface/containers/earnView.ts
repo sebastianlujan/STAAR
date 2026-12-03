@@ -12,7 +12,7 @@ import { formatClock } from '../format';
 import type { EarnPoolProps } from '../ui/organisms/EarnPool';
 import { RANGES } from './liquidityView';
 
-export function earnPoolOf(row: EarnRow, now: Seconds, demo: boolean): Omit<EarnPoolProps, 'tab' | 'onTab'> {
+export function earnPoolOf(row: EarnRow, now: Seconds): Omit<EarnPoolProps, 'tab' | 'onTab'> {
   const [basket, quote] = row.pool.currencies;
   const usdg = (amount: bigint) => `${formatAmount(amount, quote.decimals, 2)} ${quote.symbol}`;
   const price = spotOutOf(10n ** BigInt(basket.decimals), row.pool.sqrtPriceX96, true);
@@ -27,7 +27,6 @@ export function earnPoolOf(row: EarnRow, now: Seconds, demo: boolean): Omit<Earn
     name: info?.name ?? null,
     thesis: info?.thesis ?? null,
     href: `/app/b/${row.address}`,
-    demo,
     seated: row.seated,
     metrics: [
       { label: 'Fee now', value: `${row.letter ?? 'Ungraded'} · ${feeText(row.gradeFeePips)}`, hint: row.seated ? 'Goes to the seat holder this term' : 'Goes to LPs' },
