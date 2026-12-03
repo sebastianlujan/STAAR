@@ -11,7 +11,7 @@ import { useServices } from '../ServicesProvider';
 import { TradeTicket } from '../ui/organisms/TradeTicket';
 import { ctaOf, fillOf, freezeReasonOf, heldTextOf, isFrozen, isLiquidityShort, quoteNoteOf, quoteRowsOf, refreshable, vsNavOf } from './ticketView';
 import { viewerOf } from './portfolioView';
-import { useBalance, useHoldings, useUsdg } from './useHoldings';
+import { useBalance, useUsdg } from './useHoldings';
 import { useQuote } from './useQuote';
 import { useSubmit } from './useSubmit';
 import { gateStateOf } from './gateState';
@@ -28,15 +28,16 @@ export function TradeTicketContainer({ side, address, symbol, navWad, risk, onIn
   const submit = useSubmit();
   const wallet = useWalletState();
   const usdg = useUsdg(address);
-  // the balance of the input token: USDG on a buy, the basket on a sell
-  const holdings = useHoldings(side === 'buy' ? usdg : address, wallet, submit.settled);
+  const viewer = ready === null ? null : viewerOf(ready.source, wallet);
+  const owner = viewer === null || viewer.kind === 'connect' ? null : viewer.owner;
+  // the balance of the input token, USDG on a buy and the basket on a sell; the demo reads its fixed demo book
+  const holdings = useBalance(side === 'buy' ? usdg : address, owner, submit.settled);
   const decimals = side === 'buy' ? USDG_DECIMALS : BASKET_DECIMALS;
   const payToken = side === 'buy' ? 'USDG' : symbol;
   const amountIn = parseAmount(amount, decimals);
   const state = useQuote(amountIn === null ? null : { basket: address, side, amountIn });
-  const viewer = ready === null ? null : viewerOf(ready.source, wallet);
   // read once the trade settles: the fork's post-trade balance, or the demo book a simulated fill is applied to
-  const held = useBalance(submit.done ? address : null, viewer === null || viewer.kind === 'connect' ? null : viewer.owner, submit.settled);
+  const held = useBalance(submit.done ? address : null, owner, submit.settled);
 
   if (ready === null) return null;
   const quote = state.status === 'ready' && state.quote.status === 'ok' ? state.quote : null;

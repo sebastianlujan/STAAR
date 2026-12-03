@@ -49,7 +49,7 @@ export function BasketContainer({ address, side }: { address: Address; side?: Tr
       <div className={styles.side}>
         <TradePanelContainer address={address} symbol={nav.value.symbol} navWad={nav.value.navWad} risk={risk.value} side={side} />
         <nav className={styles.more} aria-label={`More for ${nav.value.symbol}`}>
-          <Link href="/app/earn">Earn on this pool</Link>
+          <Link href={`/app/earn?basket=${address}`}>Earn on this pool</Link>
           <Link href={`/app/curate?basket=${address}`}>Curate this basket</Link>
         </nav>
       </div>

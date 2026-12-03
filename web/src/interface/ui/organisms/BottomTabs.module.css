@@ -7,7 +7,7 @@
   grid-auto-columns: 1fr;
   border-top: 1px solid var(--line);
   background: var(--bg);
-  padding-bottom: env(safe-area-inset-bottom);
+  padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
 }
 
 .tab {

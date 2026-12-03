@@ -28,12 +28,14 @@ test.describe('F1 Buy', () => {
     await expect(ticket.getByText('Enter an amount', { exact: true })).toBeVisible();
   });
 
-  test('Half and Max fill the amount from the balance', async ({ page }, info) => {
-    test.fail(true, 'Demo has no wallet, so the USDG balance is unknown and Half / Max never render');
+  test('Half and Max fill the amount from the demo balance', async ({ page }, info) => {
     await gotoBasket(page, 'TECH');
     const ticket = await openTicket(page, info, 'Buy');
-    await ticket.getByRole('button', { name: 'Half' }).click({ timeout: 3_000 });
-    await ticket.getByRole('button', { name: 'Max' }).click({ timeout: 3_000 });
+    await expect(ticket.getByText('Balance 2,500 USDG')).toBeVisible();
+    await ticket.getByRole('button', { name: 'Half' }).click();
+    await expect(ticket.getByLabel('You pay')).toHaveValue('1250');
+    await ticket.getByRole('button', { name: 'Max' }).click();
+    await expect(ticket.getByLabel('You pay')).toHaveValue('2500');
   });
 
   test('success states the holding and links to Portfolio', async ({ page }, info) => {

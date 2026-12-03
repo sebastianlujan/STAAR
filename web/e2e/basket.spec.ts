@@ -42,7 +42,7 @@ test.describe('Basket page explainers', () => {
   test('links to Earn and to the Curate seat of this basket', async ({ page }) => {
     await gotoBasket(page, 'MEGA');
     const more = page.getByRole('navigation', { name: 'More for MEGA' });
-    await expect(more.getByRole('link', { name: 'Earn on this pool' })).toHaveAttribute('href', '/app/earn');
+    await expect(more.getByRole('link', { name: 'Earn on this pool' })).toHaveAttribute('href', `/app/earn?basket=${BASKETS.MEGA}`);
     await more.getByRole('link', { name: 'Curate this basket' }).click();
     await expect(page).toHaveURL(`/app/curate?basket=${BASKETS.MEGA}`);
     await expect(page.getByRole('article', { name: 'MEGA fee-rights seat' })).toBeVisible();

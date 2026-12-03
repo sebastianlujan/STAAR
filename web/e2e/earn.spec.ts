@@ -62,4 +62,12 @@ test.describe('F6 Earn', () => {
     await expect(pool.getByRole('region', { name: 'Remove liquidity' })).toBeVisible({ timeout: 3_000 });
     await expect(pool.getByRole('region', { name: 'Add liquidity' })).toBeHidden();
   });
+
+  test('?basket= opens that pool and scrolls it into view', async ({ page }) => {
+    await page.goto(`/app/earn?basket=${BASKETS.MOONSHOT}`);
+    const pool = page.getByRole('article', { name: 'MOONSHOT pool' });
+    await expect(pool.getByRole('region', { name: 'Add liquidity' })).toBeVisible();
+    await expect(pool).toBeInViewport();
+    await expect(page.getByRole('article', { name: 'TECH pool' }).getByRole('region', { name: 'Add liquidity' })).toBeHidden();
+  });
 });
