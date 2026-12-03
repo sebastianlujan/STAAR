@@ -19,7 +19,6 @@
   font-size: 0.8125rem;
 }
 
-/* demo is a quiet copper badge, not an unbuilt feature */
 .chip[data-capability='demo'] .text {
   border-style: solid;
   font-weight: 500;
