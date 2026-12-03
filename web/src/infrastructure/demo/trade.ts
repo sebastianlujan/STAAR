@@ -5,6 +5,7 @@ import type { DemoEngine } from './engine';
 
 const VIRTUAL_USDG = 5_000_000n * 10n ** 6n;
 const USDG_TO_WAD = 10n ** 12n;
+const DEMO_BALANCE = 25n * WAD;
 
 export function createDemoTrade(engine: DemoEngine): TradePort {
   const quote = ({ side, amountIn }: SwapRequest): PoolQuote => {
@@ -27,6 +28,7 @@ export function createDemoTrade(engine: DemoEngine): TradePort {
     mint: async () => ({ kind: 'unavailable' }),
     redeem: async () => ({ kind: 'unavailable' }),
     claimOwed: async () => ({ kind: 'unavailable' }),
-    balanceOf: async () => null,
+    // a fixed demo holding so the portfolio has something to show; the page labels it demo data
+    balanceOf: async () => DEMO_BALANCE,
   };
 }
