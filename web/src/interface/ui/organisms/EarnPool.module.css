@@ -1,6 +1,6 @@
 .pool {
   display: grid;
-  gap: var(--space-4);
+  gap: var(--space-3);
   padding: var(--space-5);
   border: 1px solid var(--line);
   border-radius: var(--radius-md);
@@ -17,7 +17,7 @@
 
 .head h2 {
   margin-right: auto;
-  font-size: 1.375rem;
+  font-size: 1.125rem;
 }
 
 .head h2 a {
@@ -37,10 +37,33 @@
   font: italic 400 1rem/1.4 var(--font-serif), Georgia, serif;
 }
 
-.stats {
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-5);
+  margin: 0;
+}
+
+.row dt {
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.row dd {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+
+.hints {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-  gap: var(--space-3);
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--muted);
+  font-size: 0.8125rem;
 }
 
 .legs {
@@ -60,8 +83,7 @@
   font: 400 0.75rem/1.4 var(--font-mono);
 }
 
-.details summary,
-.cta {
+.details summary {
   display: flex;
   align-items: center;
   min-height: 44px;
@@ -69,8 +91,7 @@
   list-style: none;
 }
 
-.details summary::-webkit-details-marker,
-.cta::-webkit-details-marker {
+.details summary::-webkit-details-marker {
   display: none;
 }
 
@@ -120,24 +141,11 @@
   font-size: 0.8125rem;
 }
 
-.add {
+.panel {
   display: grid;
   gap: var(--space-4);
-}
-
-.cta {
-  justify-content: center;
-  min-height: 48px;
-  border-radius: var(--radius-md);
-  background: var(--ice);
-  color: var(--bg);
-  font: 600 0.9375rem/1 var(--font-sans), system-ui, sans-serif;
-}
-
-.add[open] .cta {
-  border: 1px solid var(--line);
-  background: transparent;
-  color: var(--ink);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--line);
 }
 
 @media (max-width: 719px) {

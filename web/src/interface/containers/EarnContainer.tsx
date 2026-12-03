@@ -1,9 +1,10 @@
 'use client';
 
+import { useState } from 'react';
 import type { EarnRow } from '../../application/use-cases/listEarn';
 import { useServices } from '../ServicesProvider';
 import { Skeleton } from '../ui/atoms/Skeleton';
-import { EarnPool } from '../ui/organisms/EarnPool';
+import { EarnPool, type PoolTab } from '../ui/organisms/EarnPool';
 import { FaqChips } from '../ui/organisms/FaqChips';
 import { LiquidityContainer } from './LiquidityContainer';
 import { earnPoolOf } from './earnView';
@@ -11,9 +12,10 @@ import styles from './EarnContainer.module.css';
 import { useAdvancing, useEarn } from './useEarn';
 
 function EarnPoolContainer({ row, demo }: { row: EarnRow; demo: boolean }) {
+  const [tab, setTab] = useState<PoolTab | null>(null);
   return (
-    <EarnPool {...earnPoolOf(row, useAdvancing(row.now), demo)}>
-      <LiquidityContainer row={row} />
+    <EarnPool {...earnPoolOf(row, useAdvancing(row.now), demo)} tab={tab} onTab={setTab}>
+      {tab === null ? null : <LiquidityContainer row={row} tab={tab} />}
     </EarnPool>
   );
 }

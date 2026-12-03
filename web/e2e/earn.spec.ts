@@ -1,25 +1,27 @@
 import { expect, test, type Page } from '@playwright/test';
 import { BASKETS } from './helpers';
 
-// the Add / Remove forms sit in a collapsed "Add liquidity" disclosure on each pool card
-async function openLiquidity(page: Page, symbol: string) {
+// each pool row opens a panel on its Add or Remove tab
+async function openLiquidity(page: Page, symbol: string, tab: 'Add' | 'Remove' = 'Add') {
   const pool = page.getByRole('article', { name: `${symbol} pool` });
-  await pool.getByText('Add liquidity', { exact: true }).first().click();
+  await pool.getByRole('group', { name: `${symbol} liquidity` }).getByRole('button', { name: tab, exact: true }).click();
   return pool;
 }
 
 test.describe('F6 Earn', () => {
-  test('shows one pool card per basket with exits stated open', async ({ page }) => {
+  test('shows one compact pool row per basket with exits stated open', async ({ page }) => {
     await page.goto('/app/earn');
     await expect(page.getByRole('heading', { level: 1, name: 'Earn' })).toBeVisible();
+    await expect(page.getByText(/Exits never freeze/).first()).toBeVisible();
     await expect(page.getByRole('list', { name: 'Questions' }).getByRole('button')).toHaveCount(3);
     for (const symbol of Object.keys(BASKETS)) {
       const pool = page.getByRole('article', { name: `${symbol} pool` });
       await expect(pool.getByRole('heading', { level: 2 })).toContainText(`${symbol} / USDG`);
       for (const term of ['Fee now', 'Pool liquidity', 'Seat']) await expect(pool.getByRole('term').filter({ hasText: term })).toBeVisible();
-      await expect(pool.getByText('Exits never freeze', { exact: true })).toBeVisible();
-      await expect(pool.getByRole('figure', { name: /^Where the money goes/ })).toBeVisible();
+      await expect(pool.getByRole('figure', { name: /^Where the money goes/ })).toBeHidden();
     }
+    const tech = await openLiquidity(page, 'TECH');
+    await expect(tech.getByRole('figure', { name: /^Where the money goes/ })).toBeVisible();
   });
 
   test('add and remove are offered, and demo says why they are off', async ({ page }) => {
@@ -31,6 +33,8 @@ test.describe('F6 Earn', () => {
     await expect(add.getByRole('textbox', { name: /^USDG to deposit/ })).toBeVisible();
     await expect(add.getByRole('button', { name: 'Add liquidity' })).toBeDisabled();
 
+    await openLiquidity(page, 'TECH', 'Remove');
+    await expect(add).toBeHidden();
     const remove = pool.getByRole('region', { name: 'Remove liquidity' });
     await expect(remove.getByText(/Exits never freeze: removal stays open/)).toBeVisible();
     await expect(remove.getByRole('button', { name: 'Remove all' })).toBeDisabled();
@@ -46,9 +50,9 @@ test.describe('F6 Earn', () => {
   });
 
   test('Remove is reachable without opening Add liquidity', async ({ page }) => {
-    test.fail(true, 'Remove liquidity (an exit that never freezes) is hidden inside the collapsed "Add liquidity" disclosure');
     await page.goto('/app/earn');
-    const pool = page.getByRole('article', { name: 'TECH pool' });
+    const pool = await openLiquidity(page, 'TECH', 'Remove');
     await expect(pool.getByRole('region', { name: 'Remove liquidity' })).toBeVisible({ timeout: 3_000 });
+    await expect(pool.getByRole('region', { name: 'Add liquidity' })).toBeHidden();
   });
 });

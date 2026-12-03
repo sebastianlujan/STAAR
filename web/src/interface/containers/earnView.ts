@@ -12,7 +12,7 @@ import { formatClock } from '../format';
 import type { EarnPoolProps } from '../ui/organisms/EarnPool';
 import { RANGES } from './liquidityView';
 
-export function earnPoolOf(row: EarnRow, now: Seconds, demo: boolean): EarnPoolProps {
+export function earnPoolOf(row: EarnRow, now: Seconds, demo: boolean): Omit<EarnPoolProps, 'tab' | 'onTab'> {
   const [basket, quote] = row.pool.currencies;
   const usdg = (amount: bigint) => `${formatAmount(amount, quote.decimals, 2)} ${quote.symbol}`;
   const price = spotOutOf(10n ** BigInt(basket.decimals), row.pool.sqrtPriceX96, true);
