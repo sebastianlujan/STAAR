@@ -20,6 +20,12 @@
   margin-bottom: var(--space-3);
 }
 
+.wordmark {
+  color: var(--ink);
+  font: 400 1.75rem/1 var(--font-serif), Georgia, serif;
+  text-decoration: none;
+}
+
 .tagline {
   color: var(--ink);
   font-size: 0.9375rem;

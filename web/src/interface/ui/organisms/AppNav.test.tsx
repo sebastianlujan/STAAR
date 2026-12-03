@@ -16,4 +16,10 @@ describe('app navigation', () => {
     expect(html).toContain('<b>slot</b>');
     expect(html).not.toContain('aria-current');
   });
+
+  it('shows the Starr wordmark as the home link, with no star glyph', () => {
+    const html = renderToStaticMarkup(<AppTopBar active={null} status={null} />);
+    expect(html).toMatch(/<a [^>]*aria-label="Starr home"[^>]*href="\/"[^>]*>Starr<\/a>/);
+    expect(html).not.toContain('<svg');
+  });
 });

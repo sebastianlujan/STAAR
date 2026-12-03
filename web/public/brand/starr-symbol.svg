@@ -1,9 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-labelledby="title description">
-  <title id="title">STARR — símbolo estrella y avión de papel</title>
-  <desc id="description">Dos alas congruentes, reflejadas exactamente sobre un eje a 18 grados de la horizontal. Una única separación de ancho constante. La mitad naranja reutiliza la misma geometría de la mitad azul con una reflexión.</desc>
-  <defs><path id="wing" d="M1.320000000000 -0.035000000000 L0.309016994375 -0.259513988290 L0.309016994375 -0.986056516295 L-0.118033988750 -0.398271264003 L-0.809016994375 -0.622785252292 L-0.381966011250 -0.035000000000 Z"/></defs>
-  <g transform="translate(229 273) rotate(-18) scale(180)">
-    <use href="#wing" fill="#A9D9E5"/>
-    <use href="#wing" fill="#C66B3E" transform="scale(1 -1)"/>
-  </g>
-</svg>

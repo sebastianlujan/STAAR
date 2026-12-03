@@ -1,6 +1,5 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
-import { StarrSymbol } from '../atoms/Symbol';
 import { APP_ROUTES, type AppRoute } from './appRoutes';
 import styles from './AppTopBar.module.css';
 
@@ -9,9 +8,8 @@ export type AppTopBarProps = { active: AppRoute['key'] | null; status: ReactNode
 export function AppTopBar({ active, status }: AppTopBarProps) {
   return (
     <header className={styles.bar}>
-      <Link className={styles.brand} href="/" aria-label="STARR home">
-        <StarrSymbol size={24} />
-        <span>STARR</span>
+      <Link className={styles.brand} href="/" aria-label="Starr home">
+        Starr
       </Link>
       <nav className={styles.nav} aria-label="App">
         {APP_ROUTES.map((route) => (

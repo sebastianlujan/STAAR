@@ -22,7 +22,7 @@ const sans = localFont({
 export const metadata: Metadata = {
   title: 'STARR',
   description: 'Risk-graded, auction-managed tokenized-stock baskets on Uniswap v4',
-  icons: { icon: '/brand/starr-symbol.svg' },
+  icons: { icon: '/brand/favicon.svg' },
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
