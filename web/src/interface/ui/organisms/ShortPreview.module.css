@@ -1,22 +1,16 @@
 .body {
-  display: grid;
-  gap: var(--space-4);
   max-width: 480px;
-  padding: var(--space-5);
+  margin-top: var(--space-6);
+  padding: var(--space-2) var(--space-5);
   border: 1px dashed var(--line);
   border-radius: var(--radius-md);
   font-variant-numeric: tabular-nums;
 }
 
-.title {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: var(--space-2);
-  margin: 0;
-  font-size: 1rem;
-  color: var(--muted);
+.content {
+  display: grid;
+  gap: var(--space-4);
+  padding-bottom: var(--space-3);
 }
 
 .note {

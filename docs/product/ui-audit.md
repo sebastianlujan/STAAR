@@ -152,3 +152,15 @@ Each is one PR under 400 lines; the matching `test.fail` flips to a pass.
 | 14 | Portfolio: always list each section with a one-line empty state | P17 | S |
 | 15 | Demo: let LP forms take input and simulate, like Buy; give the demo wallet a balance so Half / Max show | P12, P15 | M |
 | 16 | Accept `/app/b/TECH` (symbol) and redirect to the address | P16 | S |
+
+## 6. Status on `develop`
+
+| # | Status | Where |
+| --- | --- | --- |
+| 1, 2, 3, 14, 16 | Done | `sell.spec.ts`, `navigation.spec.ts`, `earn.spec.ts`, `portfolio.spec.ts` pass |
+| 4, 5 | Done | #404–#408; fee ladder only on Protocol (#418, #419) |
+| 8 | Done | Chart: ranges, then a `More` toggle (`aria-expanded`) for unit and overlays; overlay "Index" renamed "Rebased to 100" |
+| 9 | Done, differently | Short preview stays on the basket page, collapsed in a `<details>` disclosure |
+| Protocol accordions | Done | Contracts and the scenario simulator are `<details>` disclosures, closed by default |
+| Fee text | Done | `feeText` shows the exact fee everywhere, as the ladder does: 0.0127%, 0.031%, 0.01% |
+| 6, 7, 10, 11, 12, 13, 15 | Open | Floating demo badge, phone bar over tabs, "How it works" accordion, glossary, Buy result, Earn / Curate links, demo LP input and Half / Max |

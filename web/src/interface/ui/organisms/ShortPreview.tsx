@@ -1,6 +1,7 @@
 import { Button } from '../atoms/Button';
 import { Label } from '../atoms/Label';
 import { AmountField } from '../molecules/AmountField';
+import { Disclosure } from '../molecules/Disclosure';
 import { RowList } from '../molecules/RowList';
 import styles from './ShortPreview.module.css';
 
@@ -18,16 +19,22 @@ export type ShortPreviewProps = {
 export function ShortPreview({ symbol, collateral, size, onCollateral, onSize, rows, quoteNote, cta }: ShortPreviewProps) {
   return (
     <section className={styles.body} aria-label={`Short ${symbol}, illustrative`}>
-      <h2 className={styles.title}>
-        Short {symbol}
-        <Label kind="Illustrative" />
-      </h2>
-      <AmountField label="Collateral" unit="USDG" value={collateral} onChange={onCollateral} />
-      <AmountField label="Short size" unit={symbol} value={size} onChange={onSize} />
-      {rows ? <RowList rows={rows} /> : <p className={styles.note}>{quoteNote}</p>}
-      <Button disabled={cta.disabled} onClick={cta.onClick}>
-        {cta.label}
-      </Button>
+      <Disclosure
+        title={
+          <>
+            Short {symbol}
+            <Label kind="Illustrative" />
+          </>
+        }
+        className={styles.content}
+      >
+        <AmountField label="Collateral" unit="USDG" value={collateral} onChange={onCollateral} />
+        <AmountField label="Short size" unit={symbol} value={size} onChange={onSize} />
+        {rows ? <RowList rows={rows} /> : <p className={styles.note}>{quoteNote}</p>}
+        <Button disabled={cta.disabled} onClick={cta.onClick}>
+          {cta.label}
+        </Button>
+      </Disclosure>
     </section>
   );
 }

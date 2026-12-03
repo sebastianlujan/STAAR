@@ -14,7 +14,7 @@ describe('basketHeaderProps', () => {
   it('formats a pending upgrade as fee and remaining time', () => {
     const stored = { notch: 7 as const, frozen: false, pendingNotch: 4 as const, pendingSince: NOW - 86_400, pokedAt: NOW };
     const props = basketHeaderProps(navViewOf('TECH', sampleNav, null), riskViewOf({ ...sampleRisk, stored }));
-    expect(props.pending).toEqual({ letter: 'B', percent: '0.013%', remaining: '4 days', estimate: false });
+    expect(props.pending).toEqual({ letter: 'B', percent: '0.0127%', remaining: '4 days', estimate: false });
   });
 
   it('shows the scrubbed point and its range instead of the live NAV', () => {

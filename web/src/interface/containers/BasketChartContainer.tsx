@@ -1,7 +1,7 @@
 'use client';
 
 import dynamic from 'next/dynamic';
-import { useMemo, useRef, useState } from 'react';
+import { useId, useMemo, useRef, useState } from 'react';
 import type { HistoryRange } from '../../application/ports/marketData';
 import type { Address } from '../../domain/types';
 import { calibratedFeeSchedule } from '../../domain/fee';
@@ -41,6 +41,8 @@ export function BasketChartContainer({ address, symbol, onScrub }: BasketChartCo
   const [mode, setMode] = useState<ChartMode>('USD');
   const [attempt, setAttempt] = useState(0);
   const [expanded, setExpanded] = useState(false);
+  const [more, setMore] = useState(false);
+  const moreId = useId();
   const expandButton = useRef<HTMLButtonElement>(null);
   const history = useHistory(address, range, attempt);
   const grades = useGradeEvents(address, range);
@@ -72,14 +74,14 @@ export function BasketChartContainer({ address, symbol, onScrub }: BasketChartCo
     const end = view?.points.at(-1)?.t;
     if (!view || start === undefined || end === undefined) return [];
     const index = { id: 'index', token: '--green' as const, points: seriesOf(view, 'Index'), step: false, format: formatOf('Index') };
-    const fee = grades.status === 'ready' ? [{ id: 'fee', token: '--copper' as const, points: feeSeriesOf(grades.events, start, end, calibratedFeeSchedule), step: true, format: (v: number) => `${v.toFixed(3)}%` }] : [];
+    const fee = grades.status === 'ready' ? [{ id: 'fee', token: '--copper' as const, points: feeSeriesOf(grades.events, start, end, calibratedFeeSchedule), step: true, format: (v: number) => `${Number(v.toFixed(4))}%` }] : [];
     const bench = { id: 'benchmark', main: true, token: '--copper' as const, points: benchmarkOn ? spyDrawn : [], step: false, format: formatOf('Index') };
     const legs = shown.includes('constituents') ? legKeys.map(({ symbol, token }, i) => ({ id: `leg-${symbol}`, group: 'constituents', token, points: legLines[i]?.points ?? [], step: false, format: formatOf('Index') })) : [];
     return ([bench, index, ...fee, ...legs] as PaneSeries[]).filter((pane) => shown.includes(pane.group ?? pane.id) && pane.points.length > 0);
   }, [view, grades, shown, legKeys, legLines, spyDrawn, benchmarkOn]);
   const toggles = [
     { id: 'benchmark', label: 'vs S&P 500', on: benchmarkOn, disabled: !benchmark.available || noRounds, note: benchmark.available ? 'No SPY rounds in this range' : 'Benchmark unavailable' },
-    { id: 'index', label: 'Index', on: shown.includes('index') },
+    { id: 'index', label: 'Rebased to 100', on: shown.includes('index') },
     { id: 'fee', label: 'LP fee', on: shown.includes('fee'), disabled: grades.status === 'unavailable', note: 'Coming soon' },
     { id: 'constituents', label: 'Constituents', on: shown.includes('constituents') },
   ];
@@ -108,15 +110,22 @@ export function BasketChartContainer({ address, symbol, onScrub }: BasketChartCo
     <>
       <div className={styles.controls}>
         <RangeTabs ranges={RANGES} active={range} onSelect={select} />
-        <RangeTabs ranges={MODES} active={unit} onSelect={selectUnit} label="Chart unit" />
-        {grades.status === 'unavailable' ? <ComingSoon capability="comingSoon" note="Grade history" /> : null}
+        <button type="button" className={styles.more} aria-expanded={more} aria-controls={`${moreId}-${full}`} onClick={() => setMore((open) => !open)}>
+          More
+        </button>
         {full ? null : (
           <button ref={expandButton} type="button" className={styles.expand} aria-label="Expand chart" aria-haspopup="dialog" onClick={() => setExpanded(true)}>
             <Icon name="expand" aria-hidden="true" />
           </button>
         )}
       </div>
-      <OverlayToggles toggles={toggles} onToggle={toggle} />
+      {more ? (
+        <div id={`${moreId}-${full}`} className={styles.options}>
+          <RangeTabs ranges={MODES} active={unit} onSelect={selectUnit} label="Chart unit" />
+          <OverlayToggles toggles={toggles} onToggle={toggle} />
+          {grades.status === 'unavailable' ? <ComingSoon capability="comingSoon" note="Grade history" /> : null}
+        </div>
+      ) : null}
       {history.status === 'loading' ? <Skeleton lines={1} label={`Loading ${range} history`} /> : null}
       {history.status === 'error' ? (
         <div role="alert" className={styles.error}>
