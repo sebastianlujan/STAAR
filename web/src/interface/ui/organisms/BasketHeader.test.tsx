@@ -25,6 +25,7 @@ describe('BasketHeader', () => {
     expect(html).toContain('Updated 12 min ago');
     expect(html).toContain('Live');
     expect(html).not.toContain('aria-live');
+    expect(html).toContain('src="/art/baskets/tech.webp"');
   });
 
   it('shows the display name and thesis, and nothing for a basket without one', () => {

@@ -4,6 +4,7 @@ import { GradeBadge } from '../atoms/GradeBadge';
 import { Odometer } from '../atoms/Odometer';
 import { StatusPill, type StatusState } from '../atoms/StatusPill';
 import { AgoText } from '../molecules/AgoText';
+import { CollagePlate } from '../molecules/CollagePlate';
 import { PendingUpgradeNote, type PendingUpgradeNoteProps } from '../molecules/PendingUpgradeNote';
 import styles from './BasketHeader.module.css';
 
@@ -24,6 +25,7 @@ export type BasketHeaderProps = {
 export function BasketHeader({ symbol, about, nav, change, changeLabel, direction, state, grade, ageSeconds, marketOpen, pending }: BasketHeaderProps) {
   return (
     <header className={styles.header}>
+      <CollagePlate symbol={symbol} name={about?.name ?? symbol} priority />
       <div className={styles.title}>
         <h1>{symbol}</h1>
         <GradeBadge grade={grade} />
