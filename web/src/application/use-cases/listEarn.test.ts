@@ -15,6 +15,14 @@ describe('listEarn', () => {
     expect(row?.seated).toBe(false);
     expect(row?.lpFeePips).toBe(row?.gradeFeePips);
     expect(row?.rent).toBeNull();
+    expect(row?.navWad).toBe(900n * 10n ** 18n);
+  });
+
+  it('keeps the pool when its NAV cannot be read', async () => {
+    const ports = withBasket();
+    ports.marketData.readNav = async () => Promise.reject(new Error('no feed'));
+    const [row] = await listEarn(ports);
+    expect(row?.navWad).toBeNull();
   });
 
   it('zeroes the LP fee and carries the rent while seated', async () => {

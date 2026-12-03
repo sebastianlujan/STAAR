@@ -1,48 +1,65 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { Badge } from '../atoms/Badge';
-import { AprBar, type AprSegment } from '../molecules/AprBar';
-import { StatTile } from '../molecules/StatTile';
+import { Difficulty } from '../atoms/Difficulty';
+import { MoneyFlow } from '../molecules/MoneyFlow';
+import { StatTile, type StatTileProps } from '../molecules/StatTile';
 import styles from './EarnPool.module.css';
 
 export type EarnPoolProps = {
   symbol: string;
   name: string | null;
+  thesis: string | null;
   href: string;
-  tvl: string;
-  lpFee: string;
+  demo: boolean;
   seated: boolean;
-  apr: { total: string; segments: readonly AprSegment[]; basis: string };
-  rentPaid: string | null;
+  metrics: readonly StatTileProps[];
+  legs: readonly string[];
+  details: readonly { label: string; value: string }[];
   children?: ReactNode;
 };
 
-export function EarnPool({ symbol, name, href, tvl, lpFee, seated, apr, rentPaid, children }: EarnPoolProps) {
+export function EarnPool({ symbol, name, thesis, href, demo, seated, metrics, legs, details, children }: EarnPoolProps) {
   return (
     <article className={styles.pool} aria-label={`${symbol} pool`}>
       <header className={styles.head}>
         <h2>
           <Link href={href}>{symbol}</Link> / USDG {name ? <span className={styles.name}>{name}</span> : null}
         </h2>
-        <Badge tone="accent">Exits never freeze</Badge>
-        <Badge tone={seated ? 'up' : 'neutral'}>{seated ? 'Seated: LPs earn rent' : 'Unseated: LPs earn swap fees'}</Badge>
+        {demo ? <Badge tone="accent">Demo data</Badge> : null}
+        <Badge tone="up">Exits never freeze</Badge>
+        <Difficulty action="lp" />
       </header>
+      {thesis ? <p className={styles.thesis}>{thesis}</p> : null}
       <div className={styles.stats}>
-        <StatTile label="TVL" value={tvl} />
-        <StatTile label="LP fee now" value={lpFee} hint={seated ? 'The seat holder earns the grade fee' : undefined} />
-        <StatTile label="Rent paid to LPs" value={rentPaid ?? 'None while unseated'} hint={rentPaid ? 'Streams with every swap and liquidity change' : undefined} />
+        {metrics.map((metric) => (
+          <StatTile key={metric.label} {...metric} />
+        ))}
       </div>
-      <section className={styles.apr} aria-label="APR estimate">
-        <p className={styles.aprHead}>
-          <span>APR</span>
-          <b>{apr.total}</b>
-          <em>estimate</em>
-        </p>
-        <AprBar segments={apr.segments} />
-        <p className={styles.note}>{apr.basis}</p>
-      </section>
-      <p className={styles.note}>Rent reaches active liquidity only: keep your range around the current price.</p>
-      {children}
+      {legs.length > 0 ? (
+        <ul className={styles.legs} aria-label="Legs">
+          {legs.map((leg) => (
+            <li key={leg}>{leg}</li>
+          ))}
+        </ul>
+      ) : null}
+      <MoneyFlow symbol={symbol} seated={seated} />
+      <details className={styles.details}>
+        <summary>Pool details</summary>
+        <dl>
+          {details.map(({ label, value }) => (
+            <div key={label}>
+              <dt>{label}</dt>
+              <dd>{value}</dd>
+            </div>
+          ))}
+        </dl>
+      </details>
+      <p className={styles.note}>Rent reaches active liquidity only: keep your range around the current price. Your positions and Remove are in the same panel.</p>
+      <details className={styles.add}>
+        <summary className={styles.cta}>Add liquidity</summary>
+        {children}
+      </details>
     </article>
   );
 }
