@@ -46,7 +46,7 @@ export function TradePanelContainer({ address, symbol, risk, side: initial }: Tr
       onClose={() => setOpen(false)}
     >
       {kind === null ? (
-        <TradeTicketContainer key={side} side={side} address={address} symbol={symbol} risk={risk} />
+        <TradeTicketContainer key={side} side={side} address={address} symbol={symbol} risk={risk} onInKind={() => setKind(side === 'buy' ? 'Mint' : 'Redeem')} />
       ) : (
         <MintRedeemContainer key={kind} mode={kind === 'Mint' ? 'mint' : 'redeem'} address={address} symbol={symbol} />
       )}

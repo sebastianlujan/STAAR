@@ -9,7 +9,7 @@ import { minOutOf } from '../../domain/pool';
 import type { Address } from '../../domain/types';
 import { useServices } from '../ServicesProvider';
 import { TradeTicket } from '../ui/organisms/TradeTicket';
-import { ctaOf, fillOf, freezeReasonOf, isFrozen, quoteRowsOf } from './ticketView';
+import { ctaOf, fillOf, freezeReasonOf, isFrozen, quoteRowsOf, refreshable } from './ticketView';
 import { useHoldings, useUsdg } from './useHoldings';
 import { useQuote } from './useQuote';
 import { useSubmit } from './useSubmit';
@@ -18,9 +18,9 @@ import { useWalletState } from './useWalletState';
 
 const USDG_DECIMALS = 6;
 
-export type TradeTicketContainerProps = { side: 'buy' | 'sell'; address: Address; symbol: string; risk: RiskView };
+export type TradeTicketContainerProps = { side: 'buy' | 'sell'; address: Address; symbol: string; risk: RiskView; onInKind: () => void };
 
-export function TradeTicketContainer({ side, address, symbol, risk }: TradeTicketContainerProps) {
+export function TradeTicketContainer({ side, address, symbol, risk, onInKind }: TradeTicketContainerProps) {
   const services = useServices();
   const ready = services.status === 'ready' ? services.services : null;
   const [amount, setAmount] = useState(side === 'buy' ? '100' : '0.1');
@@ -54,6 +54,8 @@ export function TradeTicketContainer({ side, address, symbol, risk }: TradeTicke
     submit.reset();
     setAmount(value);
   };
+  // the poke is permissionless; it reopens swaps once the grade is fresh and nothing else holds them
+  const refresh = () => submit.run((onState) => ready.ports.risk.refresh(address, onState));
   // shortcut: the fork plans Approve / Permit2 / swap inside trade.swap without reporting the steps, so the card shows one CTA; expose the plan through the trade port to render a 1-2-3 stepper
   const send = () => {
     if (amountIn !== null) submit.run((onState) => ready.ports.trade.swap({ basket: address, side, amountIn }, minOut, onState));
@@ -69,7 +71,15 @@ export function TradeTicketContainer({ side, address, symbol, risk }: TradeTicke
       fill={holdings !== null && holdings > 0n ? { half: () => change(fillOf(holdings, 2n, decimals)), max: () => change(fillOf(holdings, 1n, decimals)) } : null}
       rows={quote && !frozen ? quoteRowsOf(quote, minOut, risk.grade) : null}
       quoteNote={frozen ? 'Quotes resume when swaps reopen' : quoteNote}
-      frozen={frozen ? { reason: freezeReasonOf(risk.freeze) } : null}
+      frozen={
+        frozen
+          ? {
+              reason: freezeReasonOf(risk.freeze),
+              refresh: refreshable(risk) ? { disabled: ready.ports.risk.capability('refresh') !== 'live', onClick: refresh } : null,
+              onInKind,
+            }
+          : null
+      }
       pending={risk.pending && { letter: risk.pending.letter, percent: feeText(risk.pending.feePips), remaining: formatRemaining(risk.pending.remaining), estimate: risk.pending.estimate }}
       capability={gateStateOf(ready.ports.trade.capability('long'), wallet, ready.source)}
       cta={{ ...cta, busy: submit.busy, onClick: send }}

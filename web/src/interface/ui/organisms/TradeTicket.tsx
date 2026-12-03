@@ -19,7 +19,8 @@ export type TradeTicketProps = {
   onAmount: (value: string) => void;
   rows: QuoteRowsProps | null;
   quoteNote: string | null;
-  frozen: { reason?: string } | null;
+  // refresh: a poke can reopen swaps; onInKind: mint / redeem still work while frozen
+  frozen: { reason?: string; refresh?: { disabled: boolean; onClick: () => void } | null; onInKind?: () => void } | null;
   pending: PendingUpgradeNoteProps | null;
   capability: GateState;
   fill?: { half: () => void; max: () => void } | null;
@@ -34,7 +35,20 @@ export function TradeTicket({ title, payToken, label = 'You pay', balance, listi
         {title}
         <ComingSoon capability={capability} />
       </h2>
-      {frozen ? <FreezeBanner reason={frozen.reason} /> : null}
+      {frozen ? (
+        <FreezeBanner reason={frozen.reason}>
+          {frozen.refresh ? (
+            <Button variant="ghost" disabled={frozen.refresh.disabled || cta.busy} onClick={frozen.refresh.onClick}>
+              Refresh grade
+            </Button>
+          ) : null}
+          {frozen.onInKind ? (
+            <button type="button" className={styles.inKind} onClick={frozen.onInKind}>
+              Trade in kind instead
+            </button>
+          ) : null}
+        </FreezeBanner>
+      ) : null}
       <div className={styles.form}>
         <AmountField label={label} unit={payToken} value={amount} onChange={onAmount} hint={balance} />
         {fill ? (

@@ -17,7 +17,7 @@ describe('StoryFrame', () => {
 
   it('pauses with LP exits open and a plain reason when frozen', () => {
     const html = renderToStaticMarkup(<StoryFrame freeze={{ state: 'frozen', reason: 'Daily price records are behind.' }} />);
-    expect(html).toContain('Paused for safety · LP exits open');
+    expect(html).toContain('Paused for safety · exits stay open');
     expect(html).toContain('Daily price records are behind.');
   });
 });

@@ -36,3 +36,15 @@
   color: var(--muted);
   font-size: 0.8125rem;
 }
+
+.inKind {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ice);
+  font: 600 0.875rem/1 var(--font-sans), system-ui, sans-serif;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
