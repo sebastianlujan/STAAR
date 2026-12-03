@@ -20,21 +20,23 @@ export function MoneyFlow({ symbol, seated }: MoneyFlowProps) {
     <figure className={styles.flow} data-seated={seated}>
       <figcaption className={styles.eyebrow}>Where the money goes · {seated ? 'Seated' : 'Unseated'}</figcaption>
       <p className={styles.hidden}>{description}</p>
-      {lanes.map((lane, i) => (
-        <div key={i} className={styles.lane} aria-hidden>
-          {lane.map((step, j) =>
-            'node' in step ? (
-              <span key={j} className={styles.node}>
-                {step.node}
-              </span>
-            ) : (
-              <span key={j} className={styles.edge} data-tone={step.tone}>
-                <b>{step.edge}</b>
-              </span>
-            ),
-          )}
-        </div>
-      ))}
+      <div className={styles.lanes}>
+        {lanes.map((lane, i) => (
+          <div key={i} className={styles.lane} aria-hidden>
+            {lane.map((step, j) =>
+              'node' in step ? (
+                <span key={j} className={styles.node}>
+                  {step.node}
+                </span>
+              ) : (
+                <span key={j} className={styles.edge} data-tone={step.tone}>
+                  <b>{step.edge}</b>
+                </span>
+              ),
+            )}
+          </div>
+        ))}
+      </div>
       <p className={styles.note}>Selling runs the other way. LP exits never freeze.</p>
     </figure>
   );

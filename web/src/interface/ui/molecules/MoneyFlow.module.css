@@ -18,6 +18,11 @@
   transform: rotate(-1.5deg);
 }
 
+.lanes {
+  display: grid;
+  gap: var(--space-4);
+}
+
 .lane {
   display: flex;
   align-items: center;
@@ -90,6 +95,11 @@
 }
 
 @container (max-width: 479px) {
+  .lanes {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-3);
+  }
+
   .lane {
     flex-direction: column;
     align-items: flex-start;
