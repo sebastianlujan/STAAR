@@ -1,4 +1,4 @@
-import { feeText } from '../../domain/fee';
+import { feePercent } from '../../domain/fee';
 import { reasonText } from '../../domain/freeze';
 import type { Seconds } from '../../domain/types';
 import type { ProtocolRow } from '../../application/use-cases/watchProtocol';
@@ -33,8 +33,8 @@ export function rungsOf({ ladder }: ProtocolRow): FeeRung[] {
   const top = Math.max(...ladder.map((rung) => rung.pips));
   return ladder.map(({ letter, pips, reachable, applied }) => ({
     letter,
-    fee: feeText(pips),
+    fee: `${feePercent(pips)}%`,
     height: Math.round((pips / top) * 100),
-    state: applied ? 'applied' : reachable ? 'open' : 'planned',
+    state: applied ? 'applied' : reachable ? 'open' : 'unreachable',
   }));
 }

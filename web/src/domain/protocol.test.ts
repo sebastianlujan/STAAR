@@ -32,7 +32,7 @@ describe('healthOf', () => {
 });
 
 describe('ladderOf', () => {
-  it('gives 12 rungs with the applied grade and the four planned plus grades unreachable', () => {
+  it('gives 12 rungs with the applied grade and the four plus grades unreachable', () => {
     const rungs = ladderOf(calibratedFeeSchedule, 4);
     expect(rungs).toHaveLength(12);
     expect(rungs.filter((r) => r.applied).map((r) => r.letter)).toEqual(['B']);
