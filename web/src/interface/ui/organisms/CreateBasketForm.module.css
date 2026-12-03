@@ -1,0 +1,129 @@
+.form {
+  display: grid;
+  gap: var(--space-4);
+  font-variant-numeric: tabular-nums;
+}
+
+.field {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+
+.field input,
+.legs input {
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+  color: var(--ink);
+  font: 400 1rem/1 var(--font-sans), system-ui, sans-serif;
+}
+
+.field input:focus-visible,
+.legs input:focus-visible {
+  border-color: var(--ice);
+  outline: none;
+}
+
+.options,
+.legs,
+.steps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  max-height: 9rem;
+  overflow-y: auto;
+}
+
+.options button {
+  min-height: 44px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink);
+  font: 600 0.875rem/1 var(--font-sans), system-ui, sans-serif;
+  cursor: pointer;
+}
+
+.options button:hover {
+  border-color: var(--ice);
+}
+
+.options span,
+.symbol span {
+  color: var(--faint);
+  font-weight: 400;
+}
+
+.legs {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.legs li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 7rem 44px;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.symbol {
+  font-weight: 600;
+}
+
+.remove {
+  display: inline-grid;
+  place-items: center;
+  min-height: 44px;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.names {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: var(--space-3);
+}
+
+.nav {
+  margin: 0;
+  color: var(--muted);
+}
+
+.nav strong {
+  color: var(--ink);
+}
+
+.steps {
+  display: grid;
+  gap: var(--space-1);
+  counter-reset: step;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.steps li::before {
+  content: counter(step) '. ';
+  counter-increment: step;
+  color: var(--faint);
+}
+
+.note {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
