@@ -1,6 +1,6 @@
 import { decodeFunctionResult, encodeFunctionData } from 'viem';
 import type { Capability, TxResult } from '../../application/ports/capability';
-import type { PoolQuote, TradePort } from '../../application/ports/trade';
+import { NotEnoughLiquidity, type PoolQuote, type TradePort } from '../../application/ports/trade';
 import type { TxRequest, WalletPort } from '../../application/ports/wallet';
 import { spotOutOf } from '../../domain/pool';
 import type { Address } from '../../domain/types';
@@ -8,6 +8,7 @@ import { quoterAbi, stateViewAbi, tokenAbi, vaultAbi } from './abi';
 import type { ForkClient } from './client';
 import { PortFailure, unavailable } from './errors';
 import { encodeVaultClaim, encodeVaultRedeem } from './encode/starr';
+import { selectorOfError } from './revert';
 import { guarded, signerOf } from './sendPlan';
 import { planSwap } from './swap';
 import { planMint } from './vault';
@@ -17,6 +18,8 @@ import type { createTokenReader } from './token';
 export type TradeDeps = { claimDeployed: boolean; client: ForkClient; quoter: Address; stateView: Address; router: Address; permit2: Address; wallet: WalletPort; keys: PoolKeys; tokenOf: ReturnType<typeof createTokenReader> };
 
 const MAX_UINT128 = (1n << 128n) - 1n;
+// V4Quoter NotEnoughLiquidity(bytes32): the pool ran out of range before filling the size
+const NOT_ENOUGH_LIQUIDITY = '0x7a5ed734';
 
 export function createForkTrade({ claimDeployed, client, quoter, stateView, router, permit2, wallet, keys, tokenOf }: TradeDeps): TradePort {
   return {
@@ -29,6 +32,7 @@ export function createForkTrade({ claimDeployed, client, quoter, stateView, rout
       const data = encodeFunctionData({ abi: quoterAbi, functionName: 'quoteExactInputSingle', args: [{ poolKey: key, zeroForOne, exactAmount: amountIn, hookData: '0x' }] });
       const [quoted, slot0, token0, token1] = await Promise.all([
         client.call({ to: quoter, data, blockNumber }).catch((error: unknown) => {
+          if (selectorOfError(error) === NOT_ENOUGH_LIQUIDITY) throw new NotEnoughLiquidity();
           throw new PortFailure({ kind: 'reverted', reason: error instanceof Error ? error.message.split('\n')[0] ?? 'reverted' : 'reverted' });
         }),
         client.readContract({ address: stateView, abi: stateViewAbi, functionName: 'getSlot0', args: [poolId], blockNumber }),

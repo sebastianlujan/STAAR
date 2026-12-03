@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { BASKET, NOW, USDG, createFakePorts, createFakeRisk, createFakeSeat, createFakeTrade, sampleQuote, sampleRisk, sampleSeat } from '../testing/fakes';
+import { NotEnoughLiquidity } from '../ports/trade';
 import { quoteSwap } from './quoteSwap';
 
 const request = { basket: BASKET, side: 'buy', amountIn: 1_000_000_000n } as const;
@@ -23,6 +24,13 @@ describe('quoteSwap', () => {
     const risk = createFakeRisk();
     risk.risk.set({ ...sampleRisk, onchain: { notch: 7, frozen: true }, now: NOW, lastDay: 0, marketSamples: 0 });
     expect(await quoteSwap(createFakePorts({ risk }), request)).toEqual({ status: 'blocked', reason: 'frozen' });
+  });
+
+  it('is blocked on liquidity when the pool cannot fill the size, and rethrows other failures', async () => {
+    const short = { ...createFakeTrade(), quote: async () => Promise.reject(new NotEnoughLiquidity()) };
+    expect(await quoteSwap(createFakePorts({ trade: short }), request)).toEqual({ status: 'blocked', reason: 'liquidity' });
+    const down = { ...createFakeTrade(), quote: async () => Promise.reject(new Error('offline')) };
+    await expect(quoteSwap(createFakePorts({ trade: down }), request)).rejects.toThrow('offline');
   });
 
   it('flags thin liquidity when the pool pays far below spot', async () => {

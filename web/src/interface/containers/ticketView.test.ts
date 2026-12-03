@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { WalletState } from '../../application/ports/wallet';
 import type { SwapQuote } from '../../application/use-cases/quoteSwap';
 import { parseAmount } from '../../domain/amount';
-import { ctaOf, fillOf, freezeReasonOf, isFrozen, quoteRowsOf, refreshable, sideOf, swapStatusOf, type CtaInput } from './ticketView';
+import { ctaOf, fillOf, freezeReasonOf, isFrozen, quoteNoteOf, quoteRowsOf, refreshable, sideOf, swapStatusOf, type CtaInput } from './ticketView';
 
 const connected: WalletState = { kind: 'connected', address: '0x0000000000000000000000000000000000000001', onForkChain: true };
 const base: CtaInput = { action: 'buy', short: null, frozen: false, capability: 'live', simulated: false, wallet: connected, hasQuote: true, amountValid: true };
@@ -48,6 +48,16 @@ describe('ctaOf', () => {
     expect(ctaOf({ ...base, frozen: true, simulated: true })).toEqual({ disabled: true, label: 'Buy paused', reason: null });
     expect(ctaOf({ ...base, amountValid: false }).reason).toBe('Enter an amount');
     expect(ctaOf({ ...base, hasQuote: false }).reason).toBe('Waiting for a quote');
+    expect(ctaOf({ ...base, hasQuote: false, liquidityShort: true })).toMatchObject({ disabled: true, reason: 'Try a smaller amount' });
+  });
+});
+
+describe('quoteNoteOf', () => {
+  it('asks for an amount, names a size the pool cannot fill, and offers a retry on a failed quote', () => {
+    expect(quoteNoteOf(null, { status: 'idle' })).toBe('Enter an amount to see a quote');
+    expect(quoteNoteOf(1n, { status: 'ready', quote: { status: 'blocked', reason: 'liquidity' } })).toBe('Not enough pool liquidity for this size. Try a smaller amount.');
+    expect(quoteNoteOf(1n, { status: 'error' })).toBe('The quote could not be loaded. Try again.');
+    expect(quoteNoteOf(1n, { status: 'loading' })).toBe('Fetching a quote');
   });
 });
 

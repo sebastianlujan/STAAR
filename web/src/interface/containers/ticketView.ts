@@ -9,6 +9,7 @@ import type { GradeView } from '../../domain/grade';
 import type { QuoteRowsProps } from '../ui/molecules/QuoteRows';
 import type { TxStatusProps } from '../ui/molecules/TxStatus';
 import { txStatusOf } from './txView';
+import type { QuoteState } from './useQuote';
 
 export type Cta = { label: string; reason: string | null; disabled: boolean };
 export type Action = 'buy' | 'sell' | 'mint' | 'redeem';
@@ -21,13 +22,14 @@ export type CtaInput = {
   wallet: WalletState;
   hasQuote: boolean;
   amountValid: boolean;
+  liquidityShort?: boolean;
 };
 export type Swapping = TxResult | 'signing' | null;
 
 const VERB: Record<Action, string> = { buy: 'Buy', sell: 'Sell', mint: 'Mint', redeem: 'Redeem' };
 const DEMO_REASON = 'Demo data · connect to the fork to do this for real';
 
-export function ctaOf({ action, short, frozen, capability, simulated, wallet, hasQuote, amountValid }: CtaInput): Cta {
+export function ctaOf({ action, short, frozen, capability, simulated, wallet, hasQuote, amountValid, liquidityShort = false }: CtaInput): Cta {
   const verb = VERB[action];
   const blocked = (reason: string, label = verb): Cta => ({ label, reason, disabled: true });
   // the freeze banner above carries the reason and the ways out
@@ -41,8 +43,16 @@ export function ctaOf({ action, short, frozen, capability, simulated, wallet, ha
   if (capability === 'preview') return blocked(simulated ? DEMO_REASON : 'Coming soon');
   if (!amountValid) return blocked('Enter an amount');
   if (short !== null) return blocked(`Not enough ${short}`);
-  if (!hasQuote) return blocked('Waiting for a quote');
+  if (!hasQuote) return blocked(liquidityShort ? 'Try a smaller amount' : 'Waiting for a quote');
   return { label: simulated ? `Simulate ${verb.toLowerCase()}` : verb, reason: null, disabled: false };
+}
+
+export const isLiquidityShort = (state: QuoteState): boolean => state.status === 'ready' && state.quote.status === 'blocked' && state.quote.reason === 'liquidity';
+
+export function quoteNoteOf(amountIn: bigint | null, state: QuoteState): string {
+  if (amountIn === null || amountIn === 0n) return 'Enter an amount to see a quote';
+  if (state.status === 'error') return 'The quote could not be loaded. Try again.';
+  return isLiquidityShort(state) ? 'Not enough pool liquidity for this size. Try a smaller amount.' : 'Fetching a quote';
 }
 
 // the ?side= deep link: only an exact "sell" opens on Sell
