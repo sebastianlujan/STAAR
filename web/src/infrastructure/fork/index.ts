@@ -5,6 +5,7 @@ import type { RiskPort } from '../../application/ports/risk';
 import type { SeatPort } from '../../application/ports/seat';
 import type { TradePort } from '../../application/ports/trade';
 import type { WalletPort } from '../../application/ports/wallet';
+import type { Transport } from 'viem';
 import type { ForkConfig } from '../config';
 import { createForkBlockTicker, type Health } from './blockTicker';
 import { createForkClient, forkTransport } from './client';
@@ -29,14 +30,16 @@ export type ForkAdapters = {
 
 export type ForkBrowser = { origin: string; fetch: typeof fetch; ethereum: Eip1193 | undefined };
 
-export function createForkAdapters(config: ForkConfig, { origin, fetch, ethereum }: ForkBrowser): ForkAdapters {
+// every port takes the basket per call; isComplete guarantees all baskets share this one hook and seat
+export function createForkAdapters(config: ForkConfig, { origin, fetch, ethereum }: ForkBrowser, transport: Transport = forkTransport(config.rpc, origin)): ForkAdapters {
   const [first] = config.baskets;
   if (first === undefined) throw new Error('config lists no basket');
-  const client = createForkClient(forkTransport(config.rpc, origin));
+  const { hook, seat } = first;
+  const client = createForkClient(transport);
   const ticker = createForkBlockTicker({ client });
-  const snapshot = createForkSnapshot({ client, hook: first.hook, oracle: config.oracle });
-  const storage = createForkStorage({ client, oracle: config.oracle, seat: first.seat });
-  const keys = createPoolKeys(client, first.hook, config.baskets);
+  const snapshot = createForkSnapshot({ client, hook, oracle: config.oracle });
+  const storage = createForkStorage({ client, oracle: config.oracle, seat });
+  const keys = createPoolKeys(client, hook, config.baskets);
   const tokenOf = createTokenReader(client);
   const { stateView, v4Quoter, poolManager, positionManager, universalRouter, permit2 } = config.periphery;
   const wallet = createForkWallet({
@@ -51,7 +54,7 @@ export function createForkAdapters(config: ForkConfig, { origin, fetch, ethereum
       marketData: createForkMarketData({ client, config, snapshot, ticker, rounds: createRoundCache() }),
       risk: createForkRisk({ snapshot, storage, ticker, wallet, oracle: config.oracle }),
       pool: createForkPool({ client, stateView, positionManager, permit2, wallet, keys, tokenOf }),
-      seat: createForkSeat({ client, seat: first.seat, poolManager, wallet, keys, storage, ticker }),
+      seat: createForkSeat({ client, seat, poolManager, wallet, keys, storage, ticker }),
       trade: createForkTrade({ claimDeployed: true, client, quoter: v4Quoter, stateView, router: universalRouter, permit2, wallet, keys, tokenOf }),
     },
     wallet,
