@@ -23,7 +23,7 @@ export const oracleAbi = parseAbi([
   'function lastDay() view returns (uint40)',
 ]);
 
-export const vaultAbi = parseAbi(['function legs() view returns (address[] tokens, uint256[] units)']);
+export const vaultAbi = parseAbi(['function legs() view returns (address[] tokens, uint256[] units)', 'function owed(address token, address account) view returns (uint256)']);
 
 export const factoryAbi = parseAbi([
   'function basketCount() view returns (uint256)',

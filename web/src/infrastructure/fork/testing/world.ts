@@ -44,6 +44,8 @@ export function worldAnswer({ unregistered, notch = 7, approved = false }: World
         return { manager: MANAGER, end: TERM_END };
       case 'refunds':
         return 25n;
+      case 'owed':
+        return String(args[0]).toLowerCase() === SPY ? 3n : 0n;
       case 'minRent':
         return (BigInt(args[0] as number) + 1n) * 10_000_000n;
       case 'lvrRent':

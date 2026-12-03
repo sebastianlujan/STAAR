@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { WAD } from '../../domain/wad';
-import { BASKET, createFakePorts, samplePool, sampleQuote } from '../testing/fakes';
+import { BASKET, BASKET_REF, createFakePorts, samplePool, sampleQuote } from '../testing/fakes';
 import { listPortfolio } from './listPortfolio';
 
 const OWNER = '0x00000000000000000000000000000000000000a1';
+const SPY = { address: '0x0000000000000000000000000000000000000a01', symbol: 'SPY', decimals: 18 } as const;
+const NVDA = { address: '0x0000000000000000000000000000000000000a02', symbol: 'NVDA', decimals: 18 } as const;
 const position = { tokenId: 7n, liquidity: 100n, tickLower: -60, tickUpper: 60 };
 
 describe('listPortfolio', () => {
@@ -42,5 +44,26 @@ describe('listPortfolio', () => {
     const ports = createFakePorts();
     ports.pool.readPositions = async () => [position];
     expect((await listPortfolio(ports, OWNER, [])).positions).toEqual([]);
+  });
+
+  it('lists only the legs the vault owes', async () => {
+    const ports = createFakePorts();
+    ports.marketData.listBaskets = async () => [{ ...BASKET_REF, legs: [{ token: SPY, units: WAD }, { token: NVDA, units: WAD }] }];
+    ports.trade.owedOf = async (_basket, token) => (token === SPY.address ? 4n : 0n);
+    expect((await listPortfolio(ports, OWNER, [])).owed).toEqual([{ basket: BASKET, symbol: 'TECH', token: SPY, amount: 4n }]);
+  });
+
+  it('keeps the seat refund and each fee claim once across baskets', async () => {
+    const ports = createFakePorts();
+    ports.marketData.listBaskets = async () => [BASKET_REF, { ...BASKET_REF, address: '0x0000000000000000000000000000000000000b02' }];
+    ports.seat.readAccount = async () => ({ refund: 25n, claims: [0n, 9n], operatorSet: true });
+    const { refund, feeClaims } = await listPortfolio(ports, OWNER, []);
+    expect(refund).toEqual({ token: samplePool.currencies[1], amount: 25n });
+    expect(feeClaims).toEqual([{ token: samplePool.currencies[1], amount: 9n }]);
+  });
+
+  it('has nothing to collect when the seat reads are empty', async () => {
+    const { owed, refund, feeClaims } = await listPortfolio(createFakePorts(), OWNER, []);
+    expect([owed, refund, feeClaims]).toEqual([[], null, []]);
   });
 });

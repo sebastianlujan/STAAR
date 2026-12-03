@@ -158,6 +158,7 @@ export const createFakeTrade = (capabilities: Capabilities<'long' | 'mintRedeem'
   mint: async () => tx,
   redeem: async () => tx,
   claimOwed: async () => tx,
+  owedOf: async () => 0n,
   balanceOf: async () => null,
 });
 
