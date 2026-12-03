@@ -97,7 +97,6 @@ a.symbol {
   color: var(--muted);
 }
 
-/* phones keep basket, NAV, grade and status; the grade sets the fee */
 @media (max-width: 719px) {
   .wide,
   .legs {
