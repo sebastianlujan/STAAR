@@ -12,7 +12,7 @@ import { shorten } from './walletView';
 const RULE = `Bids run ${AUCTION_SECONDS / 60} minutes. A bid in the last ${EXTENSION_SECONDS / 60} minutes extends the auction to ${EXTENSION_SECONDS / 60} minutes after it. Each bid must beat the high bid by 5%.`;
 const PHASE_TEXT = { idle: 'No bids yet', open: 'Auction open', ended: 'Auction ended, waiting for settlement', term: 'Term running, next auction after it ends' } as const;
 
-const FLOOR_NOTE = { grade: 'Floor set by the grade', lvr: "Floor set by the pool's LVR", pending: 'LVR floor pending on this fork' } as const;
+const FLOOR_NOTE = { grade: 'Floor set by the grade', lvr: 'Floor set by price risk', pending: 'Price-risk floor pending on this fork' } as const;
 
 export type SeatCardView = Omit<SeatCardProps, 'claims' | 'refund' | 'settle' | 'busy' | 'status'>;
 

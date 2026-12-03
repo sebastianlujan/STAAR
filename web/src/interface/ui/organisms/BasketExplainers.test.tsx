@@ -21,7 +21,8 @@ describe('BasketExplainers', () => {
     expect(out).toContain('60.0% / 72.0%');
     expect(out).toContain('18.4%');
     expect(out).toContain('0.013%');
-    expect(out.split('needs fundamentals (planned)')).toHaveLength(5);
+    expect(out.split('>planned<')).toHaveLength(5);
+    expect(out).not.toContain('LVR');
   });
 
   it('says so when there is no history to explain the grade', () => {

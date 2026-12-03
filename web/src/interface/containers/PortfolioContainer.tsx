@@ -53,7 +53,7 @@ export function PortfolioContainer() {
   };
   const collect = collectRowsOf(value).map(({ write, ...row }): CollectItem => {
     const { gate, send } = writeOf(write);
-    return { ...row, gate, onClick: () => flow.run(send) };
+    return { ...row, kind: write.kind, gate, onClick: () => flow.run(send) };
   });
   return (
     <Portfolio

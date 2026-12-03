@@ -35,8 +35,12 @@ test.describe('F4 Portfolio', () => {
   });
 
   test('Owed legs, seat refunds and curator fees have sections', async ({ page }) => {
-    test.fail(true, 'Demo Portfolio shows only "Baskets held"; owed legs, refunds and fees (F4) are absent, even as empty states');
     await page.goto('/app/portfolio');
     await expect(page.getByRole('region', { name: /owed/i })).toBeVisible({ timeout: 3_000 });
+    for (const [name, empty] of [
+      ['Owed legs', 'Nothing owed to you.'],
+      ['Seat refunds', 'No outbid bids to refund.'],
+      ['Curator fees', 'No seat fees to claim.'],
+    ] as const) await expect(page.getByRole('region', { name }).getByText(empty)).toBeVisible();
   });
 });
