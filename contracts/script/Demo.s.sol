@@ -56,6 +56,9 @@ contract Demo is Deploy {
   uint256 internal constant _RENT_ADVANCE = 12 hours;
 
   StdStorage internal _stdstore;
+  /// @dev Running total written on anvil per token and holder: broadcasts run after every `_fund`, so a leg shared by two
+  ///      baskets needs the sum there, not the last amount
+  mapping(address => mapping(address => uint256)) internal _onAnvil;
 
   /// @notice A demo basket besides Tech, launched with a free seat
   /// @param name The basket's name
@@ -450,9 +453,10 @@ contract Demo is Deploy {
   function _fund(address _token, address _who, uint256 _amount) internal {
     bytes32 _slot = bytes32(_stdstore.target(_token).sig(IERC20.balanceOf.selector).with_key(_who).find());
     vm.store(_token, _slot, bytes32(_amount));
+    uint256 _total = _onAnvil[_token][_who] += _amount;
     _anvil(
       'anvil_setStorageAt',
-      string.concat('["', vm.toString(_token), '","', vm.toString(_slot), '","', vm.toString(bytes32(_amount)), '"]')
+      string.concat('["', vm.toString(_token), '","', vm.toString(_slot), '","', vm.toString(bytes32(_total)), '"]')
     );
   }
 
