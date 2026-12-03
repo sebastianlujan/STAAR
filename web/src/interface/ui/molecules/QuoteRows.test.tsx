@@ -7,25 +7,24 @@ const quote = (recipient: 'lps' | 'seatHolder') => (
 );
 
 describe('QuoteRows', () => {
-  it('lists the four rows with the fee going to LPs', () => {
+  it('leads with the amount received, then the fee with its grade, impact and minimum', () => {
     const html = renderToStaticMarkup(quote('lps'));
-    expect(html).toContain('You receive');
-    expect(html).toContain('0.40% to LPs, 4.00 USDG');
-    expect(html).toContain('LP fee (C)');
-    expect(html).toContain('Min received');
+    expect(html).toContain('You&#x27;ll receive ≈ <strong>996.0 SPY</strong>');
+    expect(html).toContain('<dt>Fee</dt><dd>C · 0.40% to LPs, 4.00 USDG</dd>');
+    expect(html).toContain('<dt>Price impact</dt>');
+    expect(html).toContain('<dt>Min received</dt><dd>991.0 SPY</dd>');
   });
 
   it('sends the fee to the seat holder when seated', () => {
     expect(renderToStaticMarkup(quote('seatHolder'))).toContain('0.40% to the seat holder, 4.00 USDG');
   });
 
-  it('names the seat holder fee when seated and drops the letter when ungraded', () => {
-    expect(renderToStaticMarkup(quote('seatHolder'))).toContain('Seat holder fee (C)');
-    expect(renderToStaticMarkup(<QuoteRows receive="1" fee={{ letter: null, percent: '0.1%', amount: '1', recipient: 'lps' }} priceImpact="0%" minReceived="1" />)).toContain('<dt>LP fee</dt>');
+  it('drops the letter when ungraded', () => {
+    expect(renderToStaticMarkup(<QuoteRows receive="1" fee={{ letter: null, percent: '0.1%', amount: '1', recipient: 'lps' }} priceImpact="0%" minReceived="1" />)).toContain('<dd>0.1% to LPs, 1</dd>');
   });
 
-  it('has no manager-fee row', () => {
-    expect(renderToStaticMarkup(quote('lps')).match(/<dt>/g)).toHaveLength(4);
+  it('has three detail rows and no manager-fee row', () => {
+    expect(renderToStaticMarkup(quote('lps')).match(/<dt>/g)).toHaveLength(3);
     expect(renderToStaticMarkup(quote('lps'))).not.toMatch(/manager/i);
   });
 });

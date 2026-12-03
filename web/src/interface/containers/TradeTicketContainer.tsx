@@ -9,8 +9,8 @@ import { minOutOf } from '../../domain/pool';
 import type { Address } from '../../domain/types';
 import { useServices } from '../ServicesProvider';
 import { TradeTicket } from '../ui/organisms/TradeTicket';
-import { ctaOf, freezeReasonOf, isFrozen, quoteRowsOf } from './ticketView';
-import { useHoldings } from './useHoldings';
+import { ctaOf, fillOf, freezeReasonOf, isFrozen, quoteRowsOf } from './ticketView';
+import { useHoldings, useUsdg } from './useHoldings';
 import { useQuote } from './useQuote';
 import { useSubmit } from './useSubmit';
 import { gateStateOf } from './gateState';
@@ -26,8 +26,12 @@ export function TradeTicketContainer({ side, address, symbol, risk }: TradeTicke
   const [amount, setAmount] = useState(side === 'buy' ? '100' : '0.1');
   const submit = useSubmit();
   const wallet = useWalletState();
-  const holdings = useHoldings(address, wallet, submit.settled);
-  const amountIn = parseAmount(amount, side === 'buy' ? USDG_DECIMALS : BASKET_DECIMALS);
+  const usdg = useUsdg(address);
+  // the balance of the input token: USDG on a buy, the basket on a sell
+  const holdings = useHoldings(side === 'buy' ? usdg : address, wallet, submit.settled);
+  const decimals = side === 'buy' ? USDG_DECIMALS : BASKET_DECIMALS;
+  const payToken = side === 'buy' ? 'USDG' : symbol;
+  const amountIn = parseAmount(amount, decimals);
   const state = useQuote(amountIn === null ? null : { basket: address, side, amountIn });
 
   if (ready === null) return null;
@@ -36,7 +40,7 @@ export function TradeTicketContainer({ side, address, symbol, risk }: TradeTicke
   const frozen = isFrozen(risk.freeze);
   const cta = ctaOf({
     action: side,
-    short: side === 'sell' && holdings !== null && amountIn !== null && amountIn > holdings ? symbol : null,
+    short: holdings !== null && amountIn !== null && amountIn > holdings ? payToken : null,
     frozen,
     capability: ready.ports.trade.capability('long'),
     simulated: ready.source.kind === 'demo',
@@ -46,6 +50,11 @@ export function TradeTicketContainer({ side, address, symbol, risk }: TradeTicke
   });
   const quoteNote = amountIn === null || amountIn === 0n ? 'Enter an amount to see a quote' : state.status === 'error' ? 'The quote could not be loaded. Try again.' : 'Fetching a quote';
 
+  const change = (value: string) => {
+    submit.reset();
+    setAmount(value);
+  };
+  // shortcut: the fork plans Approve / Permit2 / swap inside trade.swap without reporting the steps, so the card shows one CTA; expose the plan through the trade port to render a 1-2-3 stepper
   const send = () => {
     if (amountIn !== null) submit.run((onState) => ready.ports.trade.swap({ basket: address, side, amountIn }, minOut, onState));
   };
@@ -53,13 +62,11 @@ export function TradeTicketContainer({ side, address, symbol, risk }: TradeTicke
   return (
     <TradeTicket
       title={`${side === 'buy' ? 'Buy' : 'Sell'} ${symbol}`}
-      payToken={side === 'buy' ? 'USDG' : symbol}
-      balance={side === 'sell' && holdings !== null ? `Balance ${formatAmount(holdings, BASKET_DECIMALS)}` : undefined}
+      payToken={payToken}
+      balance={holdings !== null ? `Balance ${formatAmount(holdings, decimals)} ${payToken}` : undefined}
       amount={amount}
-      onAmount={(value) => {
-        submit.reset();
-        setAmount(value);
-      }}
+      onAmount={change}
+      fill={holdings !== null && holdings > 0n ? { half: () => change(fillOf(holdings, 2n, decimals)), max: () => change(fillOf(holdings, 1n, decimals)) } : null}
       rows={quote && !frozen ? quoteRowsOf(quote, minOut, risk.grade) : null}
       quoteNote={frozen ? 'Quotes resume when swaps reopen' : quoteNote}
       frozen={frozen ? { reason: freezeReasonOf(risk.freeze) } : null}
