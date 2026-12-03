@@ -7,7 +7,7 @@ describe('OverlayToggles', () => {
     const html = renderToStaticMarkup(
       <OverlayToggles
         toggles={[
-          { id: 'index', label: 'Index', on: true },
+          { id: 'index', label: 'Rebased to 100', on: true },
           { id: 'constituents', label: 'Constituents', on: false, disabled: true, note: 'Coming soon' },
         ]}
         onToggle={() => undefined}

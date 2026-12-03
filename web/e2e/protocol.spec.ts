@@ -37,4 +37,13 @@ test.describe('F8 Protocol', () => {
     await expect(page.getByRole('region', { name: 'MEGA fee ladder' })).toBeVisible();
     await expect(page.getByRole('region', { name: 'TECH oracle health' })).toHaveCount(0);
   });
+
+  test('contracts and the scenario simulator start collapsed', async ({ page }) => {
+    await page.goto('/app/protocol');
+    const simulator = page.getByRole('region', { name: 'Scenario simulator' });
+    await expect(simulator.getByRole('button', { name: 'Advance 5 days' })).toBeHidden();
+    await simulator.getByText('Scenario simulator').click();
+    await expect(simulator.getByRole('button', { name: 'Advance 5 days' })).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Contracts' }).getByRole('heading', { name: 'Contracts' })).toBeVisible();
+  });
 });

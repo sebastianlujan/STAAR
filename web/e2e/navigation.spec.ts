@@ -28,6 +28,8 @@ test.describe('Navigation', () => {
   test('the chart compares against SPY by default', async ({ page }) => {
     await gotoBasket(page, 'TECH');
     const chart = page.getByRole('region', { name: 'TECH price chart' });
+    await chart.getByRole('button', { name: 'More' }).click();
+    await expect(chart.getByRole('button', { name: 'More' })).toHaveAttribute('aria-expanded', 'true');
     await expect(chart.getByRole('button', { name: 'vs S&P 500' })).toHaveAttribute('aria-pressed', 'true');
     await expect(chart.getByRole('list', { name: /against SPY/ })).toContainText('SPY');
   });
