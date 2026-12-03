@@ -5,6 +5,7 @@ import type { Address } from '../../domain/types';
 import { Skeleton } from '../ui/atoms/Skeleton';
 import { StatusStrip } from '../ui/molecules/StatusStrip';
 import { BasketHeader } from '../ui/organisms/BasketHeader';
+import { FaqChips } from '../ui/organisms/FaqChips';
 import type { TradeSide } from '../ui/organisms/TradeCard';
 import { BasketExplainersContainer } from './BasketExplainersContainer';
 import { BasketChartContainer } from './BasketChartContainer';
@@ -33,7 +34,10 @@ export function BasketContainer({ address, side }: { address: Address; side: Tra
         <BasketExplainersContainer address={address} />
         <ShortPreviewContainer address={address} symbol={nav.value.symbol} />
       </div>
-      <TradePanelContainer address={address} symbol={nav.value.symbol} risk={risk.value} side={side} />
+      <div className={styles.side}>
+        <TradePanelContainer address={address} symbol={nav.value.symbol} risk={risk.value} side={side} />
+        <FaqChips />
+      </div>
     </div>
   );
 }

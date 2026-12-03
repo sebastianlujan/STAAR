@@ -3,6 +3,7 @@
 import type { EarnRow } from '../../application/use-cases/listEarn';
 import { Skeleton } from '../ui/atoms/Skeleton';
 import { EarnPool } from '../ui/organisms/EarnPool';
+import { FaqChips } from '../ui/organisms/FaqChips';
 import { LiquidityContainer } from './LiquidityContainer';
 import { earnPoolOf } from './earnView';
 import styles from './EarnContainer.module.css';
@@ -23,6 +24,7 @@ export function EarnContainer() {
   if (earn.value.length === 0) return <p>No basket pools are live yet.</p>;
   return (
     <div className={styles.list}>
+      <FaqChips />
       {earn.value.map((row) => (
         <EarnPoolContainer key={row.address} row={row} />
       ))}
