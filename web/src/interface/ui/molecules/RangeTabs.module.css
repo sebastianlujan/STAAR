@@ -5,7 +5,6 @@
   padding: 2px;
   border-radius: var(--radius-md);
   background: var(--surface);
-  /* a segmented control that scrolls sideways on narrow screens instead of widening the page */
   overflow-x: auto;
   overscroll-behavior-x: contain;
   scrollbar-width: none;
