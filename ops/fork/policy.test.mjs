@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { DAY_MS, GRANT, MAX_BATCH, faucetTxs, isAddress, rateLimiter, vet } from './policy.mjs';
+import { DAY_MS, GRANT, MAX_BATCH, faucetTxs, isAddress, mintTxs, rateLimiter, vet } from './policy.mjs';
 
 const A = '0xa0Ee7A142d267C1f36714E4a8F75612F20a79720';
 const B = '0x70997970C51812dc3A010C7d01b50e0d17dc79C8';
@@ -114,4 +115,34 @@ test('the testnet gateway passes eth_getLogs only over a bounded range', () => {
   assert.equal(logs({ fromBlock: '0x0', toBlock: '0xa' }, 10).out[0].error.code, -32602);
   assert.equal(vet({ id: 1, method: 'eth_newFilter', params: [{}] }, { maxLogRange: 10 }).out[0].error.code, -32601);
   assert.equal(codeOf('eth_getLogs'), -32601, 'the fork still denies every log scan');
+});
+
+test('saved grants survive a new limiter, and malformed ones are dropped', () => {
+  let t = 1_000_000;
+  const first = rateLimiter({ now: () => t });
+  assert.ok(first.take(A, 'ip1'));
+  assert.ok(first.take(B, 'ip1'));
+  const saved = JSON.parse(JSON.stringify(first.entries()));
+  const second = rateLimiter({ now: () => t, saved: [...saved, ['a:x', 'bad'], [7, [1]], null] });
+  assert.ok(!second.take(A, 'ip2'), 'address kept');
+  assert.ok(second.take('0x' + '1'.repeat(40), 'ip1'));
+  assert.ok(!second.take('0x' + '2'.repeat(40), 'ip1'), 'IP count kept');
+  t += DAY_MS;
+  assert.deepEqual(second.entries(), [], 'expired grants are not saved');
+  assert.ok(rateLimiter({ saved: { a: 1 } }).take(A, 'ip1'));
+});
+
+test('testnet grants mint under the FaucetToken caps', () => {
+  const config = { tokens: { USDG: '0x' + '1'.repeat(40), legs: [{ symbol: 'NVDA', address: '0x' + '2'.repeat(40) }] } };
+  const call = (to, amount) => ({ to, data: `0x40c10f19${A.slice(2).toLowerCase().padStart(64, '0')}${amount.toString(16).padStart(64, '0')}` });
+  assert.deepEqual(mintTxs(config, A), [call(config.tokens.USDG, GRANT.usdg), call('0x' + '2'.repeat(40), GRANT.leg)]);
+  assert.equal(mintTxs({ tokens: { USDG: B } }, A), null);
+  assert.equal(mintTxs(config, '0x' + '0'.repeat(40)), null);
+  assert.equal(mintTxs(null, A), null);
+  const script = readFileSync(new URL('../../contracts/script/Testnet.s.sol', import.meta.url), 'utf8');
+  const cap = (name) => {
+    const [, units, exp] = script.match(new RegExp(`${name} = ([\\d_]+)e(\\d+);`));
+    return BigInt(units.replaceAll('_', '')) * 10n ** BigInt(exp);
+  };
+  assert.ok(GRANT.usdg <= cap('_USDG_CAP') && GRANT.leg <= cap('_LEG_CAP'));
 });
