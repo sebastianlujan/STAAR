@@ -10,6 +10,7 @@
     "start": "next start",
     "test": "vitest run --passWithNoTests",
     "test:e2e": "playwright test",
+    "test:e2e:fork": "playwright test --project=fork",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
