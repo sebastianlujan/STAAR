@@ -11,7 +11,6 @@ export type ChartSeriesPoint = { time: number; value: number };
 export type PaneSeries = { id: string; group?: string; main?: boolean; token: '--green' | '--copper' | '--ice'; points: readonly { time: number; value: number | null }[]; step: boolean; format: (value: number) => string };
 export type PriceChartProps = {
   points: readonly ChartSeriesPoint[];
-  step: boolean;
   format: (value: number) => string;
   onScrub: (time: number | null) => void;
   label: string;
@@ -20,7 +19,7 @@ export type PriceChartProps = {
   tall?: boolean;
 };
 
-export function PriceChart({ points, step, format, onScrub, label, overlays, panes, tall = false }: PriceChartProps) {
+export function PriceChart({ points, format, onScrub, label, overlays, panes, tall = false }: PriceChartProps) {
   const [api, setApi] = useState<IChartApi | null>(null);
   const host = useRef<HTMLDivElement>(null);
   const chart = useRef<IChartApi | null>(null);
@@ -42,7 +41,7 @@ export function PriceChart({ points, step, format, onScrub, label, overlays, pan
       handleScroll: false,
       handleScale: false,
     });
-    const line = api.addSeries(LineSeries, { color: css.getPropertyValue('--ice').trim(), lineWidth: 2, priceLineVisible: false, lastValueVisible: false });
+    const line = api.addSeries(LineSeries, { color: css.getPropertyValue('--ice').trim(), lineWidth: 2, lineType: LineType.Curved, priceLineVisible: false, lastValueVisible: false });
     api.subscribeCrosshairMove((param) => scrub.current(param.time === undefined ? null : Number(param.time)));
     chart.current = api;
     series.current = line;
@@ -56,10 +55,10 @@ export function PriceChart({ points, step, format, onScrub, label, overlays, pan
   }, []);
 
   useEffect(() => {
-    series.current?.applyOptions({ lineType: step ? LineType.WithSteps : LineType.Curved, priceFormat: { type: 'custom', formatter: format, minMove: 0.01 } });
+    series.current?.applyOptions({ priceFormat: { type: 'custom', formatter: format, minMove: 0.01 } });
     series.current?.setData(points.map((p) => ({ time: p.time as UTCTimestamp, value: p.value })));
     chart.current?.timeScale().fitContent();
-  }, [points, step, format]);
+  }, [points, format]);
 
   useEffect(() => {
     const api = chart.current;
