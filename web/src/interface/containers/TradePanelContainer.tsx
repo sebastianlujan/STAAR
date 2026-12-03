@@ -14,13 +14,14 @@ const SIDES = ['Buy', 'Sell'] as const;
 const KINDS = ['Mint', 'Redeem'] as const;
 type Kind = (typeof KINDS)[number];
 
-export type TradePanelContainerProps = { address: Address; symbol: string; risk: RiskView; side: TradeSide };
+export type TradePanelContainerProps = { address: Address; symbol: string; risk: RiskView; side?: TradeSide };
 
 export function TradePanelContainer({ address, symbol, risk, side: initial }: TradePanelContainerProps) {
-  const [side, setSide] = useState<TradeSide>(initial);
+  const [side, setSide] = useState<TradeSide>(initial ?? 'buy');
   // null is the Buy / Sell mode; a kind is the in-kind mode
   const [kind, setKind] = useState<Kind | null>(null);
-  const [open, setOpen] = useState(false);
+  // a ?side= deep link (Portfolio Sell, Buy more) lands on the open phone sheet
+  const [open, setOpen] = useState(initial !== undefined);
   const verb = side === 'buy' ? 'Buy' : 'Sell';
   return (
     <TradeCard

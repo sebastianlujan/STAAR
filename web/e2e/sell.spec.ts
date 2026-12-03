@@ -1,9 +1,8 @@
 import { expect, test } from '@playwright/test';
-import { gotoBasket, isPhone, openTicket } from './helpers';
+import { gotoBasket, openTicket } from './helpers';
 
 test.describe('F2 Sell', () => {
-  test('?side=sell opens the Sell ticket', async ({ page }, info) => {
-    test.fail(isPhone(info), 'Phone: the deep link preselects Sell but leaves the trade sheet closed');
+  test('?side=sell opens the Sell ticket', async ({ page }) => {
     await gotoBasket(page, 'TECH', 'sell');
     const ticket = page.getByRole('complementary', { name: 'Sell TECH ticket' });
     await expect(ticket).toBeVisible({ timeout: 3_000 });
