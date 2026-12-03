@@ -41,12 +41,13 @@ contract Demo is Deploy {
 
   /// @notice The swap size, basket wei
   uint256 internal constant _AMOUNT_IN = 0.01e18;
-  /// @notice The basket shares the demo mints from its legs
-  uint256 internal constant _SHARES = 1e18;
+  /// @notice The basket shares the demo mints from its legs, enough for the upper half of every demo position
+  uint256 internal constant _SHARES = 25e18;
   /// @notice Anvil account #9, the fork faucet's sender
   address internal constant _FAUCET = 0xa0Ee7A142d267C1f36714E4a8F75612F20a79720;
-  /// @notice The demo position's liquidity
-  int256 internal constant _LIQUIDITY = 1e14;
+  /// @notice The demo position's liquidity: about 10,000 USDG and 8 shares for Tech at a ~1,234 USDG NAV, so a
+  /// 500 USDG buy moves the price about 0.3%; 1e14 ran out of range near 100 USDG
+  int256 internal constant _LIQUIDITY = 1e16;
   /// @notice Puts a second ready weekday past due from any sample day, Friday included
   uint256 internal constant _FREEZE_ADVANCE = 5 days;
   /// @notice Half the 1-day term; the drip donates the rent vested since the last payout, about half of it
@@ -303,7 +304,7 @@ contract Demo is Deploy {
       IERC20(_p.tokens[_i]).approve(address(_d.basket), type(uint256).max);
     }
     _d.basket.mint(_SHARES, _sender);
-    _fund(_p.quote, _sender, 10_000e6);
+    _fund(_p.quote, _sender, 50_000e6);
     IPoolManager _pm = IPoolManager(_p.poolManager);
     _swapper = new PoolSwapTest(_pm);
     _liquidity = new PoolModifyLiquidityTest(_pm);
