@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { BASKETS, gotoBasket, isPhone, openTicket } from './helpers';
+import { BASKETS, gotoBasket, openTicket } from './helpers';
 
 test.describe('F4 Portfolio', () => {
   test('lists every basket held with Sell and Buy more deep links', async ({ page }) => {
@@ -14,8 +14,7 @@ test.describe('F4 Portfolio', () => {
     }
   });
 
-  test('the Sell link lands on the Sell ticket', async ({ page }, info) => {
-    test.fail(isPhone(info), 'Phone: the Sell deep link leaves the trade sheet closed');
+  test('the Sell link lands on the Sell ticket', async ({ page }) => {
     await page.goto('/app/portfolio');
     await page.getByRole('link', { name: 'Sell TECH' }).click();
     await expect(page.getByRole('complementary', { name: 'Sell TECH ticket' })).toBeVisible({ timeout: 3_000 });

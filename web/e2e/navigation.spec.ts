@@ -47,8 +47,7 @@ test.describe('Navigation', () => {
   });
 
   for (const symbol of Object.keys(BASKETS) as BasketSymbol[]) {
-    test(`no horizontal scroll on the ${symbol} page`, async ({ page }, info) => {
-      test.fail(symbol === 'MOONSHOT' && isPhone(info), 'Phone: the "Short MOONSHOT Illustrative" title overflows; the page is 388px wide at 375px');
+    test(`no horizontal scroll on the ${symbol} page`, async ({ page }) => {
       await gotoBasket(page, symbol);
       await expect(page.getByRole('figure').first()).toBeVisible();
       await expectNoHorizontalScroll(page);

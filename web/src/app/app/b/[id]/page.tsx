@@ -10,5 +10,5 @@ type BasketPageProps = { params: Promise<{ id: string }>; searchParams: Promise<
 export default async function BasketPage({ params, searchParams }: BasketPageProps) {
   const [{ id }, { side }] = await Promise.all([params, searchParams]);
   if (!isAddress(id)) notFound();
-  return <BasketContainer address={id} side={sideOf(side)} />;
+  return <BasketContainer address={id} side={side === undefined ? undefined : sideOf(side)} />;
 }

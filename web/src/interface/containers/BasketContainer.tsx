@@ -17,7 +17,7 @@ import { isFrozen } from './ticketView';
 import { useNav, useRisk } from './useBasket';
 import styles from './BasketContainer.module.css';
 
-export function BasketContainer({ address, side }: { address: Address; side: TradeSide }) {
+export function BasketContainer({ address, side }: { address: Address; side?: TradeSide }) {
   const nav = useNav(address);
   const risk = useRisk(address);
   const [scrub, setScrub] = useState<Scrub | null>(null);
