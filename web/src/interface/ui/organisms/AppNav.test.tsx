@@ -4,9 +4,9 @@ import { AppTopBar } from './AppTopBar';
 import { BottomTabs } from './BottomTabs';
 
 describe('app navigation', () => {
-  it('lists the four sections in order and marks only the active one', () => {
+  it('lists the five sections in order and marks only the active one', () => {
     const html = renderToStaticMarkup(<BottomTabs active="earn" />);
-    expect(html.match(/>(Markets|Earn|Curate|Protocol)</g)).toEqual(['>Markets<', '>Earn<', '>Curate<', '>Protocol<']);
+    expect(html.match(/>(Baskets|Portfolio|Earn|Curate|Protocol)</g)).toEqual(['>Baskets<', '>Portfolio<', '>Earn<', '>Curate<', '>Protocol<']);
     expect(html.match(/aria-current="page"/g)).toHaveLength(1);
     expect(html).toMatch(/aria-current="page"[^>]*>Earn</);
   });
