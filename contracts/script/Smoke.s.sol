@@ -15,6 +15,7 @@ import {Actions} from '@uniswap/v4-periphery/src/libraries/Actions.sol';
 import {LiquidityAmounts} from '@uniswap/v4-periphery/src/libraries/LiquidityAmounts.sol';
 import {StarrBasketVault} from 'contracts/StarrBasketVault.sol';
 import {StarrHook} from 'contracts/StarrHook.sol';
+import {IFaucetToken} from 'interfaces/IFaucetToken.sol';
 import {IRiskSampler} from 'interfaces/IRiskSampler.sol';
 import {IStarrSeatAuction} from 'interfaces/IStarrSeatAuction.sol';
 import {IPermit2} from 'interfaces/external/IPermit2.sol';
@@ -37,10 +38,12 @@ interface IUniversalRouter {
 /// with Permit2, add and remove liquidity through the PositionManager, redeem and bid. Run it with the demo's exports.
 /// `smoke()` never moves time, so it is safe on the shared fork, where its bid is only simulated so the seat stays free.
 /// With `SMOKE_FULL=true`, on a private fork only, the bid is sent; then `seated()` settles, swaps seated and claims the
-/// fee, and `rent()` drips. Forge broadcasts after a run ends, so each time move needs its own run
+/// fee, and `rent()` drips. Forge broadcasts after a run ends, so each time move needs its own run.
+/// On Robinhood Chain testnet (46630), after `Testnet.seed()` with the same exports, the broadcaster is the account
+/// unless `SMOKE_KEY` is set, it funds itself from the faucets, the bid is only simulated and nothing moves time
 contract Smoke is Demo {
   /// @notice The fresh account and the pool it trades
-  /// @param key The account's private key
+  /// @param key The account's private key, zero when the broadcaster signs
   /// @param user The account
   /// @param basket The basket vault, the pool's currency0
   /// @param usdg The quote token, the pool's currency1
@@ -48,6 +51,7 @@ contract Smoke is Demo {
   /// @param hook The STARR hook
   /// @param pool The basket's pool key
   /// @param fee The grade fee, pips
+  /// @param p The chain's parameters: its periphery, tick spacing and quote
   struct Ctx {
     uint256 key;
     address user;
@@ -57,12 +61,9 @@ contract Smoke is Demo {
     StarrHook hook;
     PoolKey pool;
     uint24 fee;
+    DeploymentParams p;
   }
 
-  address internal constant _ROUTER = 0x8876789976dEcBfCbBbe364623C63652db8C0904;
-  address internal constant _PERMIT2 = 0x000000000022D473030F116dDEE9F6B43aC78BA3;
-  address internal constant _POSITIONS = 0x58daec3116aae6D93017bAAea7749052E8a04fA7;
-  address internal constant _QUOTER = 0x8Dc178eFB8111BB0973Dd9d722ebeFF267c98F94;
   /// @notice The UniversalRouter's V4_SWAP command
   bytes1 internal constant _V4_SWAP = 0x10;
   /// @notice USDG units the account starts with
@@ -77,11 +78,16 @@ contract Smoke is Demo {
   /// @notice Mints, quotes and swaps both ways, adds and removes liquidity, redeems and bids, asserting each output
   function smoke() external {
     Ctx memory _c = _ctx();
-    _anvil(
-      'anvil_setBalance', string.concat('["', vm.toString(_c.user), '","', vm.toString(bytes32(uint256(1 ether))), '"]')
-    );
-    vm.deal(_c.user, 1 ether);
-    _fund(_c.usdg, _c.user, _USDG_FUNDS);
+    if (block.chainid != _TESTNET) {
+      _anvil(
+        'anvil_setBalance',
+        string.concat('["', vm.toString(_c.user), '","', vm.toString(bytes32(uint256(1 ether))), '"]')
+      );
+      vm.deal(_c.user, 1 ether);
+    }
+    _start(_c);
+    _give(_c, _c.usdg, _USDG_FUNDS);
+    vm.stopBroadcast();
     console.log('smoke account', _c.user);
 
     uint256[] memory _paid = _mint(_c, _SHARES);
@@ -97,7 +103,8 @@ contract Smoke is Demo {
 
     _removeLiquidity(_c, _tokenId, _poolLiquidity);
     _redeem(_c, _paid);
-    _bid(_c, vm.envOr('SMOKE_FULL', false));
+    // A sent bid needs `seated()` to move time, which 46630 cannot
+    _bid(_c, block.chainid != _TESTNET && vm.envOr('SMOKE_FULL', false));
     console.log('smoke: every flow passed');
   }
 
@@ -105,12 +112,13 @@ contract Smoke is Demo {
   /// and claims the grade fee, checking that LPs earn nothing while seated
   function seated() external {
     vm.assertTrue(vm.envOr('SMOKE_FULL', false), 'seated() moves time: private forks only, set SMOKE_FULL=true');
+    vm.assertNotEq(block.chainid, _TESTNET, 'seated() moves time: not on 46630');
     Ctx memory _c = _ctx();
     IStarrSeatAuction _seat = _c.hook.SEATS();
     _warp(_seat.AUCTION_DURATION());
     _mint(_c, _AMOUNT_IN);
 
-    vm.startBroadcast(_c.key);
+    _start(_c);
     _seat.settle(_c.basket);
     vm.stopBroadcast();
     vm.assertEq(_seat.manager(_c.basket), _c.user, 'settle did not seat the smoke account');
@@ -129,7 +137,7 @@ contract Smoke is Demo {
     vm.assertEq(_earned, _expected, 'manager fee is not abs(unspecified delta) * feeByNotch(notch) / 1e6');
 
     uint256 _before = IERC20(_c.usdg).balanceOf(_c.user);
-    vm.startBroadcast(_c.key);
+    _start(_c);
     _c.pm.setOperator(address(_seat), true);
     _seat.claimFees(Currency.wrap(_c.usdg), _earned);
     vm.stopBroadcast();
@@ -139,14 +147,20 @@ contract Smoke is Demo {
   }
 
   /// @dev The demo's exports, and the account `SMOKE_KEY` or one derived from the basket, so every run on one
-  ///      deployment signs as the same account
+  ///      deployment signs as the same account. On 46630 a derived key would be public, so the broadcaster signs
+  ///      unless `SMOKE_KEY` is set, and it reads mainnet's PoolManager, periphery and tick spacing, which 46630
+  ///      shares; the quote is always the hook's
   function _ctx() internal view returns (Ctx memory _c) {
     _c.basket = vm.envAddress('DEMO_BASKET');
     _c.hook = StarrHook(vm.envAddress('DEMO_HOOK'));
-    _c.key = vm.envOr('SMOKE_KEY', uint256(keccak256(abi.encode('starr.smoke', _c.basket))));
-    _c.user = vm.addr(_c.key);
+    bool _testnet = block.chainid == _TESTNET;
+    _c.key = vm.envOr('SMOKE_KEY', _testnet ? 0 : uint256(keccak256(abi.encode('starr.smoke', _c.basket))));
+    if (_c.key == 0) (, _c.user,) = vm.readCallers();
+    else _c.user = vm.addr(_c.key);
     _c.usdg = Currency.unwrap(_c.hook.QUOTE());
-    _c.pm = IPoolManager(_deploymentParams[block.chainid].poolManager);
+    _c.p = _deploymentParams[_testnet ? _MAINNET : block.chainid];
+    _c.p.quote = _c.usdg;
+    _c.pm = IPoolManager(_c.p.poolManager);
     _c.pool = _c.hook.poolKeyOf(_c.basket);
     (uint8 _notch,) = _c.hook.RISK_READER().riskOf(_c.basket);
     _c.fee = _c.hook.feeByNotch(_notch);
@@ -156,10 +170,10 @@ contract Smoke is Demo {
   function _mint(Ctx memory _c, uint256 _shares) internal returns (uint256[] memory _paid) {
     (address[] memory _legs, uint256[] memory _units) = StarrBasketVault(_c.basket).legs();
     uint256 _before = IERC20(_c.basket).balanceOf(_c.user);
-    vm.startBroadcast(_c.key);
+    _start(_c);
     for (uint256 _i; _i < _legs.length; ++_i) {
       uint256 _need = FixedPointMathLib.mulDivUp(_shares, _units[_i], 1e18);
-      _fund(_legs[_i], _c.user, _need);
+      _give(_c, _legs[_i], _need);
       IERC20(_legs[_i]).approve(_c.basket, _need);
     }
     _paid = StarrBasketVault(_c.basket).mint(_shares, _c.user);
@@ -173,31 +187,30 @@ contract Smoke is Demo {
 
   /// @dev Mints a position over the demo's range through the PositionManager, paying with Permit2
   function _addLiquidity(Ctx memory _c) internal returns (uint256 _tokenId, uint128 _poolLiquidity) {
-    (int24 _lower, int24 _upper) =
-      _range(_deploymentParams[block.chainid], IRiskSampler(address(_c.hook.RISK_READER())), _c.basket);
+    (int24 _lower, int24 _upper) = _range(_c.p, IRiskSampler(address(_c.hook.RISK_READER())), _c.basket);
     (uint160 _sqrtPrice,,,) = StateLibrary.getSlot0(_c.pm, _c.pool.toId());
     uint128 _liquidity = LiquidityAmounts.getLiquidityForAmounts(
       _sqrtPrice, TickMath.getSqrtPriceAtTick(_lower), TickMath.getSqrtPriceAtTick(_upper), _LP_BASKET, _LP_USDG
     );
     _poolLiquidity = StateLibrary.getLiquidity(_c.pm, _c.pool.toId());
-    _tokenId = IPositionManager(_POSITIONS).nextTokenId();
+    _tokenId = IPositionManager(_c.p.positionManager).nextTokenId();
     bytes[] memory _params = new bytes[](2);
     _params[0] = abi.encode(_c.pool, _lower, _upper, uint256(_liquidity), _LP_BASKET, _LP_USDG, _c.user, '');
     _params[1] = abi.encode(_c.pool.currency0, _c.pool.currency1);
 
-    vm.startBroadcast(_c.key);
+    _start(_c);
     // The basket reports an infinite Permit2 allowance, so only USDG needs this approval
-    IERC20(_c.usdg).approve(_PERMIT2, type(uint256).max);
-    IPermit2(_PERMIT2).approve(_c.basket, _POSITIONS, _LP_BASKET, _deadline());
-    IPermit2(_PERMIT2).approve(_c.usdg, _POSITIONS, _LP_USDG, _deadline());
-    IPositionManager(_POSITIONS)
+    IERC20(_c.usdg).approve(_c.p.permit2, type(uint256).max);
+    IPermit2(_c.p.permit2).approve(_c.basket, _c.p.positionManager, _LP_BASKET, _deadline());
+    IPermit2(_c.p.permit2).approve(_c.usdg, _c.p.positionManager, _LP_USDG, _deadline());
+    IPositionManager(_c.p.positionManager)
       .modifyLiquidities(
         abi.encode(abi.encodePacked(uint8(Actions.MINT_POSITION), uint8(Actions.SETTLE_PAIR)), _params), _deadline()
       );
     vm.stopBroadcast();
 
-    vm.assertEq(IPositionManager(_POSITIONS).ownerOf(_tokenId), _c.user, 'position not minted to the account');
-    vm.assertEq(IPositionManager(_POSITIONS).getPositionLiquidity(_tokenId), _liquidity, 'position liquidity');
+    vm.assertEq(IPositionManager(_c.p.positionManager).ownerOf(_tokenId), _c.user, 'position not minted to the account');
+    vm.assertEq(IPositionManager(_c.p.positionManager).getPositionLiquidity(_tokenId), _liquidity, 'position liquidity');
     vm.assertEq(
       StateLibrary.getLiquidity(_c.pm, _c.pool.toId()), _poolLiquidity + _liquidity, 'pool liquidity not added'
     );
@@ -209,7 +222,7 @@ contract Smoke is Demo {
   function _swap(Ctx memory _c, bool _zeroForOne, uint128 _amountIn) internal returns (uint256 _out) {
     (address _in, address _outToken) = _zeroForOne ? (_c.basket, _c.usdg) : (_c.usdg, _c.basket);
     // The quoter is not a view; outside a broadcast it only runs in the simulation
-    (uint256 _quote,) = IV4Quoter(_QUOTER)
+    (uint256 _quote,) = IV4Quoter(_c.p.quoter)
       .quoteExactInputSingle(
         IV4Quoter.QuoteExactSingleParams({
           poolKey: _c.pool, zeroForOne: _zeroForOne, exactAmount: _amountIn, hookData: ''
@@ -234,9 +247,9 @@ contract Smoke is Demo {
     );
     uint256 _before = IERC20(_outToken).balanceOf(_c.user);
 
-    vm.startBroadcast(_c.key);
-    IPermit2(_PERMIT2).approve(_in, _ROUTER, _amountIn, _deadline());
-    IUniversalRouter(_ROUTER).execute(abi.encodePacked(_V4_SWAP), _inputs, _deadline());
+    _start(_c);
+    IPermit2(_c.p.permit2).approve(_in, _c.p.universalRouter, _amountIn, _deadline());
+    IUniversalRouter(_c.p.universalRouter).execute(abi.encodePacked(_V4_SWAP), _inputs, _deadline());
     vm.stopBroadcast();
 
     _out = IERC20(_outToken).balanceOf(_c.user) - _before;
@@ -253,8 +266,8 @@ contract Smoke is Demo {
     _params[0] = abi.encode(_tokenId, uint128(0), uint128(0), '');
     _params[1] = abi.encode(_c.pool.currency0, _c.pool.currency1, _c.user);
 
-    vm.startBroadcast(_c.key);
-    IPositionManager(_POSITIONS)
+    _start(_c);
+    IPositionManager(_c.p.positionManager)
       .modifyLiquidities(
         abi.encode(abi.encodePacked(uint8(Actions.BURN_POSITION), uint8(Actions.TAKE_PAIR)), _params), _deadline()
       );
@@ -273,7 +286,7 @@ contract Smoke is Demo {
   function _redeem(Ctx memory _c, uint256[] memory _paid) internal {
     uint256 _shares = FixedPointMathLib.min(IERC20(_c.basket).balanceOf(_c.user), _SHARES);
     (, uint256[] memory _units) = StarrBasketVault(_c.basket).legs();
-    vm.startBroadcast(_c.key);
+    _start(_c);
     uint256[] memory _out = StarrBasketVault(_c.basket).redeem(_shares, _c.user);
     vm.stopBroadcast();
     for (uint256 _i; _i < _out.length; ++_i) {
@@ -290,7 +303,7 @@ contract Smoke is Demo {
     (uint8 _notch,) = _c.hook.RISK_READER().riskOf(_c.basket);
     uint256 _floor = FixedPointMathLib.max(_seat.minRent(_notch), _seat.lvrRent(_c.basket));
     uint256 _before = IERC20(_c.usdg).balanceOf(_c.user);
-    if (_send) vm.startBroadcast(_c.key);
+    if (_send) _start(_c);
     else vm.startPrank(_c.user);
     IERC20(_c.usdg).approve(address(_seat), _floor);
     _seat.bid(_c.basket, _floor);
@@ -303,6 +316,18 @@ contract Smoke is Demo {
     vm.assertEq(_open.end, block.timestamp + _seat.AUCTION_DURATION(), 'auction end');
     vm.assertEq(_before - IERC20(_c.usdg).balanceOf(_c.user), _floor, 'bid did not pull the floor');
     console.log(_send ? 'bid sent: floor (USDG units)' : 'bid simulated, not sent: floor (USDG units)', _floor);
+  }
+
+  /// @dev Broadcasts as the account: with its key, or as the broadcaster when it has none
+  function _start(Ctx memory _c) internal {
+    if (_c.key == 0) vm.startBroadcast(_c.user);
+    else vm.startBroadcast(_c.key);
+  }
+
+  /// @dev Gives the account `_amount` of `_token`, inside its broadcast: from the faucet on 46630, else written on anvil
+  function _give(Ctx memory _c, address _token, uint256 _amount) internal {
+    if (block.chainid == _TESTNET) IFaucetToken(_token).mint(_c.user, _amount);
+    else _fund(_token, _c.user, _amount);
   }
 
   /// @dev Permit2 expirations and call deadlines: an hour ahead of the run's block

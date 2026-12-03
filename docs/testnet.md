@@ -32,7 +32,7 @@ All commands run from `contracts/` unless noted. Nothing here takes a key on the
    pnpm deploy:testnet
    ```
 
-   It prints `export DEMO_HOOK=…` and `export DEMO_BASKET=…`; paste both before the seed.
+   It prints `export DEMO_HOOK=…` and `export DEMO_BASKET=…`; paste both before the seed and the smoke run.
 6. **Seed liquidity.** Without it the pool's price is unanchored. The seed mints the legs and 10,000 USDG from the faucets, mints 5 basket shares, and adds a position ten tick spacings either side of NAV through the PositionManager, paid with Permit2. The broadcaster keeps the position:
 
    ```sh
@@ -40,8 +40,13 @@ All commands run from `contracts/` unless noted. Nothing here takes a key on the
    ```
 
 7. **Keep it alive** (from the repo root): `pnpm --filter @starr/keeper tick --dry-run`, then `tick`. The first tick samples every ready day of the 150-day window; after that the keeper workflow can run it every 15 minutes.
+8. **Smoke run.** Once the grade is live, with the same exports, prove every user flow against the real periphery. The broadcaster mints, quotes, swaps both ways through the UniversalRouter, adds and removes liquidity through the PositionManager and redeems. It funds itself from the faucets. The seat bid is only simulated, and the time-moving `seated()` refuses to run on 46630:
 
-Both deploy scripts verify on Blockscout (`explorer.testnet.chain.robinhood.com`). To rehearse everything on a fork of 46630 with synthetic history in place of step 4:
+   ```sh
+   pnpm smoke:testnet
+   ```
+
+Both deploy scripts verify on Blockscout (`explorer.testnet.chain.robinhood.com`). To rehearse everything on a fork of 46630 with synthetic history in place of step 4, including the seed and the smoke run:
 
 ```sh
 ROBINHOOD_RPC=https://rpc.mainnet.chain.robinhood.com forge test --match-contract IntegrationTestnet -vv

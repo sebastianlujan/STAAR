@@ -35,8 +35,6 @@ import {SafeCastLib} from 'solady/utils/SafeCastLib.sol';
 /// Seed, `seed()`: faucet legs and USDG, basket shares, and a position around NAV through the PositionManager.
 /// Files are written only when broadcasting, so a dry run leaves the repo untouched
 contract Testnet is Deploy {
-  /// @notice Robinhood Chain testnet
-  uint256 internal constant _TESTNET = 46_630;
   /// @notice Phase A's output, read back by `setUp`, relative to the project root
   string internal constant _STAND_INS_PATH = 'deployments/46630.json';
   /// @notice The keeper's deployment file, schema `{chainId, hook, marketFeed, mirrors}`
@@ -118,7 +116,7 @@ contract Testnet is Deploy {
   }
 
   /// @notice Phase B: deploys the stack on the stand-ins once the keeper has mirrored the feeds' history
-  function run() external override {
+  function run() external virtual override {
     if (block.chainid != _TESTNET) revert Deploy_UnsupportedChain(block.chainid);
     DeploymentParams memory _p = _deploymentParams[_TESTNET];
     if (_p.poolManager == address(0)) revert Deploy_UnsupportedChain(block.chainid);

@@ -21,7 +21,7 @@ contract IntegrationTestnet is Test, Testnet {
   /// @notice One round every 12 hours for 151 days, the last one now
   uint256 internal constant _ROUNDS = 302;
 
-  function setUp() public override {
+  function setUp() public virtual override {
     super.setUp();
     vm.createSelectFork(vm.rpcUrl('robinhood_testnet'));
   }
@@ -80,7 +80,7 @@ contract IntegrationTestnet is Test, Testnet {
     assertFalse(_frozen, 'basket frozen');
   }
 
-  function _create2Deployer() internal view override returns (address) {
+  function _create2Deployer() internal view virtual override returns (address) {
     return address(this);
   }
 
