@@ -28,4 +28,6 @@ export interface MarketDataPort extends Capable<'liveNav' | 'history' | 'shelf'>
   watchNav(basket: Address): Watch<NavSnapshot>;
   history(basket: Address, range: HistoryRange, options?: HistoryOptions): Promise<History>;
   legHistory(basket: Address, range: HistoryRange, options?: Pick<HistoryOptions, 'signal'>): Promise<readonly LegSeries[]>;
+  // the oracle's market factor feed (SPY), oldest round first
+  marketHistory(range: HistoryRange, options?: Pick<HistoryOptions, 'signal'>): Promise<LegSeries['points']>;
 }

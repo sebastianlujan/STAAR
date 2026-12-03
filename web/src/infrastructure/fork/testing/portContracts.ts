@@ -47,6 +47,11 @@ export function marketDataContract(name: string, make: () => MarketDataPort, bas
         expect(leg.points.map((p) => p.t)).toEqual([...leg.points.map((p) => p.t)].sort((a, b) => a - b));
       }
     });
+
+    it('returns the market benchmark oldest first', async () => {
+      const points = await make().marketHistory('1D');
+      expect(points.map((p) => p.t)).toEqual([...points.map((p) => p.t)].sort((a, b) => a - b));
+    });
   });
 }
 

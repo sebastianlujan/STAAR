@@ -14,7 +14,8 @@ import { LegLegend } from '../ui/molecules/LegLegend';
 import { OverlayToggles } from '../ui/molecules/OverlayToggles';
 import { RangeTabs } from '../ui/molecules/RangeTabs';
 import type { Scrub } from './basketHeaderProps';
-import { formatOf, seriesOf, summaryOf, type ChartMode } from './chartData';
+import { benchmarkKeys, formatOf, seriesOf, summaryOf, type ChartMode } from './chartData';
+import { useBenchmark } from './useBenchmark';
 import { useGradeEvents } from './useGradeEvents';
 import { useHistory } from './useHistory';
 import { useLegHistory } from './useLegHistory';
@@ -39,8 +40,13 @@ export function BasketChartContainer({ address, symbol, onScrub }: BasketChartCo
   const history = useHistory(address, range, attempt);
   const grades = useGradeEvents(address, range);
   const view = history.status === 'ready' ? history.view : null;
-  const format = useMemo(() => formatOf(mode), [mode]);
-  const points = useMemo(() => (view ? seriesOf(view, mode) : []), [view, mode]);
+  const [shown, setShown] = useState<readonly string[]>([]);
+  const benchmarkOn = shown.includes('benchmark');
+  // the benchmark only reads against the NAV rebased to 100, so it forces the index unit
+  const unit: ChartMode = benchmarkOn ? 'Index' : mode;
+  const format = useMemo(() => formatOf(unit), [unit]);
+  const points = useMemo(() => (view ? seriesOf(view, unit) : []), [view, unit]);
+  const spy = useBenchmark(view, benchmarkOn);
 
   const overlays = useMemo(() => {
     const start = view?.points[0]?.t;
@@ -48,7 +54,6 @@ export function BasketChartContainer({ address, symbol, onScrub }: BasketChartCo
     return grades.status === 'ready' && start !== undefined && end !== undefined ? overlaysOf(grades.events, start, end) : undefined;
   }, [grades, view]);
 
-  const [shown, setShown] = useState<readonly string[]>([]);
   const legLines = useLegHistory(address, range, shown.includes('constituents'));
   const legKeys = useMemo(() => legLines.slice(0, LEG_TOKENS.length).map(({ symbol }, i) => ({ symbol, token: LEG_TOKENS[i] as (typeof LEG_TOKENS)[number] })), [legLines]);
   const panes = useMemo(() => {
@@ -57,15 +62,21 @@ export function BasketChartContainer({ address, symbol, onScrub }: BasketChartCo
     if (!view || start === undefined || end === undefined) return [];
     const index = { id: 'index', token: '--green' as const, points: seriesOf(view, 'Index'), step: false, format: formatOf('Index') };
     const fee = grades.status === 'ready' ? [{ id: 'fee', token: '--copper' as const, points: feeSeriesOf(grades.events, start, end, calibratedFeeSchedule), step: true, format: (v: number) => `${v.toFixed(3)}%` }] : [];
+    const benchmark = { id: 'benchmark', main: true, token: '--copper' as const, points: spy, step: view.step, format: formatOf('Index') };
     const legs = shown.includes('constituents') ? legKeys.map(({ symbol, token }, i) => ({ id: `leg-${symbol}`, group: 'constituents', token, points: legLines[i]?.points ?? [], step: false, format: formatOf('Index') })) : [];
-    return ([index, ...fee, ...legs] as PaneSeries[]).filter((pane) => shown.includes(pane.group ?? pane.id) && pane.points.length > 0);
-  }, [view, grades, shown, legKeys, legLines]);
+    return ([benchmark, index, ...fee, ...legs] as PaneSeries[]).filter((pane) => shown.includes(pane.group ?? pane.id) && pane.points.length > 0);
+  }, [view, grades, shown, legKeys, legLines, spy]);
   const toggles = [
+    { id: 'benchmark', label: 'vs S&P 500', on: benchmarkOn },
     { id: 'index', label: 'Index', on: shown.includes('index') },
     { id: 'fee', label: 'LP fee', on: shown.includes('fee'), disabled: grades.status === 'unavailable', note: 'Coming soon' },
     { id: 'constituents', label: 'Constituents', on: shown.includes('constituents') },
   ];
   const toggle = (id: string) => setShown((now) => (now.includes(id) ? now.filter((x) => x !== id) : [...now, id]));
+  const selectUnit = (next: ChartMode) => {
+    setMode(next);
+    if (next === 'USD') setShown((now) => now.filter((x) => x !== 'benchmark'));
+  };
 
   const select = (next: HistoryRange) => {
     onScrub(null);
@@ -80,7 +91,7 @@ export function BasketChartContainer({ address, symbol, onScrub }: BasketChartCo
     <section className={styles.chart} aria-label={`${symbol} price chart`}>
       <div className={styles.controls}>
         <RangeTabs ranges={RANGES} active={range} onSelect={select} />
-        <RangeTabs ranges={MODES} active={mode} onSelect={setMode} label="Chart unit" />
+        <RangeTabs ranges={MODES} active={unit} onSelect={selectUnit} label="Chart unit" />
         {grades.status === 'unavailable' ? <ComingSoon capability="comingSoon" note="Grade history" /> : null}
       </div>
       <OverlayToggles toggles={toggles} onToggle={toggle} />
@@ -93,12 +104,13 @@ export function BasketChartContainer({ address, symbol, onScrub }: BasketChartCo
           </Button>
         </div>
       ) : null}
+      {benchmarkOn && view && spy.length > 0 ? <LegLegend keys={benchmarkKeys(symbol, points.map((p) => p.value), spy.map((p) => p.value))} label={`${symbol} against SPY, rebased to 100`} /> : null}
       {shown.includes('constituents') && legKeys.length > 0 ? <LegLegend keys={legKeys} /> : null}
       {view && view.points.length === 0 ? <p className={styles.empty}>No history for {view.range} yet.</p> : null}
       {view && view.points.length > 0 ? (
         <figure className={styles.figure}>
-          <PriceChart points={points} step={view.step} format={format} onScrub={scrub} overlays={overlays} panes={panes} label={`${symbol} ${summaryOf(view, mode)}`} />
-          <figcaption>{summaryOf(view, mode)}</figcaption>
+          <PriceChart points={points} step={view.step} format={format} onScrub={scrub} overlays={overlays} panes={panes} label={`${symbol} ${summaryOf(view, unit)}`} />
+          <figcaption>{summaryOf(view, unit)}</figcaption>
         </figure>
       ) : null}
     </section>

@@ -3,8 +3,9 @@ import type { HistoryRange } from '../../application/ports/marketData';
 import { calibratedFeeSchedule } from '../../domain/fee';
 import { gradeViewOf } from '../../domain/grade';
 import { WAD } from '../../domain/wad';
-import { BASKET, DEMO_START } from './basket';
+import { BASKET, DEMO_START, priceWadOf } from './basket';
 import { createDemoEngine } from './engine';
+import { MARKET_LEG } from './market';
 import { createDemoMarketData } from './marketData';
 import { createDemoRisk } from './risk';
 
@@ -83,6 +84,13 @@ describe('leg history', () => {
     const again = demo();
     again.tick();
     expect(await again.marketData.legHistory(BASKET, '1M')).toEqual(legs);
+  });
+
+  it('walks SPY on the history grid, ending at its live price', async () => {
+    const { marketData, engine } = demo();
+    const [spy, nav] = await Promise.all([marketData.marketHistory('1W'), marketData.history(BASKET, '1W')]);
+    expect(spy.map((p) => p.t)).toEqual(nav.points.map((p) => p.t));
+    expect(spy.at(-1)?.priceWad).toBe(priceWadOf(engine.snapshot(), MARKET_LEG));
   });
 });
 

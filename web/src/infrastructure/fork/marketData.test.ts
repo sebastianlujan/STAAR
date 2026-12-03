@@ -13,7 +13,7 @@ import { marketDataContract } from './testing/portContracts';
 import { BASKET, FACTORY, HOOK, ORACLE, createWorldChain } from './testing/world';
 
 const ticker: BlockTicker = { onBlock: () => () => undefined, watchHealth: () => () => undefined };
-const config = { factory: FACTORY };
+const config = { factory: FACTORY, oracle: ORACLE };
 const ROUND_SELECTOR = encodeFunctionData({ abi: feedAbi, functionName: 'getRoundData', args: [0n] }).slice(2, 10);
 
 function build() {
@@ -76,6 +76,17 @@ describe('fork market data', () => {
     expect(nav.points.length).toBeGreaterThan(0);
   });
 
+  it('walks the oracle market feed for the benchmark, through the same round cache', async () => {
+    const { marketData, requests } = build();
+    const rounds = await marketData.marketHistory('1D');
+    expect(rounds.length).toBeGreaterThan(1);
+    expect(rounds.every((r) => r.priceWad === 600n * WAD)).toBe(true);
+    const roundReads = () => requests.filter((r) => JSON.stringify(r.params).includes(ROUND_SELECTOR)).length;
+    const walked = roundReads();
+    expect(await marketData.marketHistory('1D')).toEqual(rounds);
+    expect(roundReads()).toBe(walked);
+  });
+
   it('cancels a history walk', async () => {
     const controller = new AbortController();
     controller.abort();
@@ -86,6 +97,6 @@ describe('fork market data', () => {
     const { client, marketData } = build();
     const snapshot = createForkSnapshot({ client, hook: HOOK, oracle: ORACLE });
     expect(marketData.capability('shelf')).toBe('preview');
-    expect(createForkMarketData({ client, snapshot, ticker, rounds: createRoundCache(), config: { factory: '0x0000000000000000000000000000000000000000' } }).capability('shelf')).toBe('unavailable');
+    expect(createForkMarketData({ client, snapshot, ticker, rounds: createRoundCache(), config: { factory: '0x0000000000000000000000000000000000000000', oracle: ORACLE } }).capability('shelf')).toBe('unavailable');
   });
 });

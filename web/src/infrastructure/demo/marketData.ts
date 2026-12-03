@@ -1,7 +1,7 @@
 import { RANGE_SECONDS, type History, type HistoryRange, type LegSeries, type MarketDataPort, type NavSnapshot } from '../../application/ports/marketData';
 import { BASKET, BASKET_REF, navOfSnapshot, priceWadOf } from './basket';
 import type { DemoEngine } from './engine';
-import { BASKET_LEGS, marketVolFor } from './market';
+import { BASKET_LEGS, MARKET_LEG, marketVolFor, type DemoLeg } from './market';
 import { mulberry32, normal } from './prng';
 
 const DAY_S = 86_400;
@@ -39,23 +39,24 @@ export function createDemoMarketData(engine: DemoEngine, seed: number): MarketDa
     return { points: points.reverse(), startsAt: now - SPAN_S[range], truncated: false, step: false };
   };
 
-  const legHistory = (range: HistoryRange): LegSeries[] => {
+  // seeded walk back from the live price, on the same grid as history() so the series line up
+  const walkOf = (leg: DemoLeg, range: HistoryRange, salt: number): LegSeries['points'] => {
     const snapshot = engine.snapshot();
     const step = SPAN_S[range] / (POINTS - 1);
     const marketVol = marketVolFor(snapshot.scenario.vol);
-    return BASKET_LEGS.map((leg, i) => {
-      const rng = mulberry32(seed + RANGES.indexOf(range) + 1000 * (i + 1));
-      const sigma = Math.sqrt((leg.beta * marketVol) ** 2 + leg.idioVol ** 2) * Math.sqrt(step / YEAR_S);
-      const now = priceWadOf(snapshot, leg);
-      let level = 0;
-      const points = Array.from({ length: POINTS }, (_, k) => {
-        const point = { t: snapshot.now - Math.round(k * step), priceWad: (now * BigInt(Math.round(Math.exp(level) * LEVEL_SCALE))) / BigInt(LEVEL_SCALE) };
-        level += sigma * normal(rng);
-        return point;
-      });
-      return { symbol: leg.symbol, points: points.reverse() };
+    const rng = mulberry32(seed + RANGES.indexOf(range) + salt);
+    const sigma = Math.sqrt((leg.beta * marketVol) ** 2 + leg.idioVol ** 2) * Math.sqrt(step / YEAR_S);
+    const now = priceWadOf(snapshot, leg);
+    let level = 0;
+    const points = Array.from({ length: POINTS }, (_, k) => {
+      const point = { t: snapshot.now - Math.round(k * step), priceWad: (now * BigInt(Math.round(Math.exp(level) * LEVEL_SCALE))) / BigInt(LEVEL_SCALE) };
+      level += sigma * normal(rng);
+      return point;
     });
+    return points.reverse();
   };
+
+  const legHistory = (range: HistoryRange): LegSeries[] => BASKET_LEGS.map((leg, i) => ({ symbol: leg.symbol, points: walkOf(leg, range, 1000 * (i + 1)) }));
 
   return {
     capability: (feature) => (feature === 'shelf' ? 'unavailable' : 'live'),
@@ -67,5 +68,6 @@ export function createDemoMarketData(engine: DemoEngine, seed: number): MarketDa
     },
     history: async (_basket, range) => history(range),
     legHistory: async (_basket, range) => legHistory(range),
+    marketHistory: async (range) => walkOf(MARKET_LEG, range, 999),
   };
 }
