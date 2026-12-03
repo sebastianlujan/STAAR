@@ -1,12 +1,14 @@
 'use client';
 
+import { useState } from 'react';
 import type { CurateRow } from '../../application/use-cases/listCurate';
+import type { Address } from '../../domain/types';
 import { useServices } from '../ServicesProvider';
 import { Skeleton } from '../ui/atoms/Skeleton';
 import { SeatCard } from '../ui/organisms/SeatCard';
 import styles from './EarnContainer.module.css';
 import { BidContainer } from './BidContainer';
-import { accountOf, seatCardOf } from './curateView';
+import { accountOf, pickedRow, seatCardOf, seatOptionsOf } from './curateView';
 import { useCurate, useSeatAccount } from './useCurate';
 import { useAdvancing } from './useEarn';
 import { useTxFlow } from './useTxFlow';
@@ -34,16 +36,29 @@ function SeatContainer({ row }: { row: CurateRow }) {
   );
 }
 
+// one seat at a time: each card carries a bid form, so five stacked cards read badly on a phone
 export function CurateContainer() {
   const curate = useCurate();
+  const [picked, setPicked] = useState<Address | null>(null);
   if (curate.status === 'loading') return <Skeleton lines={5} label="Loading seats" />;
   if (curate.status === 'error') return <p role="alert">Seats could not be read. Retrying.</p>;
-  if (curate.value.length === 0) return <p>No basket seats are live yet.</p>;
+  const row = pickedRow(curate.value, picked);
+  if (row === undefined) return <p>No basket seats are live yet.</p>;
   return (
     <div className={styles.list}>
-      {curate.value.map((row) => (
-        <SeatContainer key={row.address} row={row} />
-      ))}
+      {curate.value.length > 1 ? (
+        <label className={styles.picker}>
+          <span>Basket</span>
+          <select value={row.address} onChange={(e) => setPicked(e.target.value as Address)}>
+            {seatOptionsOf(curate.value).map(({ value, label }) => (
+              <option key={value} value={value}>
+                {label}
+              </option>
+            ))}
+          </select>
+        </label>
+      ) : null}
+      <SeatContainer key={row.address} row={row} />
     </div>
   );
 }

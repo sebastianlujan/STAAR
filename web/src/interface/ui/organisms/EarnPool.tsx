@@ -7,6 +7,7 @@ import styles from './EarnPool.module.css';
 
 export type EarnPoolProps = {
   symbol: string;
+  name: string | null;
   href: string;
   tvl: string;
   lpFee: string;
@@ -16,12 +17,12 @@ export type EarnPoolProps = {
   children?: ReactNode;
 };
 
-export function EarnPool({ symbol, href, tvl, lpFee, seated, apr, rentPaid, children }: EarnPoolProps) {
+export function EarnPool({ symbol, name, href, tvl, lpFee, seated, apr, rentPaid, children }: EarnPoolProps) {
   return (
     <article className={styles.pool} aria-label={`${symbol} pool`}>
       <header className={styles.head}>
         <h2>
-          <Link href={href}>{symbol}</Link> / USDG
+          <Link href={href}>{symbol}</Link> / USDG {name ? <span className={styles.name}>{name}</span> : null}
         </h2>
         <Badge tone="accent">Exits never freeze</Badge>
         <Badge tone={seated ? 'up' : 'neutral'}>{seated ? 'Seated: LPs earn rent' : 'Unseated: LPs earn swap fees'}</Badge>

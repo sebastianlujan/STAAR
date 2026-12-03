@@ -20,8 +20,8 @@ const raw = {
   oracle: ORACLE,
   factory: FACTORY,
   baskets: [
-    { name: 'Tech', vault: BASKET, hook: HOOK, seat: SEAT, poolId: poolIdOf(BASKET) },
-    { name: 'Megacaps', vault: MEGA, hook: HOOK, seat: SEAT, poolId: poolIdOf(MEGA) },
+    { symbol: 'TECH', name: 'STARR Tech Basket', vault: BASKET, hook: HOOK, seat: SEAT, poolId: poolIdOf(BASKET) },
+    { symbol: 'MEGA', name: 'STARR Megacaps Basket', vault: MEGA, hook: HOOK, seat: SEAT, poolId: poolIdOf(MEGA) },
   ],
 };
 

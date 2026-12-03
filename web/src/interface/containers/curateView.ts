@@ -1,9 +1,10 @@
 import type { SeatAccount } from '../../application/ports/seat';
 import type { CurateRow } from '../../application/use-cases/listCurate';
 import { formatAmount } from '../../domain/amount';
+import { basketInfoOf } from '../../domain/basketInfo';
 import { feeText } from '../../domain/fee';
 import { AUCTION_SECONDS, EXTENSION_SECONDS, TERM_SECONDS } from '../../domain/seat';
-import type { Seconds } from '../../domain/types';
+import type { Address, Seconds } from '../../domain/types';
 import { formatClock } from '../format';
 import type { SeatCardProps } from '../ui/organisms/SeatCard';
 import { shorten } from './walletView';
@@ -22,6 +23,7 @@ export function seatCardOf(row: CurateRow, now: Seconds): SeatCardView {
   const high = epoch.kind === 'open' || epoch.kind === 'ended' ? epoch.high : 0n;
   return {
     symbol: row.symbol,
+    name: basketInfoOf(row.symbol)?.name ?? null,
     phase: epoch.kind,
     holder: epoch.kind === 'term' ? shorten(epoch.manager) : null,
     term: epoch.kind === 'term' ? { remaining: formatClock(epoch.end - now), length: `${TERM_SECONDS / 3_600} hours` } : null,
@@ -36,6 +38,14 @@ export function seatCardOf(row: CurateRow, now: Seconds): SeatCardView {
     floorNote: FLOOR_NOTE[row.floor.source],
   };
 }
+
+export const seatOptionsOf = (rows: readonly CurateRow[]) =>
+  rows.map((row) => {
+    const name = basketInfoOf(row.symbol)?.name;
+    return { value: row.address, label: name ? `${row.symbol} · ${name}` : row.symbol };
+  });
+
+export const pickedRow = (rows: readonly CurateRow[], picked: Address | null): CurateRow | undefined => rows.find((row) => row.address === picked) ?? rows[0];
 
 export function accountOf(row: CurateRow, account: SeatAccount) {
   const [first, second] = row.currencies;

@@ -103,6 +103,16 @@ a.symbol {
     display: none;
   }
 
+  a.symbol {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+  }
+
+  .tools > * {
+    flex: 1 1 10rem;
+  }
+
   .table th,
   .table td {
     padding: var(--space-3) var(--space-1);

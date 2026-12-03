@@ -1,26 +1,29 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
+import { DEMO_SHELF } from '../../containers/shelfBaskets';
 import { BasketShelf } from './BasketShelf';
 
 const vault = `0x${'ab'.repeat(20)}` as const;
 
 describe('BasketShelf', () => {
-  it('links each live basket to its page', () => {
-    const html = renderToStaticMarkup(<BasketShelf baskets={[{ name: 'TECH', vault }]} />);
-    expect(html).toContain('>TECH<');
+  it('links each live basket to its page with its thesis', () => {
+    const html = renderToStaticMarkup(<BasketShelf demo={false} baskets={[{ key: vault, name: 'Tech', thesis: 'Broad tech.', href: `/app/b/${vault}` }]} />);
+    expect(html).toContain('>Tech<');
+    expect(html).toContain('Broad tech.');
     expect(html).toContain(`href="/app/b/${vault}"`);
     expect(html).toContain('id="plate-6"');
+    expect(html).not.toContain('DEMO DATA');
   });
 
-  it('marks DEFN (A) and HBETA (D) as illustrative and coming soon', () => {
-    const html = renderToStaticMarkup(<BasketShelf baskets={[]} />);
-    for (const symbol of ['DEFN', 'HBETA']) expect(html).toContain(`>${symbol}<`);
-    expect(html.match(/>Illustrative</g)).toHaveLength(2);
-    expect(html.match(/Coming soon/g)).toHaveLength(2);
-    expect(html).toContain('Connect to the fork');
+  it('labels the demo set as demo data and lists no illustrative baskets', () => {
+    const html = renderToStaticMarkup(<BasketShelf demo baskets={DEMO_SHELF} />);
+    expect(html).toContain('DEMO DATA');
+    expect(html.match(/href="\/app"/g)).toHaveLength(5);
+    expect(html).not.toContain('Illustrative');
+    expect(html).not.toContain('Coming soon');
   });
 
-  it('shows no empty-state note while the config is loading', () => {
-    expect(renderToStaticMarkup(<BasketShelf baskets={null} />)).not.toContain('Connect to the fork');
+  it('shows no demo label while the config is loading', () => {
+    expect(renderToStaticMarkup(<BasketShelf demo={false} baskets={null} />)).not.toContain('DEMO DATA');
   });
 });

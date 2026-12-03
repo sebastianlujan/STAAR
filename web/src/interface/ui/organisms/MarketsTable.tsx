@@ -2,8 +2,6 @@ import Link from 'next/link';
 import type { GradeView } from '../../../domain/grade';
 import { Constellation } from '../atoms/Constellation';
 import { GradeBadge } from '../atoms/GradeBadge';
-import { Label } from '../atoms/Label';
-import { ComingSoon } from '../atoms/ComingSoon';
 import { StatusPill, type StatusState } from '../atoms/StatusPill';
 import styles from './MarketsTable.module.css';
 
@@ -15,6 +13,7 @@ export type MarketsTableRow =
       kind: 'basket';
       key: string;
       symbol: string;
+      name: string | null;
       href: string;
       legs: readonly { symbol: string; weight: number }[];
       nav: string;
@@ -23,8 +22,7 @@ export type MarketsTableRow =
       feeTo: string;
       state: StatusState;
     }
-  | { kind: 'unreadable'; key: string; symbol: string }
-  | { kind: 'illustrative'; key: string; symbol: string };
+  | { kind: 'unreadable'; key: string; symbol: string };
 
 export type MarketsTableProps = {
   rows: readonly MarketsTableRow[];
@@ -38,10 +36,10 @@ export type MarketsTableProps = {
 
 const BANDS: readonly Band[] = ['all', 'A', 'B', 'C', 'D'];
 
-function SortHead({ id, label, sort, onSort }: { id: SortKey; label: string; sort: MarketsTableProps['sort']; onSort: (key: SortKey) => void }) {
+function SortHead({ id, label, sort, onSort, className }: { id: SortKey; label: string; sort: MarketsTableProps['sort']; onSort: (key: SortKey) => void; className?: string }) {
   const active = sort.key === id;
   return (
-    <th scope="col" aria-sort={active ? (sort.dir === 'asc' ? 'ascending' : 'descending') : 'none'}>
+    <th scope="col" className={className} aria-sort={active ? (sort.dir === 'asc' ? 'ascending' : 'descending') : 'none'}>
       <button type="button" className={styles.sort} onClick={() => onSort(id)}>
         {label}
       </button>
@@ -50,18 +48,6 @@ function SortHead({ id, label, sort, onSort }: { id: SortKey; label: string; sor
 }
 
 function RowCells({ row }: { row: MarketsTableRow }) {
-  if (row.kind === 'illustrative') {
-    return (
-      <>
-        <th scope="row">
-          <span className={styles.symbol}>{row.symbol}</span>
-        </th>
-        <td colSpan={5}>
-          <Label kind="Illustrative" /> <ComingSoon capability="comingSoon" />
-        </td>
-      </>
-    );
-  }
   if (row.kind === 'unreadable') {
     return (
       <>
@@ -76,11 +62,14 @@ function RowCells({ row }: { row: MarketsTableRow }) {
     <>
       <th scope="row">
         <div className={styles.name}>
-          <Constellation legs={row.legs} size={40} />
+          <span className={styles.wide}>
+            <Constellation legs={row.legs} size={40} />
+          </span>
           <span>
             <Link href={row.href} className={styles.symbol}>
               {row.symbol}
             </Link>
+            {row.name ? <span className={styles.legs}>{row.name}</span> : null}
             <span className={styles.legs}>{row.legs.map((leg) => leg.symbol).join(' · ')}</span>
           </span>
         </div>
@@ -89,7 +78,7 @@ function RowCells({ row }: { row: MarketsTableRow }) {
       <td>
         <GradeBadge grade={row.grade} />
       </td>
-      <td className={styles.num}>{row.fee}</td>
+      <td className={`${styles.num} ${styles.wide}`}>{row.fee}</td>
       <td className={styles.wide}>{row.feeTo}</td>
       <td>
         <StatusPill state={row.state} />
@@ -126,7 +115,7 @@ export function MarketsTable({ rows, sort, band, text, onSort, onBand, onText }:
               <SortHead id="symbol" label="Basket" sort={sort} onSort={onSort} />
               <SortHead id="nav" label="NAV" sort={sort} onSort={onSort} />
               <th scope="col">Grade</th>
-              <SortHead id="fee" label="Fee" sort={sort} onSort={onSort} />
+              <SortHead id="fee" label="Fee" sort={sort} onSort={onSort} className={styles.wide} />
               <th scope="col" className={styles.wide}>
                 Fee goes to
               </th>

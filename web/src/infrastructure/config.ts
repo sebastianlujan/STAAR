@@ -22,7 +22,7 @@ const ForkConfig = z.object({
   // the oracle keeps its market factor feed (SPY) internal, so the deploy names it here for the chart's benchmark
   marketFeed: z.optional(address),
   factory: address,
-  baskets: z.array(z.object({ name: z.string(), vault: address, hook: address, seat: address, poolId })),
+  baskets: z.array(z.object({ symbol: z.optional(z.string()), name: z.string(), vault: address, hook: address, seat: address, poolId })),
 });
 
 export type ForkConfig = z.infer<typeof ForkConfig>;

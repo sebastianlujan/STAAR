@@ -14,6 +14,12 @@
   font-size: 2rem;
 }
 
+.about {
+  max-width: 40rem;
+  margin: 0;
+  color: var(--muted);
+}
+
 .nav {
   font: 400 clamp(2.5rem, 9vw, 4.5rem) / 1 var(--font-mono);
 }

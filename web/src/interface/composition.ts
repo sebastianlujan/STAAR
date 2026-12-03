@@ -33,7 +33,7 @@ export function contractsOf({ baskets, oracle, factory }: ForkConfig): ContractE
     ...(first ? [{ label: 'Hook', address: first.hook }, { label: 'Seat', address: first.seat }] : []),
     { label: 'Oracle', address: oracle },
     { label: 'Factory', address: factory },
-    ...baskets.map((basket) => ({ label: `${basket.name} vault`, address: basket.vault })),
+    ...baskets.map((basket) => ({ label: `${basket.symbol ?? basket.name} vault`, address: basket.vault })),
   ];
 }
 

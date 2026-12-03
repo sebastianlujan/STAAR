@@ -52,3 +52,20 @@
   color: var(--muted);
   font-size: 0.8125rem;
 }
+
+.name {
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.head h2 a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+@media (max-width: 719px) {
+  .pool {
+    padding: var(--space-4);
+  }
+}

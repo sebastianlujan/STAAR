@@ -1,6 +1,7 @@
 import type { ChartPoint } from '../../application/use-cases/getBasketHistory';
 import type { NavView } from '../../application/use-cases/watchBasketNav';
 import type { RiskView } from '../../application/use-cases/riskView';
+import { basketInfoOf } from '../../domain/basketInfo';
 import { feeText } from '../../domain/fee';
 import { directionOf, formatChange, formatRemaining, formatUsd } from '../format';
 import type { BasketHeaderProps } from '../ui/organisms/BasketHeader';
@@ -13,6 +14,7 @@ export const basketHeaderProps = (nav: NavView, risk: RiskView, scrub: Scrub | n
   const change = scrub ? scrub.point.changeWad : nav.changeWad;
   return {
     symbol: nav.symbol,
+    about: basketInfoOf(nav.symbol),
     nav: formatUsd(scrub ? scrub.point.navWad : nav.navWad),
     change: formatChange(change),
     changeLabel: scrub ? scrub.range : DAY_LABEL,

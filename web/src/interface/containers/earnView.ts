@@ -1,4 +1,5 @@
 import type { EarnRow } from '../../application/use-cases/listEarn';
+import { basketInfoOf } from '../../domain/basketInfo';
 import { ASSUMED_TURNOVER_PER_DAY } from '../../domain/earn';
 import { formatAmount } from '../../domain/amount';
 import { feeText } from '../../domain/fee';
@@ -13,6 +14,7 @@ export function earnPoolOf(row: EarnRow, now: Seconds): EarnPoolProps {
   const { swap, rent } = row.apr;
   return {
     symbol: row.symbol,
+    name: basketInfoOf(row.symbol)?.name ?? null,
     href: `/app/b/${row.address}`,
     tvl: usdg(row.tvl, row.quoteDecimals),
     lpFee: feeText(row.lpFeePips),
