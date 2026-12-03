@@ -6,9 +6,12 @@ import type { Address } from '../../domain/types';
 import { useServices } from '../ServicesProvider';
 
 export function useHoldings(token: Address | null, wallet: WalletState, refresh: number): bigint | null {
+  return useBalance(token, wallet.kind === 'connected' && wallet.onForkChain ? wallet.address : null, refresh);
+}
+
+export function useBalance(token: Address | null, owner: Address | null, refresh: number): bigint | null {
   const services = useServices();
   const trade = services.status === 'ready' ? services.services.ports.trade : null;
-  const owner = wallet.kind === 'connected' && wallet.onForkChain ? wallet.address : null;
   const [balance, setBalance] = useState<bigint | null>(null);
   useEffect(() => {
     setBalance(null);

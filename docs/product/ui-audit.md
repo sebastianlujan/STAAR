@@ -163,4 +163,8 @@ Each is one PR under 400 lines; the matching `test.fail` flips to a pass.
 | 9 | Done, differently | Short preview stays on the basket page, collapsed in a `<details>` disclosure |
 | Protocol accordions | Done | Contracts and the scenario simulator are `<details>` disclosures, closed by default |
 | Fee text | Done | `feeText` shows the exact fee everywhere, as the ladder does: 0.0127%, 0.031%, 0.01% |
-| 6, 7, 10, 11, 12, 13, 15 | Open | Floating demo badge, phone bar over tabs, "How it works" accordion, glossary, Buy result, Earn / Curate links, demo LP input and Half / Max |
+| 7 | Done | The phone Buy / Sell bar sits flush on the bottom tabs and owns the safe-area inset when tabs hide; `basket.spec.ts` checks both stay usable |
+| 10 | Done | Risk grade card, money flow and FAQ chips sit in one closed "How it works" `Disclosure`; the ladder is only on Protocol |
+| 12 | Done | After a simulated or confirmed Buy / Sell the ticket reads "You hold N TECH · View in Portfolio" (demo applies the fill to the demo book); `buy.spec.ts`, `sell.spec.ts` |
+| 13 | Done | "Earn on this pool" and "Curate this basket" under the trade card; Curate opens the basket's seat via `?basket=`, Earn has no per-pool link yet |
+| 6, 11, 15 | Open | Floating demo badge, glossary, demo LP input and Half / Max |

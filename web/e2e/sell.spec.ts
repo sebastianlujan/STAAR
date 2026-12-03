@@ -20,5 +20,7 @@ test.describe('F2 Sell', () => {
     await expect(ticket.getByRole('term').filter({ hasText: 'Min received' })).toBeVisible();
     await ticket.getByRole('button', { name: 'Simulate sell' }).click();
     await expect(ticket.getByRole('status').filter({ hasText: 'Simulated, no funds moved' })).toBeVisible();
+    await expect(ticket.getByText(/You hold [\d.,]+ TECH/)).toBeVisible();
+    await expect(ticket.getByRole('link', { name: 'View in Portfolio' })).toHaveAttribute('href', '/app/portfolio');
   });
 });

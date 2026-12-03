@@ -74,8 +74,9 @@
 @media (max-width: 949px) {
   .card {
     position: fixed;
-    inset: auto 0 calc(var(--tabs-height, 0px) + env(safe-area-inset-bottom));
+    inset: auto 0 0;
     z-index: 16;
+    padding-bottom: env(safe-area-inset-bottom);
     max-height: 85dvh;
     overflow-y: auto;
     border-radius: var(--radius-md) var(--radius-md) 0 0;
@@ -103,14 +104,29 @@
 
   .bar {
     position: fixed;
-    inset: auto 0 calc(var(--tabs-height, 0px) + env(safe-area-inset-bottom));
+    inset: auto 0 0;
     z-index: 15;
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: var(--space-3);
-    padding: var(--space-3) var(--space-4);
+    padding: var(--space-2) var(--space-4) calc(var(--space-2) + env(safe-area-inset-bottom));
     border-top: 1px solid var(--line);
     background: var(--bg);
+  }
+}
+
+@media (max-width: 719px) {
+  .card,
+  .bar {
+    bottom: calc(var(--tabs-height, 0px) + env(safe-area-inset-bottom));
+  }
+
+  .card {
+    padding-bottom: 0;
+  }
+
+  .bar {
+    padding-bottom: var(--space-2);
   }
 }
 

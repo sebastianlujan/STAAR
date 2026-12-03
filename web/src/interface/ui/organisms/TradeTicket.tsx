@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { Button } from '../atoms/Button';
 import type { GateState } from '../atoms/ComingSoon';
 import { ComingSoon } from '../atoms/ComingSoon';
@@ -26,9 +27,11 @@ export type TradeTicketProps = {
   fill?: { half: () => void; max: () => void } | null;
   cta: { label: string; reason: string | null; disabled: boolean; busy: boolean; onClick: () => void };
   status: TxStatusProps | null;
+  // after a settled trade: what the wallet holds now, linked to Portfolio
+  result?: { text: string; href: string } | null;
 };
 
-export function TradeTicket({ title, payToken, label = 'You pay', balance, listing, amount, onAmount, fill, rows, quoteNote, frozen, pending, capability, cta, status }: TradeTicketProps) {
+export function TradeTicket({ title, payToken, label = 'You pay', balance, listing, amount, onAmount, fill, rows, quoteNote, frozen, pending, capability, cta, status, result }: TradeTicketProps) {
   return (
     <div className={styles.body} data-frozen={frozen !== null}>
       <h2 className={styles.title}>
@@ -69,6 +72,11 @@ export function TradeTicket({ title, payToken, label = 'You pay', balance, listi
       </Button>
       {cta.reason ? <p className={styles.note}>{cta.reason}</p> : null}
       {status ? <TxStatus {...status} /> : null}
+      {result ? (
+        <p className={styles.result}>
+          {result.text} · <Link href={result.href}>View in Portfolio</Link>
+        </p>
+      ) : null}
     </div>
   );
 }

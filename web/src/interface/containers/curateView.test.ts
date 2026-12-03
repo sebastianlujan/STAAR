@@ -16,6 +16,7 @@ describe('basket selector', () => {
     expect(pickedRow(rows, other.address)).toBe(other);
     expect(pickedRow(rows, null)).toBe(tech);
     expect(pickedRow(rows, '0x0000000000000000000000000000000000000bad')).toBe(tech);
+    expect(pickedRow(rows, other.address.toUpperCase().replace('0X', '0x'))).toBe(other);
     expect(pickedRow([], null)).toBeUndefined();
   });
 });

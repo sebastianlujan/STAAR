@@ -45,7 +45,8 @@ export const seatOptionsOf = (rows: readonly { address: Address; symbol: string 
     return { value: row.address, label: name ? `${row.symbol} · ${name}` : row.symbol };
   });
 
-export const pickedRow = <R extends { address: Address }>(rows: readonly R[], picked: Address | null): R | undefined => rows.find((row) => row.address === picked) ?? rows[0];
+// picked may come from a URL, so match the address case-insensitively
+export const pickedRow = <R extends { address: Address }>(rows: readonly R[], picked: string | null): R | undefined => rows.find((row) => row.address.toLowerCase() === picked?.toLowerCase()) ?? rows[0];
 
 export function accountOf(row: CurateRow, account: SeatAccount) {
   const [first, second] = row.currencies;
