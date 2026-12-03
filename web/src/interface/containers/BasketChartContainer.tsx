@@ -1,14 +1,16 @@
 'use client';
 
 import dynamic from 'next/dynamic';
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import type { HistoryRange } from '../../application/ports/marketData';
 import type { Address } from '../../domain/types';
 import { calibratedFeeSchedule } from '../../domain/fee';
 import { feeSeriesOf, overlaysOf } from '../../domain/overlays';
 import { Button } from '../ui/atoms/Button';
+import { Icon } from '../ui/atoms/Icon';
 import { Skeleton } from '../ui/atoms/Skeleton';
 import { ComingSoon } from '../ui/atoms/ComingSoon';
+import { ChartDialog } from '../ui/organisms/ChartDialog';
 import type { PaneSeries } from '../ui/organisms/PriceChart';
 import { LegLegend } from '../ui/molecules/LegLegend';
 import { OverlayToggles } from '../ui/molecules/OverlayToggles';
@@ -30,6 +32,7 @@ const RANGES: readonly HistoryRange[] = ['1D', '1W', '1M', '3M', '1Y', 'ALL'];
 // shortcut: three palette tokens, so baskets with more legs show their first three
 const LEG_TOKENS = ['--ice', '--copper', '--green'] as const;
 const MODES: readonly ChartMode[] = ['USD', 'Index'];
+const NOTE = 'Past oracle prices, not a forecast. SPY tracks the S&P 500 index; it is not the index itself.';
 
 export type BasketChartContainerProps = { address: Address; symbol: string; onScrub: (scrub: Scrub | null) => void };
 
@@ -37,6 +40,8 @@ export function BasketChartContainer({ address, symbol, onScrub }: BasketChartCo
   const [range, setRange] = useState<HistoryRange>('1D');
   const [mode, setMode] = useState<ChartMode>('USD');
   const [attempt, setAttempt] = useState(0);
+  const [expanded, setExpanded] = useState(false);
+  const expandButton = useRef<HTMLButtonElement>(null);
   const history = useHistory(address, range, attempt);
   const grades = useGradeEvents(address, range);
   const view = history.status === 'ready' ? history.view : null;
@@ -88,12 +93,23 @@ export function BasketChartContainer({ address, symbol, onScrub }: BasketChartCo
     onScrub(point && view ? { point, range: view.range } : null);
   };
 
-  return (
-    <section className={styles.chart} aria-label={`${symbol} price chart`}>
+  const close = () => {
+    setExpanded(false);
+    expandButton.current?.focus();
+  };
+
+  // the dialog renders its own chart, so the inline one and its expand button stay mounted to take focus back
+  const content = (full: boolean) => (
+    <>
       <div className={styles.controls}>
         <RangeTabs ranges={RANGES} active={range} onSelect={select} />
         <RangeTabs ranges={MODES} active={unit} onSelect={selectUnit} label="Chart unit" />
         {grades.status === 'unavailable' ? <ComingSoon capability="comingSoon" note="Grade history" /> : null}
+        {full ? null : (
+          <button ref={expandButton} type="button" className={styles.expand} aria-label="Expand chart" aria-haspopup="dialog" onClick={() => setExpanded(true)}>
+            <Icon name="expand" aria-hidden="true" />
+          </button>
+        )}
       </div>
       <OverlayToggles toggles={toggles} onToggle={toggle} />
       {history.status === 'loading' ? <Skeleton lines={1} label={`Loading ${range} history`} /> : null}
@@ -108,12 +124,21 @@ export function BasketChartContainer({ address, symbol, onScrub }: BasketChartCo
       {view && view.points.length === 0 ? <p className={styles.empty}>No history for {view.range} yet.</p> : null}
       {view && view.points.length > 0 ? (
         <figure className={styles.figure}>
-          <PriceChart points={points} step={view.step} format={format} onScrub={scrub} overlays={overlays} panes={panes} label={`${symbol} ${summaryOf(view, unit)}`} />
+          <PriceChart points={points} step={view.step} format={format} onScrub={scrub} overlays={overlays} panes={panes} tall={full} label={`${symbol} ${summaryOf(view, unit)}`} />
           <figcaption>{summaryOf(view, unit)}</figcaption>
         </figure>
       ) : null}
       {benchmarkOn && view && spy.length > 0 ? <LegLegend keys={benchmarkKeys(symbol, points.map((p) => p.value), spy.map((p) => p.value))} label={`${symbol} against SPY, rebased to 100`} /> : null}
       {shown.includes('constituents') && legKeys.length > 0 ? <LegLegend keys={legKeys} /> : null}
+    </>
+  );
+
+  return (
+    <section className={styles.chart} aria-label={`${symbol} price chart`}>
+      {content(false)}
+      <ChartDialog open={expanded} title={`${symbol} price chart`} note={NOTE} onClose={close}>
+        {content(true)}
+      </ChartDialog>
     </section>
   );
 }
