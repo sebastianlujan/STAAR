@@ -54,8 +54,7 @@ export function TradeTicketContainer({ side, address, symbol, risk }: TradeTicke
     submit.reset();
     setAmount(value);
   };
-  // shortcut: the fork plans Approve / Permit2 / swap inside trade.swap and does not report the steps,
-  // so the card shows one CTA; expose the plan through the trade port to render a 1-2-3 stepper
+  // shortcut: the fork plans Approve / Permit2 / swap inside trade.swap without reporting the steps, so the card shows one CTA; expose the plan through the trade port to render a 1-2-3 stepper
   const send = () => {
     if (amountIn !== null) submit.run((onState) => ready.ports.trade.swap({ basket: address, side, amountIn }, minOut, onState));
   };
