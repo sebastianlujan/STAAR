@@ -25,6 +25,12 @@ describe('parseConfig', () => {
     expect(parseConfig(example)).toMatchObject({ ok: true, config: { chainId: 466399, rpc: '/rpc' } });
   });
 
+  it('keeps the market feed, and does without one', () => {
+    expect(parseConfig(example)).toMatchObject({ ok: true, config: { marketFeed: '0x319724394D3A0e3669269846abE664Cd621f9f6A' } });
+    const { marketFeed: _feed, ...rest } = example as Record<string, unknown>;
+    expect(parseConfig(rest).ok).toBe(true);
+  });
+
   it('reports a missing field', () => {
     const { oracle: _oracle, ...rest } = example as Record<string, unknown>;
     const result = parseConfig(rest);

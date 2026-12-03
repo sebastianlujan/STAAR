@@ -20,7 +20,6 @@ export const oracleAbi = parseAbi([
   `function marketState() view returns (${assetState})`,
   `function assetState(address feed) view returns (${assetState})`,
   'function feedOf(address token) view returns (address)',
-  'function MARKET_FEED() view returns (address)',
   'function lastDay() view returns (uint40)',
 ]);
 

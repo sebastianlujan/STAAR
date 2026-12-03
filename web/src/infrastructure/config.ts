@@ -19,6 +19,8 @@ const ForkConfig = z.object({
     stateView: address,
   }),
   oracle: address,
+  // the oracle keeps its market factor feed (SPY) internal, so the deploy names it here for the chart's benchmark
+  marketFeed: z.optional(address),
   factory: address,
   baskets: z.array(z.object({ name: z.string(), vault: address, hook: address, seat: address, poolId })),
 });

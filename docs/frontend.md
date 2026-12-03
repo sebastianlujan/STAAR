@@ -93,7 +93,6 @@ All reads go through `eth_call`. Read one screen at a single block number, the w
 | vault `name()` / `symbol()` / `decimals()` / `totalSupply()` | `0x06fdde03` / `0x95d89b41` / `0x313ce567` / `0x18160ddd` | string / string / `uint8` (18) / `uint256` |
 | vault `legs()` | `0xf4f33094` | `(address[] tokens, uint256[] units)`, units of each leg per 1e18 shares |
 | oracle `riskOf(address basket)` | `0x9192724e` | `(uint8 notch, bool frozen)`, notch 0 = A+ to 11 = D- |
-| oracle `MARKET_FEED()` | `0x2680c6e4` | `address` of the market factor feed (SPY), the chart's benchmark |
 | ERC-20 `balanceOf(address)` | `0x70a08231` | `uint256` |
 | ERC-20 `allowance(address owner, address spender)` | `0xdd62ed3e` | `uint256` |
 | StateView `getSlot0(bytes32 poolId)` | `0xc815641c` | `(uint160 sqrtPriceX96, int24 tick, uint24 protocolFee, uint24 lpFee)` |

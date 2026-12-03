@@ -66,8 +66,6 @@ export function worldAnswer({ unregistered, notch = 7, approved = false }: World
         return to === SPY ? 'SPY' : to === NVDA ? 'NVDA' : to === BASKET ? 'TECH' : to === USDG ? 'USDG' : REVERT;
       case 'feedOf':
         return String(args[0]).toLowerCase() === unregistered ? addr(0) : String(args[0]).toLowerCase() === SPY ? SPY_FEED : NVDA_FEED;
-      case 'MARKET_FEED':
-        return MARKET_FEED;
       case 'moments':
         return [10n, -5n, 7n];
       case 'paused':

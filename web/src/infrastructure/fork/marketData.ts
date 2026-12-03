@@ -3,7 +3,7 @@ import { navOf, navSeries, type LegHistory } from '../../domain/nav';
 import { isMarketOpen } from '../../domain/time';
 import type { Address, BasketRef, LegRef } from '../../domain/types';
 import type { ForkConfig } from '../config';
-import { factoryAbi, oracleAbi, vaultAbi } from './abi';
+import { factoryAbi, vaultAbi } from './abi';
 import type { BlockTicker } from './blockTicker';
 import type { ForkClient } from './client';
 import { walkRounds, type RoundCache, type RoundWalk } from './rounds';
@@ -11,7 +11,7 @@ import type { ForkSnapshot } from './snapshot';
 import { createTokenReader } from './token';
 import { watchOnBlock } from './watch';
 
-export type MarketDeps = { client: ForkClient; config: Pick<ForkConfig, 'factory' | 'oracle'>; snapshot: ForkSnapshot; ticker: BlockTicker; rounds: RoundCache };
+export type MarketDeps = { client: ForkClient; config: Pick<ForkConfig, 'factory' | 'marketFeed'>; snapshot: ForkSnapshot; ticker: BlockTicker; rounds: RoundCache };
 
 const ZERO = /^0x0{40}$/;
 // a cold round costs the node ~0.08 s, so long ranges sample a power-of-two grid; grids nest, so ranges share rounds
@@ -81,13 +81,10 @@ export function createForkMarketData({ client, config, snapshot, ticker, rounds 
     );
   }
 
-  let marketFeed: Promise<Address> | undefined;
   async function marketHistory(range: HistoryRange, { signal }: Pick<HistoryOptions, 'signal'> = {}): Promise<LegSeries['points']> {
-    marketFeed ??= client.readContract({ address: config.oracle, abi: oracleAbi, functionName: 'MARKET_FEED' }).catch((error: unknown) => {
-      marketFeed = undefined;
-      throw error;
-    });
-    const [feed, block] = await Promise.all([marketFeed, client.getBlock({ blockTag: 'latest' })]);
+    const feed = config.marketFeed;
+    if (feed === undefined) return [];
+    const block = await client.getBlock({ blockTag: 'latest' });
     const from = Number(block.timestamp) - RANGE_SECONDS[range];
     return (await walkRounds({ client, feed, from, blockNumber: block.number, cache: rounds, signal, stride: STRIDE[range] })).rounds;
   }
