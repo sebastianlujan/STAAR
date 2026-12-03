@@ -9,6 +9,7 @@
 
 .head {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-3);
 }
@@ -43,4 +44,10 @@
 .name {
   color: var(--muted);
   font-weight: 400;
+}
+
+@media (max-width: 719px) {
+  .card {
+    padding: var(--space-4);
+  }
 }

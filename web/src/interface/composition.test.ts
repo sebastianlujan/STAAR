@@ -83,7 +83,7 @@ describe('compose', () => {
     expect(fork.source).toMatchObject({ kind: 'fork', chainId: complete.chainId });
     expect(Object.keys(fork.ports).sort()).toEqual(['marketData', 'pool', 'risk', 'seat', 'shortMarket', 'trade']);
     expect(fork.scenario).toBeNull();
-    expect(fork.contracts.map((c) => c.label)).toEqual(['Hook', 'Seat', 'Oracle', 'Factory', ...['Tech', 'Megacaps', 'Chips', 'Ballast', 'Moonshots'].map((n) => `STARR ${n} Basket vault`)]);
+    expect(fork.contracts.map((c) => c.label)).toEqual(['Hook', 'Seat', 'Oracle', 'Factory', ...(complete.baskets as unknown as { symbol?: string; name: string }[]).map((b) => `${b.symbol ?? b.name} vault`)]);
     expect(fork.ports.risk.capability('gradeHistory')).toBe('unavailable');
     expect(fork.ports.shortMarket.capability('short')).toBe('preview');
   });

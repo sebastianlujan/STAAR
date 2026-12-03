@@ -5,7 +5,7 @@ const vault = `0x${'ab'.repeat(20)}`;
 
 describe('shelfBasketsOf', () => {
   it('keeps named baskets with a real vault address and adds their display name and thesis', () => {
-    expect(shelfBasketsOf({ baskets: [{ name: 'BALLAST', vault }] })).toEqual([
+    expect(shelfBasketsOf({ baskets: [{ symbol: 'BALLAST', name: 'STARR Ballast Basket', vault }] })).toEqual([
       { key: vault, name: 'Ballast', thesis: 'Short-term Treasuries and silver: the calm end of the shelf.', href: `/app/b/${vault}` },
     ]);
     expect(shelfBasketsOf({ baskets: [{ name: 'Unknown', vault }] })).toEqual([{ key: vault, name: 'Unknown', thesis: null, href: `/app/b/${vault}` }]);

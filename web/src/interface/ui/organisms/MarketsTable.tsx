@@ -36,10 +36,10 @@ export type MarketsTableProps = {
 
 const BANDS: readonly Band[] = ['all', 'A', 'B', 'C', 'D'];
 
-function SortHead({ id, label, sort, onSort }: { id: SortKey; label: string; sort: MarketsTableProps['sort']; onSort: (key: SortKey) => void }) {
+function SortHead({ id, label, sort, onSort, className }: { id: SortKey; label: string; sort: MarketsTableProps['sort']; onSort: (key: SortKey) => void; className?: string }) {
   const active = sort.key === id;
   return (
-    <th scope="col" aria-sort={active ? (sort.dir === 'asc' ? 'ascending' : 'descending') : 'none'}>
+    <th scope="col" className={className} aria-sort={active ? (sort.dir === 'asc' ? 'ascending' : 'descending') : 'none'}>
       <button type="button" className={styles.sort} onClick={() => onSort(id)}>
         {label}
       </button>
@@ -62,7 +62,9 @@ function RowCells({ row }: { row: MarketsTableRow }) {
     <>
       <th scope="row">
         <div className={styles.name}>
-          <Constellation legs={row.legs} size={40} />
+          <span className={styles.wide}>
+            <Constellation legs={row.legs} size={40} />
+          </span>
           <span>
             <Link href={row.href} className={styles.symbol}>
               {row.symbol}
@@ -76,7 +78,7 @@ function RowCells({ row }: { row: MarketsTableRow }) {
       <td>
         <GradeBadge grade={row.grade} />
       </td>
-      <td className={styles.num}>{row.fee}</td>
+      <td className={`${styles.num} ${styles.wide}`}>{row.fee}</td>
       <td className={styles.wide}>{row.feeTo}</td>
       <td>
         <StatusPill state={row.state} />
@@ -113,7 +115,7 @@ export function MarketsTable({ rows, sort, band, text, onSort, onBand, onText }:
               <SortHead id="symbol" label="Basket" sort={sort} onSort={onSort} />
               <SortHead id="nav" label="NAV" sort={sort} onSort={onSort} />
               <th scope="col">Grade</th>
-              <SortHead id="fee" label="Fee" sort={sort} onSort={onSort} />
+              <SortHead id="fee" label="Fee" sort={sort} onSort={onSort} className={styles.wide} />
               <th scope="col" className={styles.wide}>
                 Fee goes to
               </th>

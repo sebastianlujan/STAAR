@@ -8,9 +8,10 @@ const ZERO = /^0x0{40}$/;
 export function shelfBasketsOf(raw: unknown): ShelfBasket[] {
   const baskets = (raw as { baskets?: unknown } | null)?.baskets;
   if (!Array.isArray(baskets)) return [];
-  return baskets.flatMap((entry: { name?: unknown; vault?: unknown } | null) => {
+  return baskets.flatMap((entry: { symbol?: unknown; name?: unknown; vault?: unknown } | null) => {
     if (typeof entry?.name !== 'string' || typeof entry.vault !== 'string' || !ADDRESS.test(entry.vault) || ZERO.test(entry.vault)) return [];
-    const info = basketInfoOf(entry.name);
+    // the on-chain name reads "STARR Megacaps Basket", so the symbol picks the display name and thesis
+    const info = basketInfoOf(typeof entry.symbol === 'string' ? entry.symbol : entry.name);
     return [{ key: entry.vault, name: info?.name ?? entry.name, thesis: info?.thesis ?? null, href: `/app/b/${entry.vault}` }];
   });
 }
