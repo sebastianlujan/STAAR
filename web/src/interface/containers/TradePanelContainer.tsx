@@ -4,33 +4,52 @@ import { useState } from 'react';
 import type { RiskView } from '../../application/use-cases/riskView';
 import type { Address } from '../../domain/types';
 import { RangeTabs } from '../ui/molecules/RangeTabs';
-import { TicketShell } from '../ui/organisms/TicketShell';
+import { TradeCard, type TradeSide } from '../ui/organisms/TradeCard';
 import { MintRedeemContainer } from './MintRedeemContainer';
 import { TradeTicketContainer } from './TradeTicketContainer';
 import { isFrozen } from './ticketView';
 
-const TABS = ['Buy', 'Sell', 'Mint', 'Redeem'] as const;
-type Tab = (typeof TABS)[number];
+const SIDES = ['Buy', 'Sell'] as const;
+const KINDS = ['Mint', 'Redeem'] as const;
+type Kind = (typeof KINDS)[number];
 
-export type TradePanelContainerProps = { address: Address; symbol: string; risk: RiskView };
+export type TradePanelContainerProps = { address: Address; symbol: string; risk: RiskView; side: TradeSide };
 
-export function TradePanelContainer({ address, symbol, risk }: TradePanelContainerProps) {
-  const [tab, setTab] = useState<Tab>('Buy');
+export function TradePanelContainer({ address, symbol, risk, side: initial }: TradePanelContainerProps) {
+  const [side, setSide] = useState<TradeSide>(initial);
+  // null is the Buy / Sell mode; a kind is the in-kind mode
+  const [kind, setKind] = useState<Kind | null>(null);
   const [open, setOpen] = useState(false);
+  const verb = side === 'buy' ? 'Buy' : 'Sell';
   return (
-    <TicketShell
-      tone="ice"
-      label={`${tab} ${symbol}`}
-      tabs={<RangeTabs ranges={TABS} active={tab} onSelect={setTab} label="Trade side" />}
-      frozen={isFrozen(risk.freeze) && (tab === 'Buy' || tab === 'Sell')}
+    <TradeCard
+      label={`${kind ?? verb} ${symbol}`}
+      tabs={
+        kind === null ? (
+          <RangeTabs ranges={SIDES} active={verb} onSelect={(value) => setSide(value === 'Buy' ? 'buy' : 'sell')} label="Trade side" />
+        ) : (
+          <RangeTabs ranges={KINDS} active={kind} onSelect={setKind} label="In-kind side" />
+        )
+      }
+      footer={
+        <button type="button" onClick={() => setKind(kind === null ? 'Mint' : null)}>
+          {kind === null ? 'Trade in kind (mint / redeem)' : 'Back to Buy / Sell'}
+        </button>
+      }
+      frozen={kind === null && isFrozen(risk.freeze)}
       open={open}
-      onToggle={() => setOpen((value) => !value)}
+      onOpen={(next) => {
+        setKind(null);
+        setSide(next);
+        setOpen(true);
+      }}
+      onClose={() => setOpen(false)}
     >
-      {tab === 'Mint' || tab === 'Redeem' ? (
-        <MintRedeemContainer key={tab} mode={tab === 'Mint' ? 'mint' : 'redeem'} address={address} symbol={symbol} />
+      {kind === null ? (
+        <TradeTicketContainer key={side} side={side} address={address} symbol={symbol} risk={risk} />
       ) : (
-        <TradeTicketContainer key={tab} side={tab === 'Buy' ? 'buy' : 'sell'} address={address} symbol={symbol} risk={risk} />
+        <MintRedeemContainer key={kind} mode={kind === 'Mint' ? 'mint' : 'redeem'} address={address} symbol={symbol} />
       )}
-    </TicketShell>
+    </TradeCard>
   );
 }

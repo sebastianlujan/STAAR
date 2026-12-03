@@ -1,0 +1,18 @@
+import { renderToStaticMarkup } from 'react-dom/server';
+import { describe, expect, it } from 'vitest';
+import { TradeCard } from './TradeCard';
+
+describe('TradeCard', () => {
+  it('renders the tabs, body, in-kind link and the mobile Buy / Sell bar', () => {
+    const html = renderToStaticMarkup(
+      <TradeCard label="Buy TECH" tabs="tabs" footer={<button type="button">Trade in kind (mint / redeem)</button>} frozen open={false} onOpen={() => undefined} onClose={() => undefined}>
+        body
+      </TradeCard>,
+    );
+    expect(html).toContain('aria-label="Buy TECH ticket"');
+    expect(html).toContain('data-open="false"');
+    expect(html).toContain('data-frozen="true"');
+    expect(html).toContain('Trade in kind (mint / redeem)');
+    expect(html).toMatch(/>Buy<\/button>.*>Sell<\/button>/);
+  });
+});
