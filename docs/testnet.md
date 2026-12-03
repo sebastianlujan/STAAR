@@ -8,6 +8,7 @@ STARR runs on Robinhood Chain testnet (chain id 46630) with **real mainnet price
 | Market and leg feeds | `MirrorAggregator`, filled by the keeper with real mainnet rounds, ids preserved |
 | USDG and the basket's stock tokens | `FaucetToken`: anyone mints, 10,000 USDG or 100 shares per call |
 | Oracle, factory, hook, seat auction, basket | Deployed by the normal deploy flow |
+| PositionManager, UniversalRouter, V4Quoter, StateView, Permit2 | Real, at the mainnet addresses (`Deploy._setPeriphery`); only the chain id in their code differs |
 
 Deployment needs two phases because the pool opens at the basket's NAV, which needs mirrored rounds: [Testnet.s.sol](../contracts/script/Testnet.s.sol) deploys the stand-ins (phase A), the keeper mirrors 150 days of history, then the same script runs the deploy (phase B).
 
@@ -39,7 +40,13 @@ Both deploy scripts verify on Blockscout (`explorer.testnet.chain.robinhood.com`
 ROBINHOOD_RPC=https://rpc.mainnet.chain.robinhood.com forge test --match-contract IntegrationTestnet -vv
 ```
 
+The periphery check reads each address on 46630 and is skipped without `ROBINHOOD_TESTNET_RPC_URL`:
+
+```sh
+forge test --match-contract IntegrationTestnetPeriphery -vv
+```
+
 ## Limits
 
 - One key writes every price: the data is real, but only as trusted as that key. Testnet only.
-- The testnet PositionManager and UniversalRouter differ from mainnet's and its WETH9 has no code, so the mainnet smoke run (`Smoke.s.sol`) is not wired for 46630.
+- The testnet PositionManager and UniversalRouter sit at the mainnet addresses, but their WETH9 has no code, so native ETH flows that wrap through it fail on 46630.

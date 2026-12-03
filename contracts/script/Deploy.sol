@@ -72,6 +72,11 @@ contract Deploy is Script {
   /// @param poolManager The v4 PoolManager
   /// @param quote Every basket pool's currency1
   /// @param tickSpacing Every basket pool's tick spacing
+  /// @param positionManager The v4 PositionManager, bound to `poolManager`
+  /// @param universalRouter The UniversalRouter, bound to `poolManager`
+  /// @param quoter The V4Quoter, bound to `poolManager`
+  /// @param stateView The StateView, bound to `poolManager`
+  /// @param permit2 Permit2, which the PositionManager and the UniversalRouter pull through
   struct DeploymentParams {
     address marketFeed;
     address[] tokens;
@@ -84,6 +89,11 @@ contract Deploy is Script {
     address poolManager;
     address quote;
     int24 tickSpacing;
+    address positionManager;
+    address universalRouter;
+    address quoter;
+    address stateView;
+    address permit2;
   }
 
   mapping(uint256 _chainId => DeploymentParams _params) internal _deploymentParams;
@@ -146,6 +156,7 @@ contract Deploy is Script {
     // USDG; every basket is mined to sort below it
     _p.quote = 0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168;
     _p.tickSpacing = 60;
+    _setPeriphery(_p);
     _deploymentParams[_FORK] = _p;
   }
 
@@ -236,6 +247,17 @@ contract Deploy is Script {
     for (uint256 _i; _i < _tokens.length; ++_i) {
       _feeds[_i + 1] = _oracle.feedOf(_tokens[_i]);
     }
+  }
+
+  /// @dev Uniswap's published 4663 periphery. The CREATE2 deployer put it at the same addresses on 46630, checked
+  ///      on-chain on 3 Dec 2026 (`IntegrationTestnetPeriphery`). Their code differs only in the chain id and the cached
+  ///      EIP-712 domain separator; the V4Quoter and StateView are byte-identical
+  function _setPeriphery(DeploymentParams storage _p) internal {
+    _p.positionManager = 0x58daec3116aae6D93017bAAea7749052E8a04fA7;
+    _p.universalRouter = 0x8876789976dEcBfCbBbe364623C63652db8C0904;
+    _p.quoter = 0x8Dc178eFB8111BB0973Dd9d722ebeFF267c98F94;
+    _p.stateView = 0xF3334192D15450CdD385c8B70e03f9A6bD9E673b;
+    _p.permit2 = 0x000000000022D473030F116dDEE9F6B43aC78BA3;
   }
 
   /// @dev Adds an asset that only later baskets use, one line per asset in `setUp`
