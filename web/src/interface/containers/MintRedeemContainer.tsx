@@ -76,6 +76,7 @@ export function MintRedeemContainer({ open, mode, onMode, onClose, address, symb
         </>
       ) : (
         <InKindForm
+          simulated={simulated}
           symbol={symbol}
           mode={mode}
           onMode={(next) => {
