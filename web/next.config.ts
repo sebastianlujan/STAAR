@@ -8,7 +8,7 @@ const CSP = [
   "script-src 'self' 'unsafe-inline'",
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data:",
-  "font-src 'self'",
+  "font-src 'self' data:",
   "connect-src 'self'",
   "worker-src 'self'",
   "object-src 'none'",
@@ -20,7 +20,8 @@ const CSP = [
 const config: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
-  rewrites: async () => FORK_PATHS.map((source) => ({ source, destination: `${FORK_ORIGIN}${source}` })),
+  // the landing is a self-contained static page in public/
+  rewrites: async () => [{ source: '/', destination: '/landing.html' }, ...FORK_PATHS.map((source) => ({ source, destination: `${FORK_ORIGIN}${source}` }))],
   // the dev server needs eval and websockets for hot reload, so the policy ships with builds only
   headers: async () => (process.env.NODE_ENV === 'development' ? [] : [{ source: '/:path*', headers: [{ key: 'Content-Security-Policy', value: CSP }] }]),
 };

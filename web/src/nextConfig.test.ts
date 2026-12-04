@@ -8,9 +8,10 @@ afterEach(() => {
 });
 
 describe('next config', () => {
-  it('forwards rpc, config and faucet to the fork origin, loopback by default', async () => {
+  it('serves the static landing at the root and forwards rpc, config and faucet to the fork origin, loopback by default', async () => {
     const config = await load();
     expect(await config.rewrites?.()).toEqual([
+      { source: '/', destination: '/landing.html' },
       { source: '/rpc', destination: 'http://127.0.0.1:8095/rpc' },
       { source: '/config.json', destination: 'http://127.0.0.1:8095/config.json' },
       { source: '/faucet', destination: 'http://127.0.0.1:8095/faucet' },
