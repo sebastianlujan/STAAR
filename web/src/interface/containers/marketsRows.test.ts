@@ -6,7 +6,7 @@ import { toTableRow } from './marketsRows';
 describe('toTableRow', () => {
   it('formats a basket row and links it to its page', async () => {
     const [row] = await listMarkets(createFakePorts());
-    expect(toTableRow(row!)).toMatchObject({ kind: 'basket', symbol: 'TECH', name: 'Tech', nav: '$900.00', fee: '0.031%', feeTo: 'LPs', href: `/app/b/${(row as { address: string }).address}` });
+    expect(toTableRow(row!)).toMatchObject({ kind: 'basket', symbol: 'TECH', name: 'Technology', nav: '$900.00', fee: '0.031%', feeTo: 'LPs', href: `/app/b/${(row as { address: string }).address}` });
   });
 
   it('keeps unreadable rows free of numbers', () => {

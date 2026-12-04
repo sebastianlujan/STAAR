@@ -23,6 +23,8 @@ export function MarketsContainer() {
         sort={{ key: query.sort, dir: query.dir }}
         band={query.band}
         text={query.text}
+        category={query.category ?? 'All'}
+        onCategory={(category) => setQuery((q) => ({ ...q, category }))}
         onSort={onSort}
         onBand={(band) => setQuery((q) => ({ ...q, band }))}
         onText={(text) => setQuery((q) => ({ ...q, text }))}

@@ -29,7 +29,7 @@ export function bandOf(sigma: Wad): readonly [string, string] {
       ? ['B', '12% to 20%']
       : sigma < 30n * 10n ** 16n
         ? ['C', '20% to 30%']
-        : ['D', '30% and up'];
+        : ['D', '30% or above'];
 }
 
 export function notchOf(sigma: Wad, anyLegUnder30: boolean): Notch {

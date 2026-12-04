@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import type { EarnRow } from '../../application/use-cases/listEarn';
+import { marketOrder } from '../../domain/basketInfo';
 import { Skeleton } from '../ui/atoms/Skeleton';
 import { EarnPool, type PoolTab } from '../ui/organisms/EarnPool';
 import { TradeTicketDialog } from '../ui/organisms/TradeTicketDialog';
@@ -47,7 +48,7 @@ export function EarnContainer({ basket }: { basket?: string }) {
   if (earn.value.length === 0) return <p>No basket pools are live yet.</p>;
   return (
     <div>
-      {earn.value.map((row) => (
+      {earn.value.toSorted((a, b) => marketOrder(a.symbol) - marketOrder(b.symbol)).map((row) => (
         <EarnPoolContainer key={row.address} row={row} focused={row.address.toLowerCase() === basket?.toLowerCase()} />
       ))}
     </div>

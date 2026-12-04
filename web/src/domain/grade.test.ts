@@ -29,7 +29,8 @@ describe('letters and bands', () => {
   it('puts 24% in C and gives edges to the higher band', () => {
     expect(bandOf(pct(24))[0]).toBe('C');
     expect([11.99, 12, 19.99, 20, 29.99, 30].map((s) => bandOf(pct(s))[0])).toEqual(['A', 'B', 'B', 'C', 'C', 'D']);
-    for (const s of [5, 12, 24, 30, 65]) expect(bandOf(pct(s))).toEqual(model.bandOf(pct(s)));
+    for (const s of [5, 12, 24, 30, 65]) expect(bandOf(pct(s))[0]).toEqual(model.bandOf(pct(s))[0]);
+    expect(bandOf(pct(30))[1]).toBe('30% or above');
   });
 
   it('grades one notch worse with a thin leg and reaches only eight notches', () => {

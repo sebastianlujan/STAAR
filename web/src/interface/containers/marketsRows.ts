@@ -1,5 +1,5 @@
 import type { MarketRow } from '../../application/use-cases/listMarkets';
-import { basketInfoOf } from '../../domain/basketInfo';
+import { basketInfoOf, orderAssets } from '../../domain/basketInfo';
 import { feeText } from '../../domain/fee';
 import { formatUsd } from '../format';
 import type { MarketsTableRow } from '../ui/organisms/MarketsTable';
@@ -12,7 +12,7 @@ export function toTableRow(row: MarketRow): MarketsTableRow {
     symbol: row.symbol,
     name: basketInfoOf(row.symbol)?.name ?? null,
     href: `/app/b/${row.address}`,
-    legs: row.legs,
+    legs: orderAssets(row.symbol, row.legs, (leg) => leg.symbol),
     nav: formatUsd(row.navWad),
     grade: row.grade,
     fee: feeText(row.feePips),

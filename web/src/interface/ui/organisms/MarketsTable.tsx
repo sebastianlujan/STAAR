@@ -1,9 +1,11 @@
 import Link from 'next/link';
+import type { MarketCategory } from '../../../domain/basketInfo';
+import { Help } from '../atoms/Help';
 import type { GradeView } from '../../../domain/grade';
 import { StatusPill, type StatusState } from '../atoms/StatusPill';
 import styles from './MarketsTable.module.css';
 
-type SortKey = 'symbol' | 'nav' | 'fee';
+type SortKey = 'reference' | 'symbol' | 'nav' | 'fee';
 type Band = 'all' | 'A' | 'B' | 'C' | 'D';
 
 export type MarketsTableRow =
@@ -27,12 +29,14 @@ export type MarketsTableProps = {
   sort: { key: SortKey; dir: 'asc' | 'desc' };
   band: Band;
   text: string;
+  category?: MarketCategory;
+  onCategory?: (category: MarketCategory) => void;
   onSort: (key: SortKey) => void;
   onBand: (band: Band) => void;
   onText: (text: string) => void;
 };
 
-const BANDS: readonly Band[] = ['all', 'A', 'B', 'C', 'D'];
+const CATEGORIES: readonly MarketCategory[] = ['All', 'Technology', 'Diversifiers'];
 const SEARCH_ICON = 'M10 17a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM15 15l6 6';
 const ARROW_ICON = 'M5 12h14M14 7l5 5-5 5';
 
@@ -41,17 +45,6 @@ function Glyph({ d, className }: { d: string; className?: string }) {
     <svg className={className ?? styles.icon} aria-hidden="true" viewBox="0 0 24 24">
       <path d={d} />
     </svg>
-  );
-}
-
-function SortHead({ id, label, sort, onSort, className }: { id: SortKey; label: string; sort: MarketsTableProps['sort']; onSort: (key: SortKey) => void; className?: string }) {
-  const active = sort.key === id;
-  return (
-    <th scope="col" className={className} aria-sort={active ? (sort.dir === 'asc' ? 'ascending' : 'descending') : 'none'}>
-      <button type="button" className={styles.sort} onClick={() => onSort(id)}>
-        {label}
-      </button>
-    </th>
   );
 }
 
@@ -97,7 +90,7 @@ function RowCells({ row }: { row: MarketsTableRow }) {
   );
 }
 
-export function MarketsTable({ rows, sort, band, text, onSort, onBand, onText }: MarketsTableProps) {
+export function MarketsTable({ rows, text, onText, category = 'All', onCategory }: MarketsTableProps) {
   const count = rows.filter((row) => row.kind === 'basket').length;
   return (
     <section aria-label="Markets">
@@ -109,10 +102,10 @@ export function MarketsTable({ rows, sort, band, text, onSort, onBand, onText }:
           </label>
           <input id="marketSearch" className={styles.input} type="search" value={text} onChange={(e) => onText(e.target.value)} placeholder="Search basket or asset" />
         </div>
-        <div className={styles.filterGroup} role="group" aria-label="Risk grade">
-          {BANDS.map((b) => (
-            <button key={b} type="button" className={b === band ? styles.active : undefined} aria-pressed={b === band} onClick={() => onBand(b)}>
-              {b === 'all' ? 'All' : `Grade ${b}`}
+        <div className={styles.filterGroup} role="group" aria-label="Market category">
+          {CATEGORIES.map((b) => (
+            <button key={b} type="button" className={b === category ? styles.active : undefined} aria-pressed={b === category} onClick={() => onCategory?.(b)}>
+              {b}
             </button>
           ))}
         </div>
@@ -124,12 +117,12 @@ export function MarketsTable({ rows, sort, band, text, onSort, onBand, onText }:
           <caption className={styles.srOnly}>Baskets with value per share, volatility grade and swap fee</caption>
           <thead>
             <tr>
-              <SortHead id="symbol" label="Basket" sort={sort} onSort={onSort} />
-              <SortHead id="nav" label="Value / share" sort={sort} onSort={onSort} className={styles.right} />
+              <th scope="col">Basket</th>
+              <th scope="col" className={styles.right}>Value / share <Help topic="nav" /></th>
               <th scope="col" className={styles.right}>
-                Grade
+                Grade <Help topic="grade" />
               </th>
-              <SortHead id="fee" label="Swap fee" sort={sort} onSort={onSort} className={`${styles.right} ${styles.wide}`} />
+              <th scope="col" className={`${styles.right} ${styles.wide}`}>Swap fee</th>
               <th scope="col" className={styles.wide}>
                 <span className={styles.srOnly}>Open market</span>
               </th>

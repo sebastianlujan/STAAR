@@ -10,7 +10,7 @@ describe('basket selector', () => {
     const other = { ...tech, address: '0x0000000000000000000000000000000000000b02' as const, symbol: 'ODD' };
     const rows = [tech, other];
     expect(seatOptionsOf(rows)).toEqual([
-      { value: tech.address, label: 'TECH · Tech' },
+      { value: tech.address, label: 'TECH · Technology' },
       { value: other.address, label: 'ODD' },
     ]);
     expect(pickedRow(rows, other.address)).toBe(other);

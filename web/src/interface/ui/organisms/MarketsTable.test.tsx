@@ -40,10 +40,13 @@ describe('MarketsTable', () => {
     expect(html).toMatch(/GONE[\s\S]*Unavailable right now/);
   });
 
-  it('exposes the active sort to assistive tech', () => {
-    const html = renderToStaticMarkup(<MarketsTable {...props} />);
-    expect(html).toMatch(/aria-sort="descending"[^>]*><button[^>]*>Value \/ share/);
-    expect(html.match(/aria-sort="none"/g)).toHaveLength(2);
+  it('offers the reference categories and explains the value and grade columns', () => {
+    const html = renderToStaticMarkup(<MarketsTable {...props} category="Technology" />);
+    expect(html).toContain('aria-label="Market category"');
+    expect(html).toMatch(/aria-pressed="true"[^>]*>Technology/);
+    expect(html).toContain('Diversifiers');
+    expect(html).toContain('aria-label="About value per share"');
+    expect(html).toContain('aria-label="About risk grade"');
   });
 
   it('shows an empty state when nothing matches', () => {

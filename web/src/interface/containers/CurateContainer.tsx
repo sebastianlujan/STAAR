@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import type { CurateRow } from '../../application/use-cases/listCurate';
+import { marketOrder } from '../../domain/basketInfo';
 import type { Address } from '../../domain/types';
 import { useServices } from '../ServicesProvider';
 import { Skeleton } from '../ui/atoms/Skeleton';
@@ -53,7 +54,7 @@ export function CurateContainer({ basket }: { basket?: string }) {
   const open = picked === null ? undefined : pickedRow(curate.value, picked);
   return (
     <div>
-      {curate.value.map((row) => {
+      {curate.value.toSorted((a, b) => marketOrder(a.symbol) - marketOrder(b.symbol)).map((row) => {
         const usdg = row.currencies[1];
         const expanded = open?.address === row.address;
         return (

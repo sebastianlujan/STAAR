@@ -6,7 +6,7 @@ const vault = `0x${'ab'.repeat(20)}`;
 describe('shelfBasketsOf', () => {
   it('keeps named baskets with a real vault address and adds their display name and thesis', () => {
     expect(shelfBasketsOf({ baskets: [{ symbol: 'BALLAST', name: 'STARR Ballast Basket', vault }] })).toEqual([
-      { key: vault, name: 'Ballast', thesis: 'Short-term Treasuries and silver: the calm end of the shelf.', href: `/app/b/${vault}` },
+      { key: vault, name: 'Ballast', thesis: 'One share combines short-term Treasury and silver-linked tokens.', href: `/app/b/${vault}` },
     ]);
     expect(shelfBasketsOf({ baskets: [{ name: 'Unknown', vault }] })).toEqual([{ key: vault, name: 'Unknown', thesis: null, href: `/app/b/${vault}` }]);
   });
@@ -24,7 +24,7 @@ describe('shelfBasketsOf', () => {
 
 describe('DEMO_SHELF', () => {
   it('lists the five demo baskets and sends them to the app', () => {
-    expect(DEMO_SHELF.map((b) => b.name)).toEqual(['Ballast', 'Megacaps', 'Tech', 'Chips', 'Moonshots']);
+    expect(DEMO_SHELF.map((b) => b.name)).toEqual(['Technology', 'Megacaps', 'Semiconductors', 'Ballast', 'Frontiers']);
     expect(DEMO_SHELF.every((b) => b.href === '/app' && b.thesis !== null)).toBe(true);
   });
 });
