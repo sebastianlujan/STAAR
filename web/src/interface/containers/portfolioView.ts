@@ -48,7 +48,7 @@ export function collectRowsOf({ owed, refund, feeClaims }: Portfolio): CollectRo
   ];
 }
 
-export const isEmptyPortfolio = (portfolio: Portfolio): boolean => portfolio.holdings.length === 0 && portfolio.positions.length === 0 && collectRowsOf(portfolio).length === 0;
+export const isEmptyPortfolio = (portfolio: Portfolio): boolean => (portfolio.cash ?? []).every((c) => c.amount === 0n) && (portfolio.escrow ?? []).every((c) => c.amount === 0n) && portfolio.holdings.length === 0 && portfolio.positions.length === 0 && collectRowsOf(portfolio).length === 0;
 
 // compact suffixes (K, M) would still leak the magnitude, so they are masked with the digits
 export const maskFigures = (text: string): string => text.replace(/\d[\d,.]*[KMBT]?/g, '•••');
@@ -56,23 +56,26 @@ export const maskFigures = (text: string): string => text.replace(/\d[\d,.]*[KMB
 export type CapitalPart = { label: string; amount: string; share: number };
 export type Capital = { total: string; parts: readonly CapitalPart[]; note: string };
 
-// only balances priced in the holdings' quote token are summed; stock legs and LP principal have no read price here
-export function capitalOf({ holdings, positions, owed, refund, feeClaims }: Portfolio): Capital {
-  const token = holdings.find((h) => h.value)?.value?.token ?? refund?.token ?? null;
+// Principal uses current pool price and excludes uncollected fees; it is not an execution quote.
+export function capitalOf({ holdings, positions, owed, refund, feeClaims, cash = [], escrow = [] }: Portfolio): Capital {
+  const token = cash[0]?.token ?? escrow[0]?.token ?? holdings.find((h) => h.value)?.value?.token ?? positions.find((group) => group.principal)?.principal?.token ?? refund?.token ?? null;
   if (token === null) return { total: 'Unknown', parts: [], note: 'No balance with a read price.' };
   const same = (t: { address: Address }) => t.address.toLowerCase() === token.address.toLowerCase();
   const sum = (items: readonly Collectable[]) => items.filter((c) => same(c.token)).reduce((total, c) => total + c.amount, 0n);
   const raw = [
+    { label: 'Cash', amount: sum(cash) },
     { label: 'Baskets', amount: holdings.reduce((total, h) => total + (h.value && same(h.value.token) ? h.value.amount : 0n), 0n) },
+    { label: 'LP positions', amount: sum(positions.flatMap((group) => group.principal ? [group.principal] : [])) },
+    { label: 'Bid escrow', amount: sum(escrow) },
     { label: 'Outbid refund', amount: refund && same(refund.token) ? refund.amount : 0n },
     { label: 'Unclaimed', amount: sum(feeClaims) },
   ].filter((part) => part.amount > 0n);
   const total = raw.reduce((t, p) => t + p.amount, 0n);
-  const unpriced = holdings.some((h) => !h.value) || positions.length > 0 || owed.length > 0 || feeClaims.some((c) => !same(c.token));
+  const unpriced = holdings.some((h) => !h.value) || positions.some((group) => !group.principal || !same(group.principal.token)) || owed.length > 0 || [...cash, ...escrow, ...feeClaims].some((c) => !same(c.token));
   const text = (amount: bigint) => `${formatAmount(amount, token.decimals, 2)} ${token.symbol}`;
   return {
     total: text(total),
     parts: raw.map((p) => ({ label: p.label, amount: text(p.amount), share: total === 0n ? 0 : Number((p.amount * 1000n) / total) / 10 })),
-    note: unpriced ? `Known ${token.symbol} value only. LP principal, vault-held stock legs and unpriced balances are not added.` : `Valued in ${token.symbol} at the pool price.`,
+    note: unpriced ? `Known ${token.symbol} value only. Unpriced positions and vault-held stock legs are not added.` : positions.length > 0 ? `Current pool value, not historical cost. Uncollected LP fees are unavailable and excluded.` : `Valued in ${token.symbol} at the pool price.`,
   };
 }

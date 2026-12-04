@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { WAD } from '../../domain/wad';
-import { BASKET, BASKET_REF, createFakePorts, samplePool, sampleQuote } from '../testing/fakes';
+import { BASKET, BASKET_REF, USDG, createFakePorts, samplePool, sampleQuote } from '../testing/fakes';
 import { listPortfolio } from './listPortfolio';
 
 const OWNER = '0x00000000000000000000000000000000000000a1';
@@ -37,7 +37,15 @@ describe('listPortfolio', () => {
     const ports = createFakePorts();
     ports.pool.readPositions = async () => [position];
     const { positions } = await listPortfolio(ports, OWNER, [7n]);
-    expect(positions).toEqual([{ basket: BASKET, symbol: 'TECH', tick: samplePool.tick, positions: [position] }]);
+    expect(positions).toMatchObject([{ basket: BASKET, symbol: 'TECH', tick: samplePool.tick, positions: [position] }]);
+  });
+
+  it('values owned full-range principal from actual pool liquidity without adding fees', async () => {
+    const ports = createFakePorts();
+    const held = { tokenId: 7n, liquidity: 1_000_000n, tickLower: -887220, tickUpper: 887220 };
+    ports.pool.readPositions = async (_basket, _ids, owner) => owner === OWNER ? [held] : [];
+    ports.pool.readPool = async () => ({ ...samplePool, sqrtPriceX96: 1n << 96n, currencies: [{ address: BASKET, symbol: 'TECH', decimals: 18 }, USDG] });
+    expect((await listPortfolio(ports, OWNER, [7n])).positions[0]?.principal).toEqual({ token: USDG, amount: 1_999_998n });
   });
 
   it('skips position reads when this browser knows no ids', async () => {
@@ -60,6 +68,22 @@ describe('listPortfolio', () => {
     const { refund, feeClaims } = await listPortfolio(ports, OWNER, []);
     expect(refund).toEqual({ token: samplePool.currencies[1], amount: 25n });
     expect(feeClaims).toEqual([{ token: samplePool.currencies[1], amount: 9n }]);
+  });
+
+  it('counts shared wallet cash once and only the owner’s pending bid escrow', async () => {
+    const ports = createFakePorts();
+    const quote = { address: '0x0000000000000000000000000000000000000d02', symbol: 'USDG', decimals: 6 } as const;
+    const second = '0x0000000000000000000000000000000000000b02';
+    ports.marketData.listBaskets = async () => [BASKET_REF, { ...BASKET_REF, address: second }];
+    ports.pool.readPool = async (basket) => ({ ...samplePool, basket, currencies: [{ ...quote, address: basket, symbol: 'TECH', decimals: 18 }, quote] });
+    const cashReads: string[] = [];
+    ports.trade.balanceOf = async (token) => { if (token === quote.address) { cashReads.push(token); return 40_000_000n; } return 0n; };
+    const seat = await ports.seat.readSeat(BASKET);
+    ports.seat.readSeat = async (basket) => ({ ...seat, auction: { bidder: basket === BASKET ? OWNER : second, amount: 5_000_000n, end: seat.now + 100 } });
+    const result = await listPortfolio(ports, OWNER, []);
+    expect(result.cash).toEqual([{ token: quote, amount: 40_000_000n }]);
+    expect(result.escrow).toEqual([{ token: quote, amount: 5_000_000n }]);
+    expect(cashReads).toHaveLength(1);
   });
 
   it('has nothing to collect when the seat reads are empty', async () => {

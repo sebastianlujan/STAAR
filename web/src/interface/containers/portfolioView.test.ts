@@ -89,7 +89,21 @@ describe('capitalOf', () => {
     expect(capital.note).toContain('Known');
   });
 
+  it('includes cash and pending escrow once without treating escrow as earnings', () => {
+    const capital = capitalOf({ ...book, cash: [{ token: USDG, amount: 40_000_000n }], escrow: [{ token: USDG, amount: 5_000_000n }] });
+    expect(capital.total).toBe('45 USDG');
+    expect(capital.parts.map((part) => [part.label, part.amount])).toEqual([['Cash', '40 USDG'], ['Bid escrow', '5 USDG']]);
+    expect(isEmptyPortfolio({ ...book, cash: [{ token: USDG, amount: 1n }] })).toBe(false);
+  });
+
   it('says Unknown when nothing has a read price', () => {
     expect(capitalOf(book).total).toBe('Unknown');
+  });
+
+  it('includes verified LP principal without counting unavailable accrued fees', () => {
+    const capital = capitalOf({ ...book, cash: [{ token: USDG, amount: 40_000_000n }], positions: [{ basket: BASKET, symbol: 'TECH', tick: 0, positions: [], principal: { token: USDG, amount: 20_000_000n } }] });
+    expect(capital.total).toBe('60 USDG');
+    expect(capital.parts.map((part) => [part.label, part.amount])).toEqual([['Cash', '40 USDG'], ['LP positions', '20 USDG']]);
+    expect(capital.note).toContain('fees are unavailable and excluded');
   });
 });
