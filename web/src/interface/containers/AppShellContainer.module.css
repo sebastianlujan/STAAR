@@ -56,3 +56,30 @@
     margin-top: 30px;
   }
 }
+
+.offline {
+  margin-bottom: 24px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-left: 2px solid var(--coral);
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.offline strong {
+  color: var(--ink);
+}
+
+.offline p {
+  margin: 7px 0;
+}
+
+.offline button {
+  min-height: 40px;
+  padding: 7px 12px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: transparent;
+  color: var(--ice);
+  cursor: pointer;
+}

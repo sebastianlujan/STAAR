@@ -45,13 +45,13 @@ describe('detectSource', () => {
 
   it('refuses a foreign rpc without calling it', async () => {
     const env = envOf({ '/config.json': json({ ...complete, rpc: 'https://evil.example/rpc' }) });
-    expect(await detectSource(env)).toEqual({ kind: 'demo', reason: 'rpc-not-allowed' });
+    expect(await detectSource(env)).toMatchObject({ kind: 'unavailable', reason: 'rpc-not-allowed' });
     expect(env.calls).toEqual([`GET ${ORIGIN}/config.json`]);
   });
 
-  it('falls back when the rpc is unreachable or answers a different chain', async () => {
-    expect(await reason({ '/config.json': json(complete) })).toEqual({ kind: 'demo', reason: 'rpc-unreachable' });
-    expect(await reason({ '/config.json': json(complete), '/rpc': chain('0x1') })).toEqual({ kind: 'demo', reason: 'chain-mismatch' });
+  it('retains a configured fork offline and blocks a different chain instead of replacing it with examples', async () => {
+    expect(await reason({ '/config.json': json(complete) })).toMatchObject({ kind: 'fork', health: 'offline', config: { chainId: complete.chainId } });
+    expect(await reason({ '/config.json': json(complete), '/rpc': chain('0x1') })).toMatchObject({ kind: 'unavailable', reason: 'chain-mismatch' });
   });
 
   it('chooses the fork only when the same-origin rpc reports the configured chain', async () => {
@@ -73,9 +73,11 @@ describe('compose', () => {
     expect(services.ports.shortMarket.capability('short')).toBe('preview');
   });
 
-  it('keeps demo data on a chain mismatch', async () => {
-    const mismatch = await compose(envOf({ '/config.json': json(complete), '/rpc': chain('0x1') }));
-    expect(mismatch.source).toMatchObject({ kind: 'demo', reason: 'chain-mismatch' });
+  it('never substitutes a demo account when a configured chain fails validation', async () => {
+    await expect(compose(envOf({ '/config.json': json(complete), '/rpc': chain('0x1') }))).rejects.toThrow('chain-mismatch');
+    const offline = await compose(envOf({ '/config.json': json(complete) }));
+    expect(offline.source).toMatchObject({ kind: 'fork', chainId: complete.chainId });
+    expect(offline.scenario).toBeNull();
   });
 
   it('builds the fork ports for a healthy fork, with no scenario and a health watch', async () => {

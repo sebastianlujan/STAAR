@@ -30,15 +30,15 @@ export type ForkAdapters = {
   dispose: () => void;
 };
 
-export type ForkBrowser = { origin: string; fetch: typeof fetch; ethereum: Eip1193 | undefined };
+export type ForkBrowser = { origin: string; fetch: typeof fetch; ethereum: Eip1193 | undefined; initialHealth?: Health };
 
 // every port takes the basket per call; isComplete guarantees all baskets share this one hook and seat
-export function createForkAdapters(config: ForkConfig, { origin, fetch, ethereum }: ForkBrowser, transport: Transport = forkTransport(config.rpc, origin)): ForkAdapters {
+export function createForkAdapters(config: ForkConfig, { origin, fetch, ethereum, initialHealth }: ForkBrowser, transport: Transport = forkTransport(config.rpc, origin)): ForkAdapters {
   const [first] = config.baskets;
   if (first === undefined) throw new Error('config lists no basket');
   const { hook, seat } = first;
   const client = createForkClient(transport);
-  const ticker = createForkBlockTicker({ client });
+  const ticker = createForkBlockTicker({ client, initialHealth });
   const snapshot = createForkSnapshot({ client, hook, oracle: config.oracle });
   const storage = createForkStorage({ client, oracle: config.oracle, seat });
   const keys = createPoolKeys(client, hook, config.baskets);

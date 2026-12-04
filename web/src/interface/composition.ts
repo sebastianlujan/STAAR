@@ -22,7 +22,13 @@ export type DataSource =
 export type ContractEntry = { label: string; address: Address };
 export type AppServices = { source: DataSource; ports: Ports; wallet: WalletPort; positions: PositionStore; scenario: ScenarioPort | null; contracts: readonly ContractEntry[]; dispose: () => void };
 export type ComposeEnv = { origin: string; fetch: typeof fetch; seed: number; ethereum?: Eip1193; storage?: Pick<Storage, 'getItem' | 'setItem'> };
-export type Detection = { kind: 'fork'; config: ForkConfig } | { kind: 'demo'; reason: DemoReason };
+export type Detection = { kind: 'fork'; config: ForkConfig; health: 'live' | 'offline' } | { kind: 'demo'; reason: DemoReason } | { kind: 'unavailable'; config: ForkConfig; reason: 'rpc-not-allowed' | 'chain-mismatch' };
+
+export class ConfiguredForkUnavailable extends Error {
+  constructor(readonly chainName: string, readonly reason: string) {
+    super(`${chainName} is unavailable: ${reason}`);
+  }
+}
 
 const DEFAULT_SEED = 42;
 const CONFIG_TIMEOUT_MS = 3000;
@@ -72,19 +78,20 @@ export async function detectSource(env: ComposeEnv): Promise<Detection> {
   if (!parsed.ok) return { kind: 'demo', reason: 'config-invalid' };
   const { config } = parsed;
   if (!isComplete(config)) return { kind: 'demo', reason: 'config-incomplete' };
-  if (!isAllowedRpcUrl(config.rpc, env.origin)) return { kind: 'demo', reason: 'rpc-not-allowed' };
+  if (!isAllowedRpcUrl(config.rpc, env.origin)) return { kind: 'unavailable', config, reason: 'rpc-not-allowed' };
   const chainId = await chainIdOf(env, new URL(config.rpc, env.origin));
-  if (chainId === null) return { kind: 'demo', reason: 'rpc-unreachable' };
-  return chainMismatch(chainId, config.chainId) ? { kind: 'demo', reason: 'chain-mismatch' } : { kind: 'fork', config };
+  if (chainId === null) return { kind: 'fork', config, health: 'offline' };
+  return chainMismatch(chainId, config.chainId) ? { kind: 'unavailable', config, reason: 'chain-mismatch' } : { kind: 'fork', config, health: 'live' };
 }
 
 export async function compose(env: ComposeEnv): Promise<AppServices> {
   const detection = await detectSource(env);
+  if (detection.kind === 'unavailable') throw new ConfiguredForkUnavailable(detection.config.chainName, detection.reason);
   const positions = createPositionStore(env.storage ?? createMemoryStorage());
   if (detection.kind === 'fork') {
     const { config } = detection;
     const { createForkAdapters } = await import('../infrastructure/fork/index');
-    const fork = createForkAdapters(config, { origin: env.origin, fetch: env.fetch, ethereum: env.ethereum });
+    const fork = createForkAdapters(config, { origin: env.origin, fetch: env.fetch, ethereum: env.ethereum, initialHealth: detection.health });
     return {
       source: { kind: 'fork', chainId: config.chainId, chainName: config.chainName, watchHealth: fork.watchHealth },
       ports: { ...fork.ports, shortMarket: createPreviewShortMarket(fork.ports) },

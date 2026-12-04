@@ -4,7 +4,7 @@ import type { ForkClient } from './client';
 export type Health = 'live' | 'offline';
 export type Schedule = (tick: () => void, everyMs: number) => () => void;
 export type BlockTicker = { onBlock(listener: (block: bigint) => void): Unsubscribe; watchHealth: Watch<Health> };
-export type TickerOptions = { client: ForkClient; schedule?: Schedule; everyMs?: number };
+export type TickerOptions = { client: ForkClient; schedule?: Schedule; everyMs?: number; initialHealth?: Health };
 
 const POLL_MS = 10_000;
 const MAX_FAILURES = 3;
@@ -14,13 +14,13 @@ const everyMs: Schedule = (tick, ms) => {
   return () => clearInterval(id);
 };
 
-export function createForkBlockTicker({ client, schedule = everyMs, everyMs: period = POLL_MS }: TickerOptions): BlockTicker {
+export function createForkBlockTicker({ client, schedule = everyMs, everyMs: period = POLL_MS, initialHealth = 'live' }: TickerOptions): BlockTicker {
   const blockListeners = new Set<(block: bigint) => void>();
   const healthListeners = new Set<(health: Health) => void>();
   let stop: (() => void) | null = null;
   let last: bigint | null = null;
   let failures = 0;
-  let health: Health = 'live';
+  let health: Health = initialHealth;
   let polling = false;
 
   const setHealth = (next: Health) => {
