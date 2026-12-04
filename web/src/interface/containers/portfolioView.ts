@@ -63,9 +63,9 @@ export function capitalOf({ holdings, positions, owed, refund, feeClaims }: Port
   const same = (t: { address: Address }) => t.address.toLowerCase() === token.address.toLowerCase();
   const sum = (items: readonly Collectable[]) => items.filter((c) => same(c.token)).reduce((total, c) => total + c.amount, 0n);
   const raw = [
-    { label: 'Basket holdings', amount: holdings.reduce((total, h) => total + (h.value && same(h.value.token) ? h.value.amount : 0n), 0n) },
+    { label: 'Baskets', amount: holdings.reduce((total, h) => total + (h.value && same(h.value.token) ? h.value.amount : 0n), 0n) },
     { label: 'Outbid refund', amount: refund && same(refund.token) ? refund.amount : 0n },
-    { label: 'Unclaimed fees', amount: sum(feeClaims) },
+    { label: 'Unclaimed', amount: sum(feeClaims) },
   ].filter((part) => part.amount > 0n);
   const total = raw.reduce((t, p) => t + p.amount, 0n);
   const unpriced = holdings.some((h) => !h.value) || positions.length > 0 || owed.length > 0 || feeClaims.some((c) => !same(c.token));

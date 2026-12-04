@@ -7,7 +7,12 @@
   border-radius: var(--radius-lg);
   background: var(--panel);
   color: var(--ink);
+  font: 400 14px/1.5 var(--font-sans), system-ui, sans-serif;
   font-variant-numeric: tabular-nums;
+}
+
+.wide {
+  width: min(760px, calc(100vw - 2 * var(--space-4)));
 }
 
 .dialog::backdrop {
@@ -16,6 +21,7 @@
 
 .dialog h2 {
   margin: 0;
+  font-family: var(--font-sans), system-ui, sans-serif;
   font-size: 21px;
   font-weight: 500;
 }
@@ -114,6 +120,7 @@
 
 .actions > * {
   flex: 1;
+  font-size: 12px;
 }
 
 .link {

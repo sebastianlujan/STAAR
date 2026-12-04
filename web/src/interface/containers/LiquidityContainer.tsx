@@ -24,7 +24,7 @@ async function settled(send: Promise<TxResult>, after: (hash: Hex) => unknown): 
 
 const INITIAL: LiquidityDraft = { range: 'narrow', amounts: ['', ''], positionId: '' };
 
-export function LiquidityContainer({ row, tab }: { row: EarnRow; tab: 'Add' | 'Remove' }) {
+export function LiquidityContainer({ row, tab, onClose }: { row: EarnRow; tab: 'Add' | 'Remove'; onClose: () => void }) {
   const services = useServices();
   const [draft, setDraft] = useState<LiquidityDraft>(INITIAL);
   const flow = useTxFlow();
@@ -60,6 +60,8 @@ export function LiquidityContainer({ row, tab }: { row: EarnRow; tab: 'Add' | 'R
     <LiquidityForm
       preview={preview}
       tab={tab}
+      pool={row.symbol}
+      onClose={onClose}
       capability={simulated ? 'live' : gateOf(pool.capability('addRemove'))}
       simulated={simulated}
       symbols={[currencies[0].symbol, currencies[1].symbol]}

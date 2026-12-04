@@ -1,15 +1,17 @@
-import { Button } from '../atoms/Button';
-import { ComingSoon, type GateState } from '../atoms/ComingSoon';
+import type { GateState } from '../atoms/ComingSoon';
 import { AmountField } from '../molecules/AmountField';
 import { CapabilityGate } from '../molecules/CapabilityGate';
 import { PositionItem, type PositionItemProps } from '../molecules/PositionItem';
 import { TxStatus, type TxStatusProps } from '../molecules/TxStatus';
+import { DialogActions, DialogError, DialogHead, DialogNote } from './TradeTicketDialog';
 import styles from './LiquidityForm.module.css';
 
 export type RangeOption = { value: string; label: string };
 export type Funds = { balance: string; half: () => void; max: () => void };
 export type LiquidityFormProps = {
   tab: 'Add' | 'Remove';
+  pool: string;
+  onClose: () => void;
   capability: GateState;
   simulated?: boolean;
   symbols: readonly [string, string];
@@ -36,66 +38,30 @@ function Deposit({ symbol, value, onChange, funds }: { symbol: string; value: st
       <AmountField label={`${symbol} to deposit (max)`} unit={symbol} value={value} onChange={onChange} hint={funds?.balance} />
       {funds ? (
         <div className={styles.fill}>
-          <Button variant="ghost" onClick={funds.half}>
+          <button type="button" onClick={funds.half}>
             Half
-          </Button>
-          <Button variant="ghost" onClick={funds.max}>
+          </button>
+          <button type="button" onClick={funds.max}>
             Max
-          </Button>
+          </button>
         </div>
       ) : null}
     </>
   );
 }
 
-export function LiquidityForm({ tab, capability, simulated = false, symbols, ranges, range, onRange, amounts, onAmount, funds = [null, null], rangeNote, add, positions, positionId, onPositionId, remove, busy, status, preview }: LiquidityFormProps) {
-  return (
-    <CapabilityGate capability={capability}>
-      <div className={styles.form}>
-        {tab === 'Add' ? (
-          <section className={styles.column} aria-label="Add liquidity">
-            <h3>Add liquidity</h3>
-            <label className={styles.select}>
-              <span>Range</span>
-              <select value={range} onChange={(event) => onRange(event.target.value)}>
-                {ranges.map(({ value, label }) => (
-                  <option key={value} value={value}>
-                    {label}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <Deposit symbol={symbols[0]} value={amounts[0]} onChange={(value) => onAmount(0, value)} funds={funds[0]} />
-            <Deposit symbol={symbols[1]} value={amounts[1]} onChange={(value) => onAmount(1, value)} funds={funds[1]} />
-            <p className={styles.range} data-in-range={rangeNote.inRange}>
-              {rangeNote.text}
-            </p>
-            {preview ? (
-              <>
-                <div className={styles.reviewTitle}>Review the transfer</div>
-                <dl className={styles.review}>
-                  {preview.lines.map(({ label, value }) => (
-                    <div key={label}>
-                      <dt>{label}</dt>
-                      <dd>{value}</dd>
-                    </div>
-                  ))}
-                </dl>
-                <p className={styles.hint}>This moves principal only. It does not generate income by itself.</p>
-                {preview.error ? (
-                  <p className={styles.error} role="alert">
-                    {preview.error}
-                  </p>
-                ) : null}
-              </>
-            ) : null}
-            <Button disabled={add.disabled} loading={busy} onClick={add.onClick}>
-              Add liquidity
-            </Button>
-          </section>
-        ) : (
-          <section className={styles.column} aria-label="Remove liquidity">
-            <h3>Remove liquidity</h3>
+// the Add / Withdraw liquidity dialog body, laid out as the prototype's liquidity modal
+export function LiquidityForm(props: LiquidityFormProps) {
+  const { tab, pool, onClose, capability, simulated = false, symbols, ranges, range, onRange, amounts, onAmount, funds = [null, null], rangeNote, add, positions, positionId, onPositionId, remove, busy, status, preview } = props;
+  const mark = simulated ? 'SIMULATION' : 'LIQUIDITY';
+  const cancel = { label: 'Cancel', onClick: onClose };
+  if (tab === 'Remove')
+    return (
+      <>
+        <DialogHead mark={mark} title={`Withdraw ${pool} liquidity`} closeLabel="Close withdrawal" onClose={onClose} />
+        <CapabilityGate capability={capability}>
+          <div className={styles.form}>
+            <DialogNote>{simulated ? 'Move example LP principal back to cash. Earned fees remain separate.' : 'Withdraw a position in full to your wallet, with its collected fees.'}</DialogNote>
             {positions.length === 0 ? (
               <p className={styles.hint}>Positions you add from this browser are listed here.</p>
             ) : (
@@ -105,19 +71,57 @@ export function LiquidityForm({ tab, capability, simulated = false, symbols, ran
                 ))}
               </ul>
             )}
-            <label className={styles.select}>
-              <span>Or enter a position token id</span>
+            <label className={styles.field}>
+              <span>Position token id</span>
               <input inputMode="numeric" autoComplete="off" placeholder="e.g. 42" value={positionId} onChange={(event) => onPositionId(event.target.value)} />
             </label>
-            <p className={styles.hint}>Exits never freeze: removal stays open even when swaps are paused.</p>
-            <Button variant="ghost" disabled={remove.disabled} loading={busy} onClick={remove.onClick}>
-              Remove all
-            </Button>
-          </section>
-        )}
-      </div>
-      {status ? <TxStatus {...status} /> : null}
-      {simulated ? <ComingSoon capability="demo" /> : null}
-    </CapabilityGate>
+            <p className={styles.hint}>Withdrawals stay open even when swaps are paused.</p>
+            {status ? <TxStatus {...status} /> : null}
+            <DialogActions back={cancel} next={{ label: simulated ? 'Simulate withdrawal' : busy ? 'Withdrawing…' : 'Withdraw', ...remove }} />
+          </div>
+        </CapabilityGate>
+      </>
+    );
+  return (
+    <>
+      <DialogHead mark={mark} title={`Add ${pool} liquidity`} closeLabel="Close deposit" onClose={onClose} />
+      <CapabilityGate capability={capability}>
+        <div className={styles.form}>
+          <DialogNote>{simulated ? 'Choose an amount, check the example transfer below, then simulate your deposit.' : 'Choose a range and amounts, check the transfer below, then confirm in your wallet.'}</DialogNote>
+          <label className={styles.field}>
+            <span>1. Range</span>
+            <select value={range} onChange={(event) => onRange(event.target.value)}>
+              {ranges.map(({ value, label }) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <Deposit symbol={symbols[0]} value={amounts[0]} onChange={(value) => onAmount(0, value)} funds={funds[0]} />
+          <Deposit symbol={symbols[1]} value={amounts[1]} onChange={(value) => onAmount(1, value)} funds={funds[1]} />
+          <p className={styles.range} data-in-range={rangeNote.inRange}>
+            {rangeNote.text}
+          </p>
+          {preview ? (
+            <>
+              <div className={styles.reviewTitle}>2. Review the {simulated ? 'example ' : ''}transfer</div>
+              <dl className={styles.review}>
+                {preview.lines.map(({ label, value }) => (
+                  <div key={label}>
+                    <dt>{label}</dt>
+                    <dd>{value}</dd>
+                  </div>
+                ))}
+              </dl>
+              <p className={styles.hint}>This moves principal only. It does not generate income by itself.</p>
+              {preview.error ? <DialogError>{preview.error}</DialogError> : null}
+            </>
+          ) : null}
+          {status ? <TxStatus {...status} /> : null}
+          <DialogActions back={cancel} next={{ label: simulated ? 'Simulate deposit' : busy ? 'Adding…' : 'Add liquidity', ...add }} />
+        </div>
+      </CapabilityGate>
+    </>
   );
 }

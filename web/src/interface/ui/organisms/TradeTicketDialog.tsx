@@ -8,10 +8,10 @@ import styles from './TradeTicketDialog.module.css';
 
 export type TxPhase = { kind: 'review' } | { kind: 'pending'; text: string } | { kind: 'success'; text: string | null } | { kind: 'error'; text: string };
 
-export type TradeTicketDialogProps = { open: boolean; label: string; onClose: () => void; children: ReactNode };
+export type TradeTicketDialogProps = { open: boolean; label: string; onClose: () => void; wide?: boolean; children: ReactNode };
 
 // native modal dialog: showModal traps focus, Escape fires close
-export function TradeTicketDialog({ open, label, onClose, children }: TradeTicketDialogProps) {
+export function TradeTicketDialog({ open, label, onClose, wide = false, children }: TradeTicketDialogProps) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const dialog = ref.current;
@@ -20,7 +20,7 @@ export function TradeTicketDialog({ open, label, onClose, children }: TradeTicke
     if (!open && dialog.open) dialog.close();
   }, [open]);
   return (
-    <dialog ref={ref} className={styles.dialog} aria-label={label} onClose={onClose}>
+    <dialog ref={ref} className={wide ? `${styles.dialog} ${styles.wide}` : styles.dialog} aria-label={label} onClose={onClose}>
       {open ? children : null}
     </dialog>
   );
@@ -160,12 +160,13 @@ export type InKindFormProps = {
   disabled: boolean;
   onReview: () => void;
   onClose: () => void;
+  simulated?: boolean;
 };
 
-export function InKindForm({ symbol, mode, onMode, shares, onShares, legs, invalid, value, reason, disabled, onReview, onClose }: InKindFormProps) {
+export function InKindForm({ simulated = false, symbol, mode, onMode, shares, onShares, legs, invalid, value, reason, disabled, onReview, onClose }: InKindFormProps) {
   return (
     <>
-      <DialogHead mark="UNDERLYING ASSETS" title="Create or redeem shares" closeLabel="Close underlying assets" onClose={onClose} />
+      <DialogHead mark={simulated ? 'UNDERLYING ASSETS · SIMULATION' : 'UNDERLYING ASSETS'} title="Create or redeem shares" closeLabel="Close underlying assets" onClose={onClose} />
       <DialogNote>Supply the fixed underlying quantities to mint shares, or redeem shares for those assets. This is separate from trading for USDG.</DialogNote>
       <div className={styles.kindTabs} role="group" aria-label="Underlying asset operation">
         <button type="button" aria-pressed={mode === 'mint'} onClick={() => onMode('mint')}>
