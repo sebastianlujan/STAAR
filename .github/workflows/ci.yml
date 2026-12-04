@@ -117,8 +117,8 @@ jobs:
           BASE: ${{ github.event.pull_request.base.sha }}
           HEAD: ${{ github.event.pull_request.head.sha }}
         run: |
-          # generated lockfiles do not count
-          ex=(':(exclude,glob)**/pnpm-lock.yaml' ':(exclude,glob)**/uv.lock' ':(exclude,glob)**/foundry.lock')
+          # generated lockfiles and static html builds do not count
+          ex=(':(exclude,glob)**/pnpm-lock.yaml' ':(exclude,glob)**/uv.lock' ':(exclude,glob)**/foundry.lock' ':(exclude,glob)web/public/*.html')
           count() { awk '{ s += ($1 == "-" ? 0 : $1) + ($2 == "-" ? 0 : $2) } END { print s + 0 }'; }
           pr=$(git diff --numstat "$BASE...$HEAD" -- . "${ex[@]}" | count)
           echo "PR: $pr lines"
