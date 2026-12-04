@@ -3,19 +3,17 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import { watchBasketExplainer } from '../../application/use-cases/explainerView';
+import { feeText } from '../../domain/fee';
 import { bandOf } from '../../domain/grade';
 import type { Address } from '../../domain/types';
 import { Icon } from '../ui/atoms/Icon';
 import { Skeleton } from '../ui/atoms/Skeleton';
 import { Disclosure } from '../ui/molecules/Disclosure';
 import { BasketHeader } from '../ui/organisms/BasketHeader';
-import { FaqChips } from '../ui/organisms/FaqChips';
-import { RiskGradeCard } from '../ui/organisms/RiskGradeCard';
 import type { TradeSide } from '../ui/organisms/TradeCard';
 import { BasketChartContainer } from './BasketChartContainer';
 import { basketHeaderProps, type Scrub } from './basketHeaderProps';
 import { BasketExplainersContainer } from './BasketExplainersContainer';
-import { MoneyFlowContainer } from './MoneyFlowContainer';
 import { TradePanelContainer } from './TradePanelContainer';
 import { isFrozen } from './ticketView';
 import { useNav, useRisk } from './useBasket';
@@ -78,9 +76,17 @@ export function BasketContainer({ address, side }: { address: Address; side?: Tr
           {explainer.status === 'ready' ? <BasketExplainersContainer address={address} legs={explainer.value.legs} /> : null}
           <div className={styles.gradeDetails}>
             <Disclosure title={letter ? `What does grade ${letter} mean?` : 'How the risk grade works'} className={styles.howItWorks}>
-            {explainer.status === 'ready' ? <RiskGradeCard grade={risk.value.grade} reason={explainer.value.reason} samples={explainer.value.samples} /> : null}
-            <MoneyFlowContainer address={address} symbol={nav.value.symbol} />
-            <FaqChips />
+              {letter ? (
+                <p>
+                  The grade summarizes modeled basket volatility. Grade {letter} maps to a {feeText(risk.value.feePips)} swap fee. It does not predict returns or guarantee protection against loss.
+                </p>
+              ) : (
+                <p>The grade summarizes modeled basket volatility and sets the swap fee. It does not predict returns or guarantee protection against loss.</p>
+              )}
+              <p>A worsening grade applies immediately. An improvement waits through the protocol&rsquo;s delay. The grade can also freeze trading when its inputs are stale.</p>
+              <Link href="/app/protocol" className={styles.policy}>
+                View risk and fee policy <span aria-hidden="true">→</span>
+              </Link>
             </Disclosure>
           </div>
         </div>

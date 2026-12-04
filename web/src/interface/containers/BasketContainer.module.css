@@ -33,11 +33,6 @@
   }
 }
 
-.howItWorks {
-  display: grid;
-  gap: var(--space-4);
-}
-
 .more {
   display: flex;
   flex-wrap: wrap;
@@ -126,9 +121,25 @@
 }
 
 .howItWorks {
+  max-width: 650px;
   padding: 8px 0 24px;
   font-size: 12px;
+  line-height: 1.8;
   color: var(--muted);
+}
+
+.howItWorks p {
+  margin: 0 0 14px;
+}
+
+.policy {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  color: var(--ice);
+  font-weight: 600;
+  text-decoration: none;
 }
 
 @media (max-width: 719px) {
