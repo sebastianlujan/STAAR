@@ -203,3 +203,111 @@ Priority order:
 ML is premature without a defensible training dataset and execution feedback. If used later, it should first estimate observable quantities such as volatility, arrival elasticity or settlement uncertainty, beat transparent baselines out of sample, and operate within deterministic limits. It cannot replace collateral, conservation or a viable source of surplus.
 
 **No mathematical breakthrough or all-role Pareto improvement was established at the tested fixed parameters.** The useful result is narrower and actionable: dynamic fees alone barely change seated LP inventory outcomes here; actual surplus recapture can help but needs collateral and execution rights; robust allocation reduces some exposure risk but leaves substantial tails. The next experiment should test the economic and benchmark constraints that this study exposed.
+
+## 9. Follow-up: Markowitz, Avellaneda-Stoikov and Minkowski together
+
+**These are complementary layers, not three interchangeable yield strategies.** Markowitz changes which risks the basket holds; an AS-inspired rule changes how inventory is priced; Minkowski trade-set aggregation tells a router how to combine existing liquidity. We tested all eight on/off combinations in a new experiment rather than adding their separate headline gains together.
+
+The result favors **Markowitz plus actual route optimization as the first combined prototype**. The bounded AS fee control did not add material LP benefit in this architecture and at these parameters. That is a result about this fee-only approximation and already-arbitraged CP pools, not a rejection of the full Avellaneda-Stoikov model.
+
+### A fair eight-arm experiment
+
+The new files are `combined_model.py`, `run_combined.py`, `test_combined.py`, and `results/combined/`. The original model and results remain intact. We ran **5,600 policy/path evaluations**: 200 shared test paths for each normal liquidity regime and 60 paths per stress. Every path lasts 30 synthetic sessions. There are ten tail paths in normal 95% CVaR estimates and three in each stress estimate.
+
+- **M, Markowitz:** fit a shrinkage covariance on 252 training observations only, then choose a long-only minimum-variance allocation on the declared 5% grid. The selected risky weights are 50% QQQ, 15% NVDA and 35% TSLA. Both M-on and M-off retain the same 20% cash and 80% risky exposure. Both start with an already-formed basket; initial construction costs are excluded for both. Units then remain fixed, so no free continuous rebalancing is introduced.
+- **A, AS-inspired control:** a bounded directional output-fee skew responds to inventory and lagged return variance. Gamma=100 and a one-session horizon are fixed before test evaluation; the initial variance comes from the training covariance. There is no fitted arrival-intensity model, HJB solution, negative fee or extra volatility surcharge in this experiment.
+- **K, Minkowski/routing:** choose the optimal split across two existing finite CP venues, including a fixed $0.50 cost for each venue used and a per-venue input capacity of 10% of its current reserve. K-off has access to exactly the same venues, capital and capacities, but selects the best feasible single venue.
+
+All arms share the same underlying three-asset innovations, potential order sizes and sides, and reservation tolerances. Basket composition changes the basket price, so **each LP is compared with its own basket/USD HODL benchmark**. For initial risky weights w and cash fraction c=0.2,
+
+\[
+P_w(t)=P_0\left[c+(1-c)\sum_iw_i\frac{S_i(t)}{S_i(0)}\right].
+\]
+
+STARR begins with $1m liquidity. The outside venue has either $1m total liquidity (**comparable**) or $200m (**deep**, with a $100m quote reserve matching the earlier impact denominator). Both venues retain reserve state and charge output fees into separate claims; explicit arbitrage transactions, traders, fee owners and gas sinks are reconciled. This is a new consistent two-venue model, so its levels should not be directly compared with the earlier one-venue/unseated-compounding experiment.
+
+The STARR base fee and gross rent remain fixed across M-on and M-off to isolate the three factors. An actual grade-aware fee/rent recalibration is a separate design question. Traders use the current observable reference for quote limits; costs are subsequently measured at the model's current fair value. Costs are reported alongside fill rates because the sets of executed orders differ. No rejected order is presented as a free execution.
+
+**Accounting snapshot:** the models use gross LP rent from the pre-keeper design at `dcaa5f6`; the complete hash is in `accounting_scope.json`. The repository advanced during this follow-up; the combined run's HEAD is recorded in its metadata. Current keeper code can deduct up to $0.05/hour from rent, or $1.20 per 24-hour session. The tables below preserve the frozen gross-rent experiment. Applying that maximum lowers every arm's 30-session LP return by $36/$1m, or **0.0036 percentage points**. This common adjustment does not change the paired differences, but matters for narrow profit claims and rent feasibility.
+
+### What the mathematics does here
+
+From the AS reservation-price adjustment, write excess inventory as q=eW/P, wealth-scaled risk aversion as gamma=Gamma/W, and price variance as approximately P squared times return variance. The fractional inventory adjustment is
+
+\[
+\delta_t=\Gamma e_t\widehat{\sigma}_{ret,t}^{\,2}\tau,
+\qquad e_t=\frac{x_tP_{obs,t}}{x_tP_{obs,t}+y_t}-\frac12.
+\]
+
+The proposed buy fee is clipped from f0-delta and the sell fee from f0+delta. Gamma, e and fees are dimensionless; return variance is per session and tau is in sessions. The variance estimate updates after the current decision. This preserves the inventory direction of AS while acknowledging that a fee hook does not control two independent limit-order quotes.
+
+For Minkowski aggregation, each venue exposes a feasible set of net token exchanges. Their sum represents attainable aggregate exchanges, before imposing the shared order budget and costs. With a fixed input N and two output-fee CP venues, the executable output boundary is found by
+
+\[
+\max_{0\le a\le N}\ g_1(a)+g_2(N-a)
+-c_1\mathbf{1}_{a>0}-c_2\mathbf{1}_{N-a>0},
+\qquad g_i(z)=\frac{A_i z}{B_i+z}.
+\]
+
+Here A_i=(1-f_i) times the output reserve, B_i is the input reserve, and gas costs c_i are converted to output units using the observable reference. For the two-venue active subset, define d_i=sqrt(A_i B_i). Equal marginal output gives the exact interior candidate
+
+\[
+a^*=\frac{d_1(B_2+N)-d_2B_1}{d_1+d_2}.
+\]
+
+Clamp it to both capacities, and compare it with the feasible single-venue endpoints using the appropriate fixed costs. This is an elementary solution of this two-venue quote problem, not a new theorem. It guarantees weakly better **net quoted output at the same snapshot** because the single-venue candidates remain available. It does not guarantee better future LP wealth after inventories and demand respond. The fixed venue costs require active-subset enumeration; the whole dynamic problem is not asserted to be convex.
+
+![The executable quote boundary: routing uses the same venues and capital as the single-venue baseline, with fixed gas and capacity limits included.](figures/combined/routing_boundary.png)
+
+### Results with comparable outside liquidity
+
+M/A/K denote the factors above. Cost is the marked, volume-weighted cost of **filled** orders. STARR share is its routed retail notional divided by all potential notional. Bidder P&L is for 30 sessions at the unchanged $100.40/day gross rent; it excludes the bidder's own arbitrage strategy.
+
+| Arm | LP 95% tail loss | Filled cost, bps | Fill rate | STARR volume share | Bidder P&L |
+|---|---:|---:|---:|---:|---:|
+| Baseline | 11.088% | 153.57 | 30.10% | 3.61% | $-2,589 |
+| M | 9.696% | 153.27 | 30.17% | 3.84% | $-2,624 |
+| A | 11.088% | 153.64 | 30.08% | 3.56% | $-2,645 |
+| K | 11.087% | 94.69 | 49.71% | 20.85% | $-1,730 |
+| M+A | 9.696% | 153.30 | 30.15% | 3.82% | $-2,663 |
+| M+K | 9.695% | 94.60 | 49.66% | 20.83% | $-1,761 |
+| A+K | 11.087% | 94.78 | 49.73% | 20.86% | $-1,853 |
+| M+A+K | 9.695% | 94.65 | 49.69% | 20.84% | $-1,850 |
+
+**M supplies the risk reduction.** Baseline to M+A+K reduces absolute LP tail loss from 11.088% to 9.695%, about a 12.6% relative reduction. M alone accounts for almost all of this change. It is lower exposure to the modeled high-volatility assets, not a forecast of investment alpha. Mean absolute LP-return improvement has a paired confidence interval crossing zero. LP excess versus each basket's own HODL rises from +0.1479% to +0.1786%; those benchmarks hold different assets and must not be conflated.
+
+**K supplies the trader and flow benefit.** Baseline to M+A+K lowers filled cost by 58.92bps, with paired 95% interval [-59.98,-57.86]bps, and increases fill rate by 19.59 percentage points, interval [19.30,19.88]. The filled-order cohort changes, so these averages are not the same-order guarantee. The separate same-snapshot quote comparison does provide a nonnegative routing gain under the stated objective and costs. STARR's potential-notional share rises from 3.61% to 20.84%, without adding capital exclusively to K.
+
+**A adds little here.** Averaged over the other factors, the AS-inspired switch changes LP wealth by about -$0.31 per $1m, with interval [-$0.75,+$0.13]. It reduces fee-only bidder income by roughly $77. M+K slightly outperforms M+A+K on trader cost and bidder income. Full-range pools are repeatedly arbitraged near their reference price and the seat receives the fees, leaving this fee-only inventory controller little room to improve LP outcomes. A different inventory mandate, concentrated position, quoting architecture or parameter calibration could change that result.
+
+![Combined outcomes on matched paths. M reduces modeled LP exposure risk; K improves execution where liquidity is fragmented. The deep external venue changes the commercial conclusion.](figures/combined/combined_outcomes.png)
+
+### Where the combination does not solve the problem
+
+With the **deep outside venue**, execution already costs about 5.5bps, more than 95% of orders fill, and STARR receives only about 0.07% of potential notional under M+A+K. The routing improvement is approximately 0.001bps. Minkowski optimization correctly routes almost everything elsewhere; it cannot make STARR valuable merely by adding a sophisticated label. Both outside pools are assumed to trade the identical basket, including its alternative M composition. A real router must verify that such liquidity exists or include executable basket mint/redeem and underlying-token routes, with their costs and permissions; changing weights does not create an outside market.
+
+The correlation/crash stress still produces about **17.77% LP tail loss** with M+A+K, versus 19.51% for the comparable-depth baseline. These are 30-session losses on only three tail paths. The combination has not established a safe moderate-risk product. Cash/issuer risk, real token-basket basis, executable hedges, and actual formation/redemption costs remain missing.
+
+The closure stress now does more than the original proxy: the outside venue is unavailable for 48 hours, both modeled arbitrage hedges are disabled, the observable reference is stale, and STARR freezes after the modeled 25-hour grace. It remains a synthetic disruption, not an exchange-calendar replay. Bounds that protect LPs can also remove availability precisely when traders need it.
+
+### Can the seat economics become feasible?
+
+Negative P&L at the fixed rent does not prove the design impossible. A postprocessing screen compares the initial training-based full-range diffusion LVR proxy with the maximum rent supported by mean fee claims after operations. These are **gross-rent intervals before buffers, required returns and keeper costs**, not solved auction equilibria:
+
+| Comparable-depth normal arm | Indicative LP floor/day | Mean fee-only rent ceiling/day | Interval before buffers? |
+|---|---:|---:|---|
+| Baseline | $43.44 | $14.09 | No |
+| M only | $33.03 | $12.94 | No |
+| K only | $43.44 | $42.74 | No |
+| M+K | $33.03 | $41.71 | Yes, narrow |
+| M+A+K | $33.03 | $38.72 | Yes, narrower |
+
+At the current maximum keeper cost, the M-based floor would increase to about **$34.23/day** before any additional uncertainty buffer or risk premium. In the deep-liquidity regime, the M+A+K ceiling is only about $5.74/day against the $33.03 pre-keeper floor: this screen is infeasible there.
+
+The LVR floor is a rebalancing-relative diffusion proxy, not an HODL-profit guarantee. At fee-only mean break-even rent, M+K's gross simulated HODL surplus is only about **$25 per $1m** over 30 sessions; a $36 keeper deduction erases it. That is far too narrow to advertise as sustainable yield. Manager-owned arbitrage, endogenous bidder exit, correlated bad periods, fee/rent recalibration, gas, risk premia and LP capital costs need explicit treatment before any economic claim.
+
+### Product decision from the combined experiment
+
+Prototype **risk-aware basket construction plus a router that proves its quote against the best reachable single venue**. Retain hard inventory and freshness limits, and treat AS fee control as an optional component that must earn its complexity in replay data. Separately redesign rent/fee participation so LP protection and bidder viability can coexist.
+
+The useful mathematical result is a precise composition of three tasks: constrained allocation, inventory-aware quoting, and feasible trade aggregation. The present evidence supports two of those layers in this synthetic setting, with a narrow conditional rent window; it does not establish a new efficient-frontier theorem, deployment readiness, or medium-risk safety.
