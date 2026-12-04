@@ -15,3 +15,4 @@ web/next-env.d.ts
 .venv-analytics/
 sim/allocation/data/
 sim/allocation/__pycache__/
+/.claude/worktrees/
