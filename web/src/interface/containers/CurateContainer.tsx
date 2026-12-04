@@ -1,14 +1,18 @@
 'use client';
 
+import Link from 'next/link';
 import { useState } from 'react';
 import type { CurateRow } from '../../application/use-cases/listCurate';
 import type { Address } from '../../domain/types';
 import { useServices } from '../ServicesProvider';
 import { Skeleton } from '../ui/atoms/Skeleton';
 import { SeatCard } from '../ui/organisms/SeatCard';
-import styles from './EarnContainer.module.css';
+import { Arrow, ws } from '../ui/organisms/Workspace';
+import { formatAmount } from '../../domain/amount';
+import { feeText } from '../../domain/fee';
+import { TERM_SECONDS } from '../../domain/seat';
 import { BidContainer } from './BidContainer';
-import { accountOf, pickedRow, seatCardOf, seatOptionsOf } from './curateView';
+import { accountOf, pickedRow, seatCardOf } from './curateView';
 import { useCurate, useSeatAccount } from './useCurate';
 import { useAdvancing } from './useEarn';
 import { useTxFlow } from './useTxFlow';
@@ -36,29 +40,58 @@ function SeatContainer({ row }: { row: CurateRow }) {
   );
 }
 
-// one seat at a time: each card carries a bid form, so five stacked cards read badly on a phone
+const PILL = { idle: 'Open to bid', open: 'Auction open', ended: 'Awaiting settlement', term: 'Seated' } as const;
+const termText = TERM_SECONDS % 86_400 === 0 ? `${TERM_SECONDS / 86_400} day${TERM_SECONDS === 86_400 ? '' : 's'}` : `${TERM_SECONDS / 3_600} hours`;
+
+// one seat form open at a time: each carries a bid form, so stacked forms read badly on a phone
 export function CurateContainer({ basket }: { basket?: string }) {
   const curate = useCurate();
   const [picked, setPicked] = useState<string | null>(basket ?? null);
   if (curate.status === 'loading') return <Skeleton lines={5} label="Loading seats" />;
   if (curate.status === 'error') return <p role="alert">Seats could not be read. Retrying.</p>;
-  const row = pickedRow(curate.value, picked);
-  if (row === undefined) return <p>No basket seats are live yet.</p>;
+  if (curate.value.length === 0) return <p>No basket seats are live yet.</p>;
+  const open = picked === null ? undefined : pickedRow(curate.value, picked);
   return (
-    <div className={styles.list}>
-      {curate.value.length > 1 ? (
-        <label className={styles.picker}>
-          <span>Basket</span>
-          <select value={row.address} onChange={(e) => setPicked(e.target.value)}>
-            {seatOptionsOf(curate.value).map(({ value, label }) => (
-              <option key={value} value={value}>
-                {label}
-              </option>
-            ))}
-          </select>
-        </label>
-      ) : null}
-      <SeatContainer key={row.address} row={row} />
+    <div>
+      {curate.value.map((row) => {
+        const usdg = row.currencies[1];
+        const expanded = open?.address === row.address;
+        return (
+          <article key={row.address} className={ws.row} aria-label={`${row.symbol} auction`}>
+            <div className={ws.rowTop}>
+              <h3>{row.symbol} auction</h3>
+              <span className={ws.pill}>{PILL[row.epoch.kind]}</span>
+            </div>
+            <dl className={ws.facts}>
+              <div>
+                <dt>Starting rent floor</dt>
+                <dd>{`${formatAmount(row.floor.amount, usdg.decimals, 2)} ${usdg.symbol}`}</dd>
+              </div>
+              <div>
+                <dt>Seat term</dt>
+                <dd>{termText}</dd>
+              </div>
+              <div>
+                <dt>Swap fee received</dt>
+                <dd>{feeText(row.gradeFeePips)}</dd>
+              </div>
+            </dl>
+            <div className={ws.rowAction}>
+              <button type="button" className={ws.button} aria-pressed={expanded} onClick={() => setPicked(expanded ? null : row.address)}>
+                Review bid
+              </button>
+              <Link className={`${ws.textButton} ${ws.push}`} href={`/app/b/${row.address}`}>
+                Inspect basket <Arrow />
+              </Link>
+            </div>
+            {expanded ? (
+              <div className={ws.panel}>
+                <SeatContainer row={row} />
+              </div>
+            ) : null}
+          </article>
+        );
+      })}
     </div>
   );
 }

@@ -9,11 +9,11 @@ describe('BasketExplainers', () => {
   it('shows each leg with its capital and risk share as text', () => {
     const out = html(0.72);
     expect(out).toContain('NVDA');
-    expect(out).toContain('60.0% capital · 72.0% risk');
+    expect(out).toMatch(/60.0%.*72.0%/);
     expect(out).not.toContain('Fee by grade');
   });
 
   it('says when a risk share is unknown instead of drawing one', () => {
-    expect(html(null)).toContain('risk n/a');
+    expect(html(null)).toContain('n/a');
   });
 });

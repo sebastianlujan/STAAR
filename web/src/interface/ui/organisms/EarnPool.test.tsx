@@ -18,7 +18,7 @@ const props: EarnPoolProps = {
 describe('EarnPool', () => {
   it('closed, shows a compact row with Add and Remove tabs, and no yield figure', () => {
     const html = renderToStaticMarkup(<EarnPool {...props} />);
-    for (const text of ['B · 0.127%', '>Add<', '>Remove<']) expect(html).toContain(text);
+    for (const text of ['0.127%', 'LP income now', '>Add liquidity<', '>Remove liquidity<']) expect(html).toContain(text);
     for (const text of ['Nasdaq-100', 'Pool details', 'Expert']) expect(html).not.toContain(text);
     expect(html).not.toMatch(/AP[RY]|yield/i);
     expect(html).not.toContain('Demo data');
@@ -30,6 +30,6 @@ describe('EarnPool', () => {
         <p>form</p>
       </EarnPool>,
     );
-    for (const text of ['Nasdaq-100', '>QQQ<', '>NVDA<', '<p>form</p>', 'Seat holder', 'Pool details', '+0.50%', 'Expert', 'aria-pressed="true">Remove<']) expect(html).toContain(text);
+    for (const text of ['Nasdaq-100', '>QQQ<', '>NVDA<', '<p>form</p>', 'Seat holder', 'Pool details', '+0.50%', 'Expert', 'aria-pressed="true">Remove liquidity<']) expect(html).toContain(text);
   });
 });

@@ -4,7 +4,6 @@ import { useEffect, useRef, useState } from 'react';
 import type { EarnRow } from '../../application/use-cases/listEarn';
 import { Skeleton } from '../ui/atoms/Skeleton';
 import { EarnPool, type PoolTab } from '../ui/organisms/EarnPool';
-import { FaqChips } from '../ui/organisms/FaqChips';
 import { LiquidityContainer } from './LiquidityContainer';
 import { earnPoolOf } from './earnView';
 import styles from './EarnContainer.module.css';
@@ -32,8 +31,7 @@ export function EarnContainer({ basket }: { basket?: string }) {
   if (earn.status === 'error') return <p role="alert">Pools could not be read. Retrying.</p>;
   if (earn.value.length === 0) return <p>No basket pools are live yet.</p>;
   return (
-    <div className={styles.list}>
-      <FaqChips />
+    <div>
       {earn.value.map((row) => (
         <EarnPoolContainer key={row.address} row={row} focused={row.address.toLowerCase() === basket?.toLowerCase()} />
       ))}

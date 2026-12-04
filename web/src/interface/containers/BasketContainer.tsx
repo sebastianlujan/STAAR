@@ -3,10 +3,10 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import { watchBasketExplainer } from '../../application/use-cases/explainerView';
+import { bandOf } from '../../domain/grade';
 import type { Address } from '../../domain/types';
 import { Skeleton } from '../ui/atoms/Skeleton';
 import { Disclosure } from '../ui/molecules/Disclosure';
-import { StatusStrip } from '../ui/molecules/StatusStrip';
 import { BasketHeader } from '../ui/organisms/BasketHeader';
 import { FaqChips } from '../ui/organisms/FaqChips';
 import { RiskGradeCard } from '../ui/organisms/RiskGradeCard';
@@ -17,10 +17,12 @@ import { BasketExplainersContainer } from './BasketExplainersContainer';
 import { MoneyFlowContainer } from './MoneyFlowContainer';
 import { ShortPreviewContainer } from './ShortPreviewContainer';
 import { TradePanelContainer } from './TradePanelContainer';
-import { isFrozen } from './ticketView';
 import { useNav, useRisk } from './useBasket';
 import { useWatched } from './useWatched';
 import styles from './BasketContainer.module.css';
+
+// band text per grade letter, read from the domain thresholds (sigma as a WAD)
+const BANDS = { A: bandOf(0n)[1], B: bandOf(12n * 10n ** 16n)[1], C: bandOf(20n * 10n ** 16n)[1], D: bandOf(30n * 10n ** 16n)[1] };
 
 export function BasketContainer({ address, side }: { address: Address; side?: TradeSide }) {
   const nav = useNav(address);
@@ -28,6 +30,8 @@ export function BasketContainer({ address, side }: { address: Address; side?: Tr
   const explainer = useWatched((ports) => watchBasketExplainer(ports, address), `explainer:${address}`);
   const [scrub, setScrub] = useState<Scrub | null>(null);
 
+  const letter = risk.status === 'ready' && risk.value.grade.kind === 'graded' ? risk.value.grade.letter : null;
+  const band = letter ? BANDS[letter[0] as keyof typeof BANDS] : null;
   if (nav.status === 'error' || risk.status === 'error') return <p role="alert">This basket was not found or cannot be read right now.</p>;
   if (nav.status === 'loading' || risk.status === 'loading') return <Skeleton lines={4} label="Loading basket" />;
   return (
@@ -35,33 +39,38 @@ export function BasketContainer({ address, side }: { address: Address; side?: Tr
       <BasketHeader {...basketHeaderProps(nav.value, risk.value, scrub)} />
       <div className={styles.layout}>
         <div className={styles.main}>
-          <StatusStrip swapsOpen={!isFrozen(risk.value.freeze)} gradeFresh={!risk.value.gradeStale} />
           <BasketChartContainer address={address} symbol={nav.value.symbol} onScrub={setScrub} />
-          <section className={styles.section} aria-labelledby="data-details">
-            <h2 id="data-details" className={styles.heading}>
-              Data details
-            </h2>
-            <dl className={styles.details}>
-              <div>
-                <dt>Reference value</dt>
-                <dd>Value / share is the basket value: what the stocks behind one share are worth, in USD. It is a reference, not a quote; the pool price can differ.</dd>
-              </div>
-              <div>
-                <dt>Captured</dt>
-                <dd>4 Dec 2026</dd>
-              </div>
-              <div>
-                <dt>Underlying source as of</dt>
-                <dd>Unknown</dd>
-              </div>
-            </dl>
-          </section>
+          <details className={styles.chartDetails}>
+            <summary>Data details</summary>
+            <p>Value per share is the reference value of underlying assets per share, in USD. It is not an executable trade price; the pool price can differ.</p>
+            <p>Reference captured 4 Dec 2026 from a local fork interface. Underlying source as-of unknown.</p>
+          </details>
+          <dl className={styles.facts}>
+            <div>
+              <dt>Fee for a $1,000 buy</dt>
+              <dd>
+                ${((1000 * Number(risk.value.feePips)) / 1e6).toFixed(2)} <small>USDG</small>
+              </dd>
+            </div>
+            <div>
+              <dt>Underlying assets</dt>
+              <dd>
+                {explainer.status === 'ready' ? explainer.value.legs.length : '—'} <small>fixed-unit legs</small>
+              </dd>
+            </div>
+            <div>
+              <dt>Risk band</dt>
+              <dd>
+                {band ?? 'Not graded'} {band ? <small>volatility</small> : null}
+              </dd>
+            </div>
+          </dl>
           {explainer.status === 'ready' ? <BasketExplainersContainer address={address} legs={explainer.value.legs} /> : null}
-          <div className={styles.section}>
-            <Disclosure title="How it works" className={styles.howItWorks}>
-              {explainer.status === 'ready' ? <RiskGradeCard grade={risk.value.grade} reason={explainer.value.reason} samples={explainer.value.samples} /> : null}
-              <MoneyFlowContainer address={address} symbol={nav.value.symbol} />
-              <FaqChips />
+          <div className={styles.gradeDetails}>
+            <Disclosure title={letter ? `What does grade ${letter} mean?` : 'How the risk grade works'} className={styles.howItWorks}>
+            {explainer.status === 'ready' ? <RiskGradeCard grade={risk.value.grade} reason={explainer.value.reason} samples={explainer.value.samples} /> : null}
+            <MoneyFlowContainer address={address} symbol={nav.value.symbol} />
+            <FaqChips />
             </Disclosure>
           </div>
           <ShortPreviewContainer address={address} symbol={nav.value.symbol} />

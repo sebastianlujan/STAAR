@@ -3,7 +3,7 @@
 import { useId, useState } from 'react';
 import type { GradeView } from '../../../domain/grade';
 import { Badge } from '../atoms/Badge';
-import { GradeBadge } from '../atoms/GradeBadge';
+import { Icon } from '../atoms/Icon';
 import { Odometer } from '../atoms/Odometer';
 import { StatusPill, type StatusState } from '../atoms/StatusPill';
 import { AgoText } from '../molecules/AgoText';
@@ -42,8 +42,6 @@ export function BasketHeader(props: BasketHeaderProps) {
         <div className={styles.title}>
           <h1>{about?.name ?? symbol}</h1>
           <span className={styles.ticker}>{symbol}</span>
-          <StatusPill state={state} />
-          {marketOpen ? null : <Badge>Market closed</Badge>}
         </div>
         {constituents || about ? <p className={styles.constituents}>{constituents || about?.thesis}</p> : null}
         <dl className={styles.metrics}>
@@ -66,12 +64,10 @@ export function BasketHeader(props: BasketHeaderProps) {
                 aria-controls={gradeId}
                 onClick={() => setGradeOpen(!gradeOpen)}
               >
-                i
+                <Icon name="info" size={14} />
               </button>
             </dt>
-            <dd>
-              <GradeBadge grade={grade} />
-            </dd>
+            <dd className={styles.grade}>{grade.kind === 'graded' ? grade.letter : 'Not graded'}</dd>
           </div>
           <div>
             <dt>Swap fee</dt>
@@ -84,8 +80,10 @@ export function BasketHeader(props: BasketHeaderProps) {
         <p className={styles.meta}>
           <span className={styles.status} data-open={swapsOpen}>
             <span className={styles.dot} aria-hidden="true" />
-            {swapsOpen ? 'Swaps open' : 'Swaps paused'}
+            {swapsOpen ? 'Swaps available' : 'Swaps paused'}
           </span>
+          <StatusPill state={state} />
+          {marketOpen ? null : <Badge>Market closed</Badge>}
           <span className={styles.change} data-direction={direction}>
             {change}
           </span>

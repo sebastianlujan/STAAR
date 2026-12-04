@@ -25,7 +25,7 @@ export function TradePanelContainer({ address, symbol, navWad, risk, side: initi
   const verb = side === 'buy' ? 'Buy' : 'Sell';
   return (
     <TradeCard
-      label={`${kind ?? verb} ${symbol}`}
+      label={kind === null ? `Trade ${symbol}` : `${kind} ${symbol}`}
       tabs={
         kind === null ? (
           <RangeTabs ranges={SIDES} active={verb} onSelect={(value) => setSide(value === 'Buy' ? 'buy' : 'sell')} label="Trade side" />
@@ -33,12 +33,15 @@ export function TradePanelContainer({ address, symbol, navWad, risk, side: initi
           <RangeTabs ranges={KINDS} active={kind} onSelect={setKind} label="In-kind side" />
         )
       }
-      difficulty={<Difficulty action={kind === null ? 'trade' : 'inKind'} />}
+      difficulty={kind === null ? <span>USDG</span> : <Difficulty action="inKind" />}
       footer={
+        <>
         <button type="button" onClick={() => setKind(kind === null ? 'Mint' : null)}>
-          {kind === null ? 'Preview mint / redeem in kind' : 'Back to Buy / Sell'}
-          {kind === null ? <Difficulty action="inKind" /> : null}
+          {kind === null ? 'Mint / redeem with assets' : 'Back to Buy / Sell'}
+          <span aria-hidden="true">→</span>
         </button>
+        {kind === null ? <p>Create or redeem shares using the underlying tokens.</p> : null}
+        </>
       }
       frozen={kind === null && isFrozen(risk.freeze)}
       open={open}

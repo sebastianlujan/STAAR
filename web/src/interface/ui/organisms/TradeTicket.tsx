@@ -2,7 +2,6 @@ import Link from 'next/link';
 import { Button } from '../atoms/Button';
 import type { GateState } from '../atoms/ComingSoon';
 import { ComingSoon } from '../atoms/ComingSoon';
-import { AmountField } from '../molecules/AmountField';
 import { FreezeBanner } from '../molecules/FreezeBanner';
 import { PendingUpgradeNote, type PendingUpgradeNoteProps } from '../molecules/PendingUpgradeNote';
 import { RowList } from '../molecules/RowList';
@@ -34,10 +33,7 @@ export type TradeTicketProps = {
 export function TradeTicket({ title, payToken, label = 'You pay', balance, listing, amount, onAmount, fill, rows, quoteNote, frozen, pending, capability, cta, status, result }: TradeTicketProps) {
   return (
     <div className={styles.body} data-frozen={frozen !== null}>
-      <h2 className={styles.title}>
-        {title}
-        <ComingSoon capability={capability} />
-      </h2>
+      <h2 className={styles.srOnly}>{title}</h2>
       {frozen ? (
         <FreezeBanner reason={frozen.reason}>
           {frozen.refresh ? (
@@ -53,23 +49,46 @@ export function TradeTicket({ title, payToken, label = 'You pay', balance, listi
         </FreezeBanner>
       ) : null}
       <div className={styles.form}>
-        <AmountField label={label} unit={payToken} value={amount} onChange={onAmount} hint={balance} />
-        {fill ? (
-          <div className={styles.fill}>
-            <Button variant="ghost" onClick={fill.half}>
-              Half
-            </Button>
-            <Button variant="ghost" onClick={fill.max}>
-              Max
-            </Button>
+        <div>
+          <div className={styles.fieldLabel}>
+            <span>{label}</span>
+            <ComingSoon capability={capability} />
           </div>
-        ) : null}
-        {rows ? <QuoteRows {...rows} /> : listing ? <RowList rows={listing} /> : <p className={styles.note}>{quoteNote}</p>}
+          <label className={styles.amount}>
+            <span className={styles.srOnly}>
+              {label} in {payToken}
+            </span>
+            <span className={styles.amountMain}>
+              <input inputMode="decimal" autoComplete="off" placeholder="0.00" value={amount} onChange={(event) => onAmount(event.target.value)} />
+              <span className={styles.currency}>{payToken}</span>
+            </span>
+          </label>
+          <div className={styles.balance}>
+            <span>{balance ?? 'Connect to see balance'}</span>
+            {fill ? (
+              <span>
+                <button type="button" onClick={fill.half}>
+                  Half
+                </button>
+                <button type="button" onClick={fill.max}>
+                  Max
+                </button>
+              </span>
+            ) : null}
+          </div>
+        </div>
+        {rows ? (
+          <div className={styles.quote}>
+            <QuoteRows {...rows} />
+          </div>
+        ) : listing ? <RowList rows={listing} /> : <p className={styles.note}>{quoteNote}</p>}
         {pending ? <PendingUpgradeNote {...pending} /> : null}
       </div>
-      <Button disabled={cta.disabled} loading={cta.busy} onClick={cta.onClick}>
-        {cta.label}
-      </Button>
+      <div className={styles.cta}>
+        <Button disabled={cta.disabled} loading={cta.busy} onClick={cta.onClick}>
+          {cta.label}
+        </Button>
+      </div>
       {cta.reason ? <p className={styles.note}>{cta.reason}</p> : null}
       {status ? <TxStatus {...status} /> : null}
       {result ? (

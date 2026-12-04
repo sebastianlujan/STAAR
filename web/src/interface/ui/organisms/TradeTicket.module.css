@@ -1,6 +1,6 @@
 .body {
   display: grid;
-  gap: var(--space-4);
+  gap: 0;
   font-variant-numeric: tabular-nums;
 }
 
@@ -20,7 +20,7 @@
 
 .form {
   display: grid;
-  gap: var(--space-4);
+  gap: 0;
   transition: opacity var(--dur-ui) var(--ease-out-expo);
 }
 
@@ -32,9 +32,17 @@
 }
 
 .note {
-  margin: 0;
-  color: var(--muted);
-  font-size: 0.8125rem;
+  margin: 12px 0 0;
+  color: var(--quiet);
+  font-size: 10px;
+  line-height: 1.6;
+  text-align: center;
+}
+
+.form > .note {
+  margin: 22px 0;
+  text-align: left;
+  font-size: 11px;
 }
 
 .inKind {
@@ -58,4 +66,137 @@
 .result a {
   color: inherit;
   text-underline-offset: 3px;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.fieldLabel {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.amount {
+  display: block;
+  padding: 12px 12px 10px;
+  border: 1px solid #3a5d66;
+  border-radius: 5px 5px 0 0;
+  border-bottom: 0;
+  background: #061f27;
+}
+
+.amount:focus-within {
+  border-color: var(--ice);
+}
+
+.amountMain {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.amountMain input {
+  width: 100%;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--ink);
+  font: 400 28px/1.3 var(--font-sans), system-ui, sans-serif;
+  letter-spacing: -0.8px;
+}
+
+.currency {
+  color: var(--muted);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.balance {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  min-height: 37px;
+  padding: 0 12px 10px;
+  border: 1px solid #3a5d66;
+  border-top: 0;
+  border-radius: 0 0 5px 5px;
+  background: #061f27;
+  color: var(--quiet);
+  font-size: 10px;
+}
+
+.amount:focus-within + .balance {
+  border-color: var(--ice);
+}
+
+.balance button {
+  min-height: 27px;
+  padding: 3px 5px;
+  border: 0;
+  background: transparent;
+  color: var(--ice);
+  font: 400 10px/1 var(--font-sans), system-ui, sans-serif;
+  cursor: pointer;
+}
+
+.quote {
+  margin: 22px 0 23px;
+}
+
+.quote > p {
+  margin: 0 0 22px;
+  padding-bottom: 19px;
+  border-bottom: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.quote > p strong {
+  display: block;
+  margin: 4px 0;
+  color: var(--ink);
+  font-size: 23px;
+  font-weight: 400;
+  letter-spacing: -0.7px;
+}
+
+.quote dl {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+}
+
+.quote dl > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 15px;
+  font-size: 11px;
+}
+
+.quote dt {
+  color: var(--muted);
+}
+
+.quote dd {
+  margin: 0;
+  text-align: right;
+}
+
+.cta > button {
+  width: 100%;
+  border-radius: 6px;
+  font-size: 12px;
 }

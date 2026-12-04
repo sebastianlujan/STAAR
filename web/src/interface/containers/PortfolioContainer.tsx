@@ -12,6 +12,7 @@ import { Skeleton } from '../ui/atoms/Skeleton';
 import { CapabilityGate } from '../ui/molecules/CapabilityGate';
 import { CollectList, type CollectItem } from '../ui/organisms/CollectList';
 import { Portfolio } from '../ui/organisms/Portfolio';
+import { Arrow, ws } from '../ui/organisms/Workspace';
 import { collectRowsOf, holdingRowOf, isEmptyPortfolio, maskFigures, viewerOf, type CollectWrite } from './portfolioView';
 import { positionItemOf } from './positionView';
 import { useGateOf } from './useGateOf';
@@ -62,9 +63,14 @@ export function PortfolioContainer() {
   if (ready === null || viewer === null) return <Skeleton lines={4} label="Loading portfolio" />;
   if (viewer.kind === 'connect') {
     return (
-      <CapabilityGate capability={gateOf('preview')}>
-        <p>Connect a wallet to see your holdings.</p>
-      </CapabilityGate>
+      <div className={ws.empty}>
+        <div className={ws.orbit} aria-hidden="true" />
+        <h2 className={ws.sans}>Connect to see your account</h2>
+        <p>Connect a wallet on the fork to see your basket holdings, liquidity positions and the fees you can claim.</p>
+        <button type="button" className={`${ws.button} ${ws.primary}`} onClick={() => void ready.wallet.connect().catch(() => undefined)}>
+          Connect wallet <Arrow />
+        </button>
+      </div>
     );
   }
   if (portfolio.status === 'loading') return <Skeleton lines={4} label="Loading portfolio" />;

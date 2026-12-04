@@ -47,7 +47,7 @@ export function BasketChartContainer({ address, symbol, onScrub }: BasketChartCo
   const history = useHistory(address, range, attempt);
   const grades = useGradeEvents(address, range);
   const view = history.status === 'ready' ? history.view : null;
-  const [shown, setShown] = useState<readonly string[]>(['benchmark']);
+  const [shown, setShown] = useState<readonly string[]>([]);
   const benchmark = useBenchmark(view, shown.includes('benchmark'));
   const spy = benchmark.points;
   const noRounds = spy.length > 0 && spy.every((p) => p.value === null);
@@ -100,6 +100,10 @@ export function BasketChartContainer({ address, symbol, onScrub }: BasketChartCo
     onScrub(point && view ? { point, range: view.range } : null);
   };
 
+  const first = view?.points[0]?.usd;
+  const last = view?.points.at(-1)?.usd;
+  const change = first && typeof last === 'number' ? ((last - first) / first) * 100 : null;
+
   const close = () => {
     setExpanded(false);
     expandButton.current?.focus();
@@ -108,14 +112,40 @@ export function BasketChartContainer({ address, symbol, onScrub }: BasketChartCo
   // the dialog renders its own chart, so the inline one and its expand button stay mounted to take focus back
   const content = (full: boolean) => (
     <>
+      <div className={styles.summary}>
+        <div>
+          <h2>Value history</h2>
+          <p className={styles.period}>
+            {change === null ? null : (
+              <strong className={styles.change} data-direction={change >= 0 ? 'up' : 'down'}>
+                {change >= 0 ? '+' : ''}
+                {change.toFixed(2)}%
+              </strong>
+            )}
+            <span>{range} · oracle rounds</span>
+          </p>
+        </div>
+        <button type="button" className={styles.compare} disabled title="Proposed: basket comparison is not in the app yet">
+          Compare baskets · Proposed
+        </button>
+      </div>
       <div className={styles.controls}>
+        <div className={styles.legend}>
+          <span>
+            <i aria-hidden="true" />
+            {symbol}
+          </span>
+          <button type="button" aria-pressed={benchmarkOn} disabled={!benchmark.available || noRounds} onClick={() => toggle('benchmark')}>
+            {benchmarkOn ? '− SPY' : '+ Compare SPY'}
+          </button>
+        </div>
         <RangeTabs ranges={RANGES} active={range} onSelect={select} />
         <button type="button" className={styles.more} aria-expanded={more} aria-controls={`${moreId}-${full}`} onClick={() => setMore((open) => !open)}>
           More
         </button>
         {full ? null : (
           <button ref={expandButton} type="button" className={styles.expand} aria-label="Expand chart" aria-haspopup="dialog" onClick={() => setExpanded(true)}>
-            <Icon name="expand" aria-hidden="true" />
+            <Icon name="expand" size={16} aria-hidden="true" />
           </button>
         )}
       </div>
@@ -140,8 +170,11 @@ export function BasketChartContainer({ address, symbol, onScrub }: BasketChartCo
         <figure className={styles.figure}>
           <PriceChart points={drawn} format={format} onScrub={scrub} overlays={overlays} panes={panes} tall={full} label={`${symbol} ${summaryOf(view, unit)}`} />
           <figcaption>
-            {summaryOf(view, unit)}
-            {smooth ? ' Smoothed for display · oracle rounds.' : null}
+            <span>{unit === 'USD' ? 'Value per share · USD' : 'Rebased to 100'}</span>
+            <span>
+              {summaryOf(view, unit)}
+              {smooth ? ' Smoothed for display.' : null}
+            </span>
           </figcaption>
         </figure>
       ) : null}

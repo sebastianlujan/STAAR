@@ -4,7 +4,6 @@ import { useState } from 'react';
 import { DEFAULT_QUERY, arrangeMarkets, type MarketsQuery, type SortKey } from '../../application/use-cases/marketsView';
 import { Skeleton } from '../ui/atoms/Skeleton';
 import { MarketsTable } from '../ui/organisms/MarketsTable';
-import { KpiStripContainer } from './KpiStripContainer';
 import { toTableRow } from './marketsRows';
 import { useMarkets } from './useMarkets';
 
@@ -19,7 +18,6 @@ export function MarketsContainer() {
     setQuery((q) => ({ ...q, sort, dir: q.sort === sort && q.dir === 'asc' ? 'desc' : 'asc' }));
   return (
     <>
-      <KpiStripContainer markets={markets.value} />
       <MarketsTable
         rows={arrangeMarkets(markets.value, query).map(toTableRow)}
         sort={{ key: query.sort, dir: query.dir }}

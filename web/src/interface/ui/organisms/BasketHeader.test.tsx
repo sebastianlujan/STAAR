@@ -25,7 +25,7 @@ describe('BasketHeader', () => {
     expect(html).toContain('>TECH</span>');
     expect(html).toContain('aria-label="Value per share $900.00"');
     expect(html).toContain('0.40%');
-    expect(html).toContain('Swaps open');
+    expect(html).toContain('Swaps available');
     expect(html).not.toContain('NAV');
     expect(html).toContain('+1.25%');
     expect(html).toContain('Updated 12 min ago');
