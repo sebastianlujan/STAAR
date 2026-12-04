@@ -9,6 +9,10 @@ export const HELP = {
   grade: ['Risk grade', 'The protocol grade summarizes modeled volatility and determines the swap fee. It is not a credit rating or a promise of protection. The comparison model uses separate illustrative assumptions and does not change this grade.'],
   fees: ['Swap fee', 'The fee follows the basket’s applied grade. When no fee-rights seat is active, LPs receive swap fees. During an active seat, its holder receives the fees and LPs receive rent. The live quote determines the exact fee amount and token.'],
   slippage: ['Slippage tolerance', 'The maximum tolerated movement between the quote and execution. The minimum received reflects a 0.50% tolerance here. A transaction below that minimum should revert rather than silently fill.'],
+  equity: ['Account value', 'Cash, basket holdings at reference value, LP principal, pending-bid escrow and unclaimed fee assets. Each asset is counted once. This is not an executable liquidation quote.'],
+  pnl: ['Basket result', 'Unrealized result is current basket value minus the remaining acquisition cost. Realized result uses net sale proceeds minus the proportional cost of shares sold. This is an average-cost ledger, not a tax calculation.'],
+  earnings: ['Earnings', 'LP swap fees, LP rent and fee-right receipts are different income streams. Seat rent paid is an expense. Unrealized price gains and deposits are not earnings. There is no implied APY.'],
+  cost: ['Acquisition cost', 'The amount paid for the remaining basket shares, including the trading cost. A sale removes a proportional share of cost using average cost.'],
 } as const;
 
 export type HelpTopic = keyof typeof HELP;

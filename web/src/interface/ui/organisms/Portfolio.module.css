@@ -21,21 +21,7 @@
   list-style: none;
 }
 
-.row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  padding: var(--space-3) 0;
-  border-top: 1px solid var(--line);
-}
 
-.body {
-  display: grid;
-  gap: var(--space-1);
-  min-width: 0;
-}
 
 .meta {
   color: var(--muted);
@@ -60,21 +46,85 @@
   border-bottom: 1px solid var(--line);
 }
 
-.mark {
-  margin-bottom: 8px;
-  color: var(--copper);
-  font-size: 10px;
-  letter-spacing: 0.14em;
-}
 
 .label {
+  display: flex;
+  align-items: center;
+  gap: 4px;
   margin-bottom: 5px;
   color: var(--muted);
   font-size: 11px;
 }
 
+.note,
+.up {
+  margin-top: 8px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.up {
+  color: var(--mint);
+}
+
+.title {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 20px;
+}
+
+.title h2,
+.distribution h2,
+.group h3 {
+  font-family: var(--font-sans), system-ui, sans-serif;
+}
+
+.title h2 {
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: -0.3px;
+}
+
+.title > span {
+  color: var(--quiet);
+  font-size: 12px;
+}
+
+.sub {
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 10px;
+}
+
+.foot {
+  margin: 0;
+  color: var(--quiet);
+  font-size: 10px;
+  line-height: 1.7;
+}
+
+.line {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 7px 0;
+  font-size: 11px;
+}
+
+.line span {
+  color: var(--muted);
+}
+
+.line strong {
+  font-weight: 400;
+}
+
 .price {
   font-size: 34px;
+  font-weight: 600;
+  letter-spacing: -1px;
 }
 
 .results {
@@ -98,6 +148,8 @@
 
 .distribution h2 {
   font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.3px;
 }
 
 .distribution p {
@@ -109,7 +161,7 @@
 .band {
   display: flex;
   gap: 2px;
-  height: 9px;
+  height: 7px;
   margin: 8px 0 15px;
   overflow: hidden;
   border-radius: 2px;
@@ -129,23 +181,32 @@
   font-size: 11px;
 }
 
+.breakdown .meta {
+  margin-bottom: 5px;
+  font-size: 10px;
+}
+
 .table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 0.875rem;
+  font-size: 12px;
 }
 
 .table th {
-  color: var(--muted);
-  font-size: 11px;
+  height: 40px;
+  padding: 0 7px 0 0;
+  border-bottom: 1px solid var(--line);
+  color: var(--quiet);
+  font-size: 10px;
   font-weight: 400;
+  letter-spacing: 0.6px;
   text-align: left;
+  text-transform: uppercase;
 }
 
-.table th,
 .table td {
-  padding: var(--space-3) var(--space-2);
-  border-top: 1px solid var(--line);
+  padding: 18px 7px 18px 0;
+  border-bottom: 1px solid var(--line);
 }
 
 .table .right {
@@ -174,6 +235,7 @@
 .group h3 {
   margin-bottom: 10px;
   font-size: 12px;
+  font-weight: 600;
 }
 
 @media (max-width: 720px) {
@@ -182,16 +244,21 @@
     display: block;
   }
 
+  .secondary {
+    display: none;
+  }
+
   .price {
     font-size: 31px;
   }
 }
 
 .exit {
+  min-height: 44px;
   padding: 0;
   border: 0;
   background: none;
-  color: var(--copper);
-  font: inherit;
+  color: var(--ice);
+  font: 600 12px/1.5 var(--font-sans), system-ui, sans-serif;
   cursor: pointer;
 }
