@@ -1,0 +1,82 @@
+{
+  "kind": "separate synthetic finite-collateral recovery experiment",
+  "repository_head": "20d32ed5348b1ccccf59ff87cc8859a20d4f4239",
+  "source_sha256": {
+    "model.py": "1e515e0d684e5fce64ad7dbf4d34ea6a7cce0830a4702a39a7c17f400cceb5b0",
+    "combined_model.py": "ea46c8328b6a4f0ec1550b2242d5edf15da3f195fab9ea971e78b0564f019232",
+    "recovery_model.py": "db908a5acad054cd6761f07fc2c2995123dca44394b67f5162e2f8e5547b299e",
+    "run_recovery.py": "a4e67bfa580f7661c30f3a3bdc8bad55a4ecf6373681502b998e4a3057698246",
+    "test_recovery.py": "ce5fdf8ebc482b1bf9a57b073a6a68d8f3cfa413eb9f5d4152ec5e5a91508dc6"
+  },
+  "arms": [
+    "baseline",
+    "MK",
+    "R",
+    "MKR"
+  ],
+  "scenarios": {
+    "normal": 200,
+    "correlation_crash": 60,
+    "thin_capital": 60,
+    "basis_error": 60,
+    "settlement_delay": 60,
+    "closure": 60
+  },
+  "test_seed_range": [
+    70000,
+    70199
+  ],
+  "training_seed": 20261202,
+  "initial_markowitz_weights": [
+    0.5,
+    0.15,
+    0.35
+  ],
+  "cash_fraction": 0.2,
+  "sessions": 30,
+  "steps_per_session": 12,
+  "initial_lp_tvl": 1000000,
+  "outside_liquidity": {
+    "deep": 200000000,
+    "comparable": 1000000
+  },
+  "initial_account_cash_each": 5000.0,
+  "thin_account_cash_each": 500,
+  "collateral_commitment": "R-on commits10k normally; same cash endowments uncommitted inR-off; not LP TVL",
+  "parking_rate": 0.02,
+  "allowance": 0.0002,
+  "oracle_tolerance": 0.0001,
+  "benchmark": "trade-instant signed-reference proxy revealed later; quote cannot inspect future benchmark noise",
+  "settlement_hours": 6.0,
+  "delayed_settlement_hours": 48,
+  "funding_rate": 0.15,
+  "funding_basis": "all idle+locked committed cash; no double charging of quoted marginal carry",
+  "keeper_cost_per_session": 1.2,
+  "rent_per_session": 100.4,
+  "account_policy": "corrector credits only realized own hedge profit after execution gas; retail has no topups; reserve before trade",
+  "cap_semantics": "min(assessment,per-legbond); excess is unrecovered assessed surplus, not debt",
+  "funding_liability": "unpaid funding remains explicit and reduces spendable balance",
+  "admission": "every STARR recovery leg requires cash bond; no unstakedhighfee fallback; fresh funded accounts remain possible",
+  "strategy": "one correction perstep; profitable strategic trade splitting not included; separate adversarial diagnostic",
+  "optimizer": "17point grid,2local9point refinements, ordinaryCP candidate and feasible singles; approximate",
+  "runoff": "settle remaining flights after trading; benchmark/markprices frozen; no extra orders/rent; committedcarry until final settlement",
+  "thin_scenario": "same correlation/crash paths as correlation_crash, but500USD per account",
+  "basis_error": "unanticipated+2% settlement-reference basis; signed over/undercollection measured against fair reference",
+  "closure": "outside venue and arbhedge unavailable48h, oracle stale, STARRgrace25h",
+  "atomic_hedge": "swap principal/hedge liquidity available atomically at latentfairvalue, exceptclosure; collateral capital doesnotfund principal",
+  "gas": {
+    "execution_pervenue": 0.5,
+    "settlement_perflight": 0.1
+  },
+  "evaluations": 4000,
+  "elapsed_seconds": 93.7381808757782,
+  "max_transfer_residual": 7.015403191701353e-08,
+  "max_account_identity_residual": 4.18367562815547e-11,
+  "max_settlement_identity_residual": 8.640199666842818e-12,
+  "max_pending_after_runoff": 0,
+  "plot_only_revision": {
+    "file": "run_recovery.py",
+    "current_sha256": "e96a1927a79eb2488164dd054f4d15459513a2ff42076df8e6c8b6659080b165",
+    "reason": "Timeline wording only: add missing space and use pending trades; numerical execution hash above preserved."
+  }
+}
