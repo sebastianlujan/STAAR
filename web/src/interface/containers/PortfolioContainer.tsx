@@ -5,7 +5,6 @@ import { useEffect, useState } from 'react';
 import type { TxProgress } from '../../application/ports/wallet';
 import { listPortfolio } from '../../application/use-cases/listPortfolio';
 import { poll } from '../../application/use-cases/poll';
-import { MAX_UINT128 } from '../../domain/liquidity';
 import { useServices } from '../ServicesProvider';
 import { Button } from '../ui/atoms/Button';
 import { Icon } from '../ui/atoms/Icon';
@@ -17,6 +16,7 @@ import { ExamplePortfolio, Portfolio } from '../ui/organisms/Portfolio';
 import { Arrow, PageHead, ws } from '../ui/organisms/Workspace';
 import { capitalOf, collectRowsOf, holdingRowOf, isEmptyPortfolio, maskFigures, viewerOf, type Capital, type CollectWrite } from './portfolioView';
 import { positionItemOf } from './positionView';
+import { LiquidityExitContainer, type LiquidityExit } from './LiquidityExitContainer';
 import { useGateOf } from './useGateOf';
 import { useTxFlow } from './useTxFlow';
 import { useWalletState } from './useWalletState';
@@ -98,6 +98,7 @@ function AccountPortfolio({ onExample }: { onExample: () => void }) {
   const wallet = useWalletState();
   const flow = useTxFlow();
   const gateOf = useGateOf();
+  const [exit, setExit] = useState<LiquidityExit | null>(null);
   const [hidden, toggleHidden] = useHiddenBalances();
   const mask = (text: string) => (hidden ? maskFigures(text) : text);
   const ready = services.status === 'ready' ? services.services : null;
@@ -157,7 +158,8 @@ function AccountPortfolio({ onExample }: { onExample: () => void }) {
               ...item,
               liquidity: mask(item.liquidity),
               disabled: flow.busy,
-              onRemove: () => flow.run((onState) => pool.removeLiquidity(position.tokenId, MAX_UINT128, onState)),
+              onRemove: () => setExit({ basket: group.basket, symbol: group.symbol, tokenId: position.tokenId, mode: 'withdraw' }),
+              onClaim: position.liquidity > 0n ? () => setExit({ basket: group.basket, symbol: group.symbol, tokenId: position.tokenId, mode: 'claim' }) : undefined,
             };
           }),
         }))}
@@ -167,6 +169,7 @@ function AccountPortfolio({ onExample }: { onExample: () => void }) {
         <CollectList items={collect} busy={flow.busy} />
       </Portfolio>
       <LoadExample onLoad={onExample} />
+      {exit ? <LiquidityExitContainer selection={exit} onClose={() => setExit(null)} /> : null}
     </>
   );
 }
