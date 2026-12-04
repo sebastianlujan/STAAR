@@ -42,7 +42,7 @@ describe('MarketsTable', () => {
 
   it('exposes the active sort to assistive tech', () => {
     const html = renderToStaticMarkup(<MarketsTable {...props} />);
-    expect(html).toMatch(/aria-sort="descending"[^>]*><button[^>]*>NAV/);
+    expect(html).toMatch(/aria-sort="descending"[^>]*><button[^>]*>Value \/ share/);
     expect(html.match(/aria-sort="none"/g)).toHaveLength(2);
   });
 

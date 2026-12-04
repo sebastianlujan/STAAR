@@ -2,8 +2,6 @@ import Link from 'next/link';
 import { Button } from '../atoms/Button';
 import type { GateState } from '../atoms/ComingSoon';
 import { ComingSoon } from '../atoms/ComingSoon';
-import { AmountField } from '../molecules/AmountField';
-import { FreezeBanner } from '../molecules/FreezeBanner';
 import { PendingUpgradeNote, type PendingUpgradeNoteProps } from '../molecules/PendingUpgradeNote';
 import { RowList } from '../molecules/RowList';
 import { QuoteRows, type QuoteRowsProps } from '../molecules/QuoteRows';
@@ -34,12 +32,46 @@ export type TradeTicketProps = {
 export function TradeTicket({ title, payToken, label = 'You pay', balance, listing, amount, onAmount, fill, rows, quoteNote, frozen, pending, capability, cta, status, result }: TradeTicketProps) {
   return (
     <div className={styles.body} data-frozen={frozen !== null}>
-      <h2 className={styles.title}>
-        {title}
-        <ComingSoon capability={capability} />
-      </h2>
+      <h2 className={styles.srOnly}>{title}</h2>
+      <div className={styles.form}>
+        <div>
+          <div className={styles.fieldLabel}>
+            <span>{label}</span>
+            <ComingSoon capability={capability} />
+          </div>
+          <label className={styles.amount}>
+            <span className={styles.srOnly}>
+              {label} in {payToken}
+            </span>
+            <span className={styles.amountMain}>
+              <input inputMode="decimal" autoComplete="off" placeholder="0.00" value={amount} onChange={(event) => onAmount(event.target.value)} />
+              <span className={styles.currency}>{payToken}</span>
+            </span>
+          </label>
+          <div className={styles.balance}>
+            <span>{balance ?? 'Connect to see balance'}</span>
+            {fill ? (
+              <span>
+                <button type="button" onClick={fill.half}>
+                  Half
+                </button>
+                <button type="button" onClick={fill.max}>
+                  Max
+                </button>
+              </span>
+            ) : null}
+          </div>
+        </div>
+        {rows ? (
+          <div className={styles.quote}>
+            <QuoteRows {...rows} />
+          </div>
+        ) : listing ? <RowList rows={listing} /> : <p className={styles.note}>{quoteNote}</p>}
+        {pending ? <PendingUpgradeNote {...pending} /> : null}
+      </div>
       {frozen ? (
-        <FreezeBanner reason={frozen.reason}>
+        <div className={styles.paused}>
+          <p className={styles.error}>Trading is paused until price data updates.{frozen.reason ? ` ${frozen.reason}` : ''}</p>
           {frozen.refresh ? (
             <Button variant="ghost" disabled={frozen.refresh.disabled || cta.busy} onClick={frozen.refresh.onClick}>
               Refresh grade
@@ -47,29 +79,16 @@ export function TradeTicket({ title, payToken, label = 'You pay', balance, listi
           ) : null}
           {frozen.onInKind ? (
             <button type="button" className={styles.inKind} onClick={frozen.onInKind}>
-              Trade in kind instead
+              Redeem with assets instead
             </button>
           ) : null}
-        </FreezeBanner>
+        </div>
       ) : null}
-      <div className={styles.form}>
-        <AmountField label={label} unit={payToken} value={amount} onChange={onAmount} hint={balance} />
-        {fill ? (
-          <div className={styles.fill}>
-            <Button variant="ghost" onClick={fill.half}>
-              Half
-            </Button>
-            <Button variant="ghost" onClick={fill.max}>
-              Max
-            </Button>
-          </div>
-        ) : null}
-        {rows ? <QuoteRows {...rows} /> : listing ? <RowList rows={listing} /> : <p className={styles.note}>{quoteNote}</p>}
-        {pending ? <PendingUpgradeNote {...pending} /> : null}
+      <div className={styles.cta}>
+        <Button disabled={cta.disabled} loading={cta.busy} onClick={cta.onClick}>
+          {cta.label}
+        </Button>
       </div>
-      <Button disabled={cta.disabled} loading={cta.busy} onClick={cta.onClick}>
-        {cta.label}
-      </Button>
       {cta.reason ? <p className={styles.note}>{cta.reason}</p> : null}
       {status ? <TxStatus {...status} /> : null}
       {result ? (

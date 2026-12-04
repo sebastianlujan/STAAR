@@ -19,8 +19,8 @@ const props: TradeTicketProps = {
 describe('TradeTicket', () => {
   it('shows the quote rows and an enabled call to action', () => {
     const html = renderToStaticMarkup(<TradeTicket {...props} />);
-    expect(html).toContain('Min received');
-    expect(html).toContain('0.031% to LPs');
+    expect(html).toContain('Minimum received');
+    expect(html).toContain('Swap fee · 0.031%');
     expect(html).not.toContain('disabled=""');
   });
 
@@ -34,7 +34,7 @@ describe('TradeTicket', () => {
   it('frosts the ticket and disables the action when paused', () => {
     const html = renderToStaticMarkup(<TradeTicket {...props} frozen={{ reason: 'TSLA is paused.' }} rows={null} quoteNote="Quotes resume" cta={{ ...props.cta, disabled: true, label: 'Buy paused', reason: null }} />);
     expect(html).toContain('data-frozen="true"');
-    expect(html).toContain('Paused for safety · exits stay open');
+    expect(html).toContain('Trading is paused until price data updates.');
     expect(html).toContain('TSLA is paused.');
     expect(html).toMatch(/disabled=""[^>]*>Buy paused/);
     expect(html).not.toContain('Refresh grade');
@@ -45,7 +45,7 @@ describe('TradeTicket', () => {
     const html = renderToStaticMarkup(<TradeTicket {...props} frozen={frozen} />);
     expect(html).toMatch(/<button[^>]*>Refresh grade<\/button>/);
     expect(html).not.toMatch(/disabled=""[^>]*>Refresh grade/);
-    expect(html).toContain('Trade in kind instead');
+    expect(html).toContain('Redeem with assets instead');
   });
 
   it('offers Half and Max only when a balance can fill the input', () => {

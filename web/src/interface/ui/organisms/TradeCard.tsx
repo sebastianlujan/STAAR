@@ -23,12 +23,13 @@ export function TradeCard({ label, tabs, difficulty, footer, frozen, open, onOpe
     <>
       <aside className={styles.card} data-open={open} data-frozen={frozen} aria-label={`${label} ticket`}>
         <div className={styles.head}>
-          <div className={styles.tabs}>{tabs}</div>
+          <h2>{label}</h2>
           {difficulty}
           <button type="button" className={styles.close} aria-label="Close" onClick={onClose}>
             <Icon name="close" size={18} />
           </button>
         </div>
+        <div className={styles.tabs}>{tabs}</div>
         <div className={styles.body}>{children}</div>
         <div className={styles.foot}>{footer}</div>
       </aside>

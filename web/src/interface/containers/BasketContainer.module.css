@@ -1,7 +1,12 @@
+.page {
+  display: grid;
+  gap: 24px;
+}
+
 .layout {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 400px;
-  gap: var(--space-6);
+  grid-template-columns: minmax(0, 1fr) 330px;
+  gap: 32px;
   align-items: start;
 }
 
@@ -16,9 +21,6 @@
   gap: var(--space-4);
 }
 
-.section {
-  margin-top: var(--space-6);
-}
 
 @media (max-width: 949px) {
   .layout {
@@ -29,11 +31,6 @@
   .side {
     position: static;
   }
-}
-
-.howItWorks {
-  display: grid;
-  gap: var(--space-4);
 }
 
 .more {
@@ -49,4 +46,122 @@
   min-height: 44px;
   color: var(--ice);
   text-underline-offset: 3px;
+}
+
+
+
+
+
+
+
+.chartDetails {
+  margin-top: 8px;
+  color: var(--quiet);
+  font-size: 10px;
+}
+
+.chartDetails summary {
+  display: flex;
+  align-items: center;
+  min-height: 36px;
+  cursor: pointer;
+}
+
+.chartDetails p {
+  max-width: 550px;
+  margin: 8px 0;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.75;
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+  margin: 22px 0 0;
+  padding: 20px 0;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+
+.facts dt {
+  margin-bottom: 6px;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.facts dd {
+  margin: 0;
+  font-size: 16px;
+}
+
+.facts small {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.gradeDetails {
+  margin-top: 25px;
+  border-bottom: 1px solid var(--line);
+}
+
+.gradeDetails summary {
+  min-height: 48px;
+}
+
+.gradeDetails summary h2 {
+  font: 400 12px/1.5 var(--font-sans), system-ui, sans-serif;
+  color: var(--muted);
+}
+
+.gradeDetails summary::after {
+  color: var(--quiet);
+  font: 400 20px/1 var(--font-sans), system-ui, sans-serif;
+}
+
+.howItWorks {
+  max-width: 650px;
+  padding: 8px 0 24px;
+  font-size: 12px;
+  line-height: 1.8;
+  color: var(--muted);
+}
+
+.howItWorks p {
+  margin: 0 0 14px;
+}
+
+.policy {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  color: var(--ice);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+@media (max-width: 719px) {
+  .facts dd {
+    font-size: 14px;
+  }
+}
+
+.freeze {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 0 0 25px;
+  padding: 13px 16px;
+  border-left: 2px solid var(--coral);
+  background: #3b2b302d;
+  color: var(--coral);
+  font-size: 12px;
+}
+
+.freeze p {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 11px;
 }

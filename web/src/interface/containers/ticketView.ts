@@ -99,7 +99,7 @@ export function vsNavOf({ quote }: Extract<SwapQuote, { status: 'ok' }>, side: '
   const bps = vsNavBps(priceToWad(usdAmount, usd.decimals), priceToWad(shareAmount, shares.decimals), navWad);
   if (bps === null) return null;
   const pct = Math.round(bps / 10) / 10;
-  return `${pct > 0 ? '+' : pct < 0 ? '−' : ''}${Math.abs(pct).toFixed(1)}% vs NAV`;
+  return `${pct > 0 ? '+' : pct < 0 ? '−' : ''}${Math.abs(pct).toFixed(1)}% vs value / share`;
 }
 
 export function swapStatusOf(swapping: Swapping): TxStatusProps | null {

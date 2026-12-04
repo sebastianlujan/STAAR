@@ -8,7 +8,7 @@ export const GLOSSARY = {
   NAV: 'Net asset value: what one basket share is worth in the stocks behind it, in USD.',
   seat: 'The fee-rights seat: auctioned per basket. The holder earns the grade fee for the term and pays LPs rent.',
   rent: 'What the seat holder pays for the seat. It streams to in-range LPs with every swap and liquidity change.',
-  'in kind': 'Mint or redeem with the stocks themselves, at NAV, instead of trading in the pool. Stays open when swaps pause.',
+  'in kind': 'Mint or redeem with the stocks themselves, at basket value, instead of trading in the pool. Stays open when swaps pause.',
 } as const;
 
 export type GlossaryTerm = keyof typeof GLOSSARY;

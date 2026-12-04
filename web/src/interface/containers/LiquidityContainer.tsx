@@ -10,7 +10,7 @@ import { useServices } from '../ServicesProvider';
 import { LiquidityForm } from '../ui/organisms/LiquidityForm';
 import { positionItemOf } from './positionView';
 import { usePositions } from './usePositions';
-import { RANGES, addOrderOf, positionIdOf, rangeNoteOf, type LiquidityDraft } from './liquidityView';
+import { RANGES, addOrderOf, addPreviewOf, positionIdOf, rangeNoteOf, type LiquidityDraft } from './liquidityView';
 import { fillOf } from './ticketView';
 import { useGateOf } from './useGateOf';
 import { useLpBalances } from './useLpBalances';
@@ -51,8 +51,14 @@ export function LiquidityContainer({ row, tab }: { row: EarnRow; tab: 'Add' | 'R
     return { balance: `Balance ${formatAmount(balance, decimals)} ${symbol}`, half: () => setAmount(index, fillOf(balance, 2n, decimals)), max: () => setAmount(index, fillOf(balance, 1n, decimals)) };
   };
 
+  const preview = addPreviewOf(row.symbol, row.seated, [
+    { ...currencies[0], balance: balances[0], amount: order.amount0Max },
+    { ...currencies[1], balance: balances[1], amount: order.amount1Max },
+  ]);
+
   return (
     <LiquidityForm
+      preview={preview}
       tab={tab}
       capability={simulated ? 'live' : gateOf(pool.capability('addRemove'))}
       simulated={simulated}
@@ -65,7 +71,7 @@ export function LiquidityContainer({ row, tab }: { row: EarnRow; tab: 'Add' | 'R
       funds={[fundsOf(0), fundsOf(1)]}
       rangeNote={rangeNoteOf(row.pool.tick, order.bounds)}
       add={{
-        disabled: !order.valid || flow.busy,
+        disabled: !order.valid || preview.error !== null || flow.busy,
         onClick: () => flow.run((onState) => settled(pool.addLiquidity({ basket: row.address, ...order.bounds, amount0Max: order.amount0Max ?? 0n, amount1Max: order.amount1Max ?? 0n }, onState), owned.remember)),
       }}
       positions={owned.positions.map((position) => ({ ...positionItemOf(position, row.pool.tick), disabled: flow.busy, onRemove: () => remove(position.tokenId) }))}

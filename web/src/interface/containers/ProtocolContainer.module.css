@@ -1,9 +1,77 @@
 .page {
   display: grid;
-  gap: var(--space-7);
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-6);
+  max-width: var(--container);
+}
+
+.page > * + * {
+  padding-top: var(--space-6);
+  border-top: 1px solid var(--line);
 }
 
 .basket {
   display: grid;
-  gap: var(--space-6);
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-5);
+}
+
+.basket > * + * {
+  padding-top: var(--space-5);
+  border-top: 1px solid var(--line);
+}
+
+.diagram {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  margin: 30px 0;
+  padding: 25px 0;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+
+.diagram div {
+  flex: 1;
+}
+
+.diagram strong {
+  display: block;
+  margin-bottom: 6px;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.diagram small {
+  color: var(--muted);
+}
+
+.arrow,
+.copper {
+  color: var(--copper);
+}
+
+.ice {
+  margin-right: 16px;
+  color: var(--ice);
+}
+
+.note {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+@media (max-width: 760px) {
+  .diagram {
+    gap: 10px;
+  }
+
+  .diagram strong {
+    font-size: 11px;
+  }
+
+  .diagram small {
+    font-size: 10px;
+  }
 }

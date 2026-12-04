@@ -5,6 +5,7 @@ import { basketInfoOf } from '../../domain/basketInfo';
 import { feeText } from '../../domain/fee';
 import { directionOf, formatChange, formatRemaining, formatUsd } from '../format';
 import type { BasketHeaderProps } from '../ui/organisms/BasketHeader';
+import { isFrozen } from './ticketView';
 
 export type Scrub = { point: ChartPoint; range: string };
 
@@ -21,6 +22,8 @@ export const basketHeaderProps = (nav: NavView, risk: RiskView, scrub: Scrub | n
     direction: directionOf(change),
     state: risk.freeze.state,
     grade: risk.grade,
+    fee: feeText(risk.feePips),
+    swapsOpen: !isFrozen(risk.freeze),
     ageSeconds: nav.ageSeconds,
     marketOpen: nav.marketOpen,
     pending: risk.pending && {

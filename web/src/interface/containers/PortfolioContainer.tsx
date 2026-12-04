@@ -11,14 +11,17 @@ import { Icon } from '../ui/atoms/Icon';
 import { Skeleton } from '../ui/atoms/Skeleton';
 import { CapabilityGate } from '../ui/molecules/CapabilityGate';
 import { CollectList, type CollectItem } from '../ui/organisms/CollectList';
-import { Portfolio } from '../ui/organisms/Portfolio';
-import { collectRowsOf, holdingRowOf, isEmptyPortfolio, maskFigures, viewerOf, type CollectWrite } from './portfolioView';
+import { ChartDialog } from '../ui/organisms/ChartDialog';
+import { ExamplePortfolio, Portfolio } from '../ui/organisms/Portfolio';
+import { Arrow, ws } from '../ui/organisms/Workspace';
+import { capitalOf, collectRowsOf, holdingRowOf, isEmptyPortfolio, maskFigures, viewerOf, type Capital, type CollectWrite } from './portfolioView';
 import { positionItemOf } from './positionView';
 import { useGateOf } from './useGateOf';
 import { useTxFlow } from './useTxFlow';
 import { useWalletState } from './useWalletState';
 import { useWatched } from './useWatched';
 
+const maskCapital = (capital: Capital, mask: (text: string) => string): Capital => ({ ...capital, total: mask(capital.total), parts: capital.parts.map((part) => ({ ...part, amount: mask(part.amount) })) });
 const PORTFOLIO_REFRESH_MS = 10_000;
 const idle = () => () => undefined;
 const HIDE_KEY = 'starr:hide-balances';
@@ -43,7 +46,44 @@ function useHiddenBalances(): [boolean, () => void] {
   return [hidden, toggle];
 }
 
+function LoadExample({ onLoad }: { onLoad: () => void }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button type="button" className={ws.textButton} onClick={() => setOpen(true)}>
+        Load example portfolio
+      </button>
+      <ChartDialog open={open} title="Load example portfolio?" closeLabel="Cancel" narrow note="Synthetic funded account. No real assets or income." onClose={() => setOpen(false)}>
+        <p>This replaces the account view with a labelled example: two TECH shares, two MEGA shares, a 2,000 USDG example LP position and 12.80 USDG of illustrative earned LP fees. Your real balances are not changed or mixed in.</p>
+        <div className={ws.flowLine}>
+          <span>Opening example capital</span>
+          <strong>10,000 USDG</strong>
+        </div>
+        <div className={ws.flowLine}>
+          <span>Example account value</span>
+          <strong>10,174.32 USDG</strong>
+        </div>
+        <p>The increase is 161.52 of unrealized basket result plus 12.80 of earned fees. There is no assumed APY or real account history.</p>
+        <div className={ws.rowAction}>
+          <button type="button" className={ws.button} onClick={() => setOpen(false)}>
+            Cancel
+          </button>
+          <button type="button" className={`${ws.button} ${ws.primary}`} onClick={() => (setOpen(false), onLoad())}>
+            Replace with example
+          </button>
+        </div>
+      </ChartDialog>
+    </>
+  );
+}
+
 export function PortfolioContainer() {
+  const [example, setExample] = useState(false);
+  if (example) return <ExamplePortfolio onExit={() => setExample(false)} />;
+  return <AccountPortfolio onExample={() => setExample(true)} />;
+}
+
+function AccountPortfolio({ onExample }: { onExample: () => void }) {
   const services = useServices();
   const wallet = useWalletState();
   const flow = useTxFlow();
@@ -62,9 +102,17 @@ export function PortfolioContainer() {
   if (ready === null || viewer === null) return <Skeleton lines={4} label="Loading portfolio" />;
   if (viewer.kind === 'connect') {
     return (
-      <CapabilityGate capability={gateOf('preview')}>
-        <p>Connect a wallet to see your holdings.</p>
-      </CapabilityGate>
+      <div className={ws.empty}>
+        <div className={ws.orbit} aria-hidden="true" />
+        <h2 className={ws.sans}>Connect to see your account</h2>
+        <p>Connect a wallet on the fork to see your basket holdings, liquidity positions and the fees you can claim.</p>
+        <button type="button" className={`${ws.button} ${ws.primary}`} onClick={() => void ready.wallet.connect().catch(() => undefined)}>
+          Connect wallet <Arrow />
+        </button>
+        <div>
+          <LoadExample onLoad={onExample} />
+        </div>
+      </div>
     );
   }
   if (portfolio.status === 'loading') return <Skeleton lines={4} label="Loading portfolio" />;
@@ -88,6 +136,7 @@ export function PortfolioContainer() {
       </Button>
       <Portfolio
         empty={isEmptyPortfolio(value)}
+        capital={maskCapital(capitalOf(value), mask)}
         holdings={value.holdings.map(holdingRowOf).map((row) => ({ ...row, balance: mask(row.balance), value: mask(row.value) }))}
         positions={value.positions.map((group) => ({
           key: group.basket,
@@ -107,6 +156,7 @@ export function PortfolioContainer() {
       >
         <CollectList items={collect} busy={flow.busy} />
       </Portfolio>
+      <LoadExample onLoad={onExample} />
     </>
   );
 }

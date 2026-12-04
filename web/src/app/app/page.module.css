@@ -1,0 +1,48 @@
+.head {
+  min-height: 95px;
+  margin-bottom: 30px;
+}
+
+.role {
+  margin: 0 0 9px;
+  color: var(--quiet);
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+.title {
+  font: 400 33px/1.2 var(--font-serif), Georgia, serif;
+  letter-spacing: -0.9px;
+}
+
+.lede {
+  margin: 10px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.note {
+  margin: 25px 0 0;
+  padding-left: 15px;
+  border-left: 2px solid var(--copper);
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.8;
+}
+
+@media (max-width: 760px) {
+  .head {
+    min-height: 80px;
+    margin-bottom: 24px;
+  }
+
+  .role {
+    margin-bottom: 7px;
+    font-size: 10px;
+  }
+
+  .title {
+    font-size: 29px;
+  }
+}

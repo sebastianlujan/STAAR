@@ -1,22 +1,52 @@
 'use client';
 
 import { usePathname } from 'next/navigation';
-import type { ReactNode } from 'react';
-import { activeRouteOf } from '../ui/organisms/appRoutes';
-import { AppTopBar } from '../ui/organisms/AppTopBar';
-import { BottomTabs } from '../ui/organisms/BottomTabs';
+import { useEffect, useState, type ReactNode } from 'react';
+import { basketInfoOf } from '../../domain/basketInfo';
+import { APP_ROUTES, activeRouteOf } from '../ui/organisms/appRoutes';
+import { AppTopBar, SidebarNetwork } from '../ui/organisms/AppTopBar';
 import { DataSourceBadgeContainer } from './DataSourceBadgeContainer';
 import { NetworkPillContainer } from './NetworkPillContainer';
 import { WalletContainer } from './WalletContainer';
 import styles from './AppShellContainer.module.css';
 
+function crumbOf(pathname: string, active: ReturnType<typeof activeRouteOf>): string[] {
+  if (pathname.startsWith('/app/b/')) {
+    const id = decodeURIComponent(pathname.slice('/app/b/'.length).split('/')[0] ?? '');
+    return ['Markets', basketInfoOf(id)?.symbol ?? 'Basket'];
+  }
+  const label = APP_ROUTES.find((route) => route.key === active)?.label;
+  return label ? ['Workspace', label] : [];
+}
+
 export function AppShellContainer({ children }: { children: ReactNode }) {
-  const active = activeRouteOf(usePathname());
+  const pathname = usePathname();
+  const active = activeRouteOf(pathname);
+  const [navOpen, setNavOpen] = useState(false);
+  useEffect(() => setNavOpen(false), [pathname]);
+  useEffect(() => {
+    if (!navOpen) return undefined;
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setNavOpen(false);
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [navOpen]);
   return (
     <div className={styles.shell}>
-      <AppTopBar active={active} status={<><NetworkPillContainer /><DataSourceBadgeContainer /><WalletContainer /></>} />
-      <main className={styles.main}>{children}</main>
-      <BottomTabs active={active} />
+      <AppTopBar
+        active={active}
+        crumb={crumbOf(pathname, active)}
+        navOpen={navOpen}
+        onNav={setNavOpen}
+        network={<NetworkPillContainer render={(label) => <SidebarNetwork label={label} />} />}
+        status={<><DataSourceBadgeContainer /><WalletContainer /></>}
+      />
+      <main className={styles.main}>
+        {children}
+        <footer className={styles.footer}>
+          <span>Local fork snapshot</span>
+          <span>Share values in USD · Trades quoted in USDG</span>
+        </footer>
+      </main>
     </div>
   );
 }

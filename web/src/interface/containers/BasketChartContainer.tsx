@@ -3,6 +3,7 @@
 import dynamic from 'next/dynamic';
 import { useId, useMemo, useRef, useState } from 'react';
 import type { HistoryRange } from '../../application/ports/marketData';
+import { watchBasketExplainer } from '../../application/use-cases/explainerView';
 import type { Address } from '../../domain/types';
 import { calibratedFeeSchedule } from '../../domain/fee';
 import { feeSeriesOf, overlaysOf } from '../../domain/overlays';
@@ -10,6 +11,7 @@ import { Button } from '../ui/atoms/Button';
 import { Icon } from '../ui/atoms/Icon';
 import { Skeleton } from '../ui/atoms/Skeleton';
 import { ComingSoon } from '../ui/atoms/ComingSoon';
+import { AnalyticsDialog, type AnalyticsTab } from '../ui/organisms/AnalyticsDialog';
 import { ChartDialog } from '../ui/organisms/ChartDialog';
 import type { PaneSeries } from '../ui/organisms/PriceChart';
 import { LegLegend } from '../ui/molecules/LegLegend';
@@ -17,10 +19,12 @@ import { OverlayToggles } from '../ui/molecules/OverlayToggles';
 import { RangeTabs } from '../ui/molecules/RangeTabs';
 import type { Scrub } from './basketHeaderProps';
 import { benchmarkKeys, formatOf, seriesOf, smoothed, summaryOf, type ChartMode } from './chartData';
+import { useLegSymbols } from './BasketExplainersContainer';
 import { useBenchmark } from './useBenchmark';
 import { useGradeEvents } from './useGradeEvents';
 import { useHistory } from './useHistory';
 import { useLegHistory } from './useLegHistory';
+import { useWatched } from './useWatched';
 import styles from './BasketChartContainer.module.css';
 
 const PriceChart = dynamic(() => import('../ui/organisms/PriceChart').then((m) => m.PriceChart), {
@@ -47,7 +51,12 @@ export function BasketChartContainer({ address, symbol, onScrub }: BasketChartCo
   const history = useHistory(address, range, attempt);
   const grades = useGradeEvents(address, range);
   const view = history.status === 'ready' ? history.view : null;
+  // SPY starts on: both series read rebased to 100
   const [shown, setShown] = useState<readonly string[]>(['benchmark']);
+  const [analytics, setAnalytics] = useState<AnalyticsTab | null>(null);
+  const compareButton = useRef<HTMLButtonElement>(null);
+  const explainer = useWatched((ports) => watchBasketExplainer(ports, address), `explainer:${address}`);
+  const legSymbols = useLegSymbols(address);
   const benchmark = useBenchmark(view, shown.includes('benchmark'));
   const spy = benchmark.points;
   const noRounds = spy.length > 0 && spy.every((p) => p.value === null);
@@ -100,6 +109,10 @@ export function BasketChartContainer({ address, symbol, onScrub }: BasketChartCo
     onScrub(point && view ? { point, range: view.range } : null);
   };
 
+  const first = view?.points[0]?.usd;
+  const last = view?.points.at(-1)?.usd;
+  const change = first && typeof last === 'number' ? ((last - first) / first) * 100 : null;
+
   const close = () => {
     setExpanded(false);
     expandButton.current?.focus();
@@ -108,14 +121,42 @@ export function BasketChartContainer({ address, symbol, onScrub }: BasketChartCo
   // the dialog renders its own chart, so the inline one and its expand button stay mounted to take focus back
   const content = (full: boolean) => (
     <>
+      <div className={styles.summary}>
+        <div>
+          <h2>Value history</h2>
+          <p className={styles.period}>
+            {change === null ? null : (
+              <strong className={styles.change} data-direction={change >= 0 ? 'up' : 'down'}>
+                {change >= 0 ? '+' : ''}
+                {change.toFixed(2)}%
+              </strong>
+            )}
+            <span>{range} · oracle rounds</span>
+          </p>
+        </div>
+        {full ? null : (
+          <button ref={compareButton} type="button" className={styles.compare} aria-haspopup="dialog" onClick={() => setAnalytics('compare')}>
+            Compare baskets
+          </button>
+        )}
+      </div>
       <div className={styles.controls}>
+        <div className={styles.legend}>
+          <span>
+            <i aria-hidden="true" />
+            {symbol}
+          </span>
+          <button type="button" aria-pressed={benchmarkOn} disabled={!benchmark.available || noRounds} onClick={() => toggle('benchmark')}>
+            {benchmarkOn ? '− SPY' : '+ Compare SPY'}
+          </button>
+        </div>
         <RangeTabs ranges={RANGES} active={range} onSelect={select} />
         <button type="button" className={styles.more} aria-expanded={more} aria-controls={`${moreId}-${full}`} onClick={() => setMore((open) => !open)}>
           More
         </button>
         {full ? null : (
           <button ref={expandButton} type="button" className={styles.expand} aria-label="Expand chart" aria-haspopup="dialog" onClick={() => setExpanded(true)}>
-            <Icon name="expand" aria-hidden="true" />
+            <Icon name="expand" size={16} aria-hidden="true" />
           </button>
         )}
       </div>
@@ -140,8 +181,11 @@ export function BasketChartContainer({ address, symbol, onScrub }: BasketChartCo
         <figure className={styles.figure}>
           <PriceChart points={drawn} format={format} onScrub={scrub} overlays={overlays} panes={panes} tall={full} label={`${symbol} ${summaryOf(view, unit)}`} />
           <figcaption>
-            {summaryOf(view, unit)}
-            {smooth ? ' Smoothed for display · oracle rounds.' : null}
+            <span>{unit === 'USD' ? 'Value per share · USD' : 'Rebased to 100'}</span>
+            <span>
+              {summaryOf(view, unit)}
+              {smooth ? ' Smoothed for display.' : null}
+            </span>
           </figcaption>
         </figure>
       ) : null}
@@ -156,6 +200,18 @@ export function BasketChartContainer({ address, symbol, onScrub }: BasketChartCo
       <ChartDialog open={expanded} title={`${symbol} price chart`} note={NOTE} onClose={close}>
         {content(true)}
       </ChartDialog>
+      <AnalyticsDialog
+        open={analytics !== null}
+        tab={analytics ?? 'compare'}
+        onTab={setAnalytics}
+        onClose={() => {
+          setAnalytics(null);
+          compareButton.current?.focus();
+        }}
+        symbol={symbol}
+        legs={explainer.status === 'ready' ? explainer.value.legs : null}
+        symbols={legSymbols}
+      />
     </section>
   );
 }

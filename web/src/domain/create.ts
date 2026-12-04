@@ -6,7 +6,7 @@ export type DraftLeg = { token: Address; units: Wad };
 export type BasketDraft = { name: string; symbol: string; legs: readonly DraftLeg[] };
 export type DraftIssue = 'no-legs' | 'zero-units' | 'duplicate-leg' | 'unlisted-leg' | 'no-name' | 'no-symbol' | 'too-long';
 
-export const CREATE_STEPS = ['Create', 'Initialize pool at NAV', 'Refresh grade'] as const;
+export const CREATE_STEPS = ['Create', 'Initialize pool at reference value', 'Poke to refresh grade'] as const;
 // the vault packs its name and symbol into one word each with LibString.toSmallString
 export const MAX_TEXT_BYTES = 32;
 

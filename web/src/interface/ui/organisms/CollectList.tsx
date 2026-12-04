@@ -17,7 +17,7 @@ export function CollectList({ items, busy }: { items: readonly CollectItem[]; bu
     const rows = items.filter((item) => item.kind === kind);
     return (
       <section key={kind} className={styles.section} aria-label={title}>
-        <h2>{title}</h2>
+        <h3>{title}</h3>
         {rows.length === 0 ? (
           <p className={styles.meta}>{none}</p>
         ) : (

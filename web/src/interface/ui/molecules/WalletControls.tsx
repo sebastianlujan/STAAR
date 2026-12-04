@@ -18,7 +18,14 @@ export function WalletControls({ action, faucet, note }: WalletControlsProps) {
         </span>
       )}
       {faucet === null ? null : <Button variant="ghost" loading={faucet.busy} onClick={faucet.onClick}>Get test funds</Button>}
-      {action === null ? null : <Button loading={action.busy} onClick={action.onClick}>{action.label}</Button>}
+      {action === null ? null : (
+        <Button variant="ghost" loading={action.busy} onClick={action.onClick}>
+          <svg className={styles.wallet} aria-hidden="true" viewBox="0 0 24 24">
+            <path d="M4 7h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H4zM4 7V5h12v2M15 13h2" />
+          </svg>
+          {action.label}
+        </Button>
+      )}
     </div>
   );
 }

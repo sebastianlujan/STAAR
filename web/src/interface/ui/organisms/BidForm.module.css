@@ -13,3 +13,21 @@
   color: var(--muted);
   font-size: 0.8125rem;
 }
+
+.review {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+}
+
+.review div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-2) 0;
+  border-top: 1px solid var(--line);
+}
+
+.review dd {
+  margin: 0;
+}

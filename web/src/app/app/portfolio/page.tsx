@@ -1,10 +1,10 @@
 import { PortfolioContainer } from '@/interface/containers/PortfolioContainer';
+import { PageHead } from '@/interface/ui/organisms/Workspace';
 
 export default function PortfolioPage() {
   return (
     <>
-      <h1>Portfolio</h1>
-      <p>Everything this wallet holds in STARR and can collect. Balances and values are read from the chain, or fixed sample amounts in the demo.</p>
+      <PageHead title="Portfolio" lede="Your capital, positions and earnings in one place." />
       <PortfolioContainer />
     </>
   );

@@ -27,6 +27,7 @@ export type LiquidityFormProps = {
   remove: { disabled: boolean; onClick: () => void };
   busy: boolean;
   status: TxStatusProps | null;
+  preview?: { lines: readonly { label: string; value: string }[]; error: string | null };
 };
 
 function Deposit({ symbol, value, onChange, funds }: { symbol: string; value: string; onChange: (value: string) => void; funds: Funds | null }) {
@@ -47,7 +48,7 @@ function Deposit({ symbol, value, onChange, funds }: { symbol: string; value: st
   );
 }
 
-export function LiquidityForm({ tab, capability, simulated = false, symbols, ranges, range, onRange, amounts, onAmount, funds = [null, null], rangeNote, add, positions, positionId, onPositionId, remove, busy, status }: LiquidityFormProps) {
+export function LiquidityForm({ tab, capability, simulated = false, symbols, ranges, range, onRange, amounts, onAmount, funds = [null, null], rangeNote, add, positions, positionId, onPositionId, remove, busy, status, preview }: LiquidityFormProps) {
   return (
     <CapabilityGate capability={capability}>
       <div className={styles.form}>
@@ -69,6 +70,25 @@ export function LiquidityForm({ tab, capability, simulated = false, symbols, ran
             <p className={styles.range} data-in-range={rangeNote.inRange}>
               {rangeNote.text}
             </p>
+            {preview ? (
+              <>
+                <div className={styles.reviewTitle}>Review the transfer</div>
+                <dl className={styles.review}>
+                  {preview.lines.map(({ label, value }) => (
+                    <div key={label}>
+                      <dt>{label}</dt>
+                      <dd>{value}</dd>
+                    </div>
+                  ))}
+                </dl>
+                <p className={styles.hint}>This moves principal only. It does not generate income by itself.</p>
+                {preview.error ? (
+                  <p className={styles.error} role="alert">
+                    {preview.error}
+                  </p>
+                ) : null}
+              </>
+            ) : null}
             <Button disabled={add.disabled} loading={busy} onClick={add.onClick}>
               Add liquidity
             </Button>

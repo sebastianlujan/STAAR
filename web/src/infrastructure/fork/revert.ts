@@ -21,7 +21,7 @@ const REASONS = new Map<string, string>([
   ['0x486aa307', 'This pool does not exist yet.'],
   ['0x4e487b71', 'Approve the seat as operator, or claim at most your balance.'],
   ['0xaaa1ec40', 'Swaps are paused while the grade is frozen.'],
-  ['0x32f31d3f', 'The start price is more than 1% from the basket\'s NAV. Refresh it and try again.'],
+  ['0x32f31d3f', 'The start price is more than 1% from the basket\'s value per share. Refresh it and try again.'],
   ['0x7ca21554', 'App bug: open the pool with poolKeyOf of a factory basket.'],
   ['0xfc2cf2a9', 'A leg\'s price feed is stale or not positive, so the pool cannot open now.'],
   ['0x15b8ba90', 'App bug: only the pool hook may accrue rent.'],
