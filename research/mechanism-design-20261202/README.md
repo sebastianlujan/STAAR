@@ -35,3 +35,19 @@ The AMM is full-range constant product. The unseated baseline retains input fees
 Time uses 24-hour synthetic sessions and a 252-session volatility year. The `market_closure` output label is an **oracle-grace proxy**, with a 73-hour freshness threshold; it does not reproduce a real exchange calendar or unavailable hedges. Outside execution remains available at the model price.
 
 A 95% tail metric uses only 10 of 200 normal test paths and 3 of 60 stress paths. It describes these simulated paths, not a production loss bound. Candidate-grid outcomes are not a globally optimized frontier. All positions are marked at a latent model price, not guaranteed executable liquidation prices.
+
+## Combined M/A/K follow-up
+
+The original experiment is preserved. Run the separate eight-arm study with:
+
+```sh
+python3 -m unittest -v test_combined.py
+python3 run_combined.py
+python3 build_pdf.py
+```
+
+`combined_model.py` composes fixed-unit baskets, AS-inspired inventory fees and exact two-venue route optimization. `run_combined.py` evaluates 5,600 policy/path combinations in approximately 11 seconds and writes only `results/combined/` and `figures/combined/`. Its metadata pins training/test seeds, source hashes and assumptions. `paired_vs_baseline.csv` and `factorial_effects.csv` attribute individual and interaction effects with path-level confidence intervals. `rent_feasibility.csv` is an indicative postprocessing screen, not an auction equilibrium.
+
+Both venues retain reserves and charge output fees into separate claims. The same liquidity and capacities are available to every arm. The deep outside venue is intentionally included even when it routes nearly all demand away from STARR. M changes the basket composition, so each arm uses its own HODL benchmark.
+
+`results/combined/accounting_scope.json` records a concurrent repository change: the frozen experiment uses pre-keeper gross LP rent; current keeper payments can reduce it by up to $1.20 per 24-hour session. This common-cost correction matters for the narrow modeled rent interval and does not justify a profitable or safe product claim.

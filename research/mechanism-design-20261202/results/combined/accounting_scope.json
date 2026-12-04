@@ -1,0 +1,9 @@
+{
+  "accounting_reference_commit": "dcaa5f694ba8eeab7d6926a4042a56a2abc528bf",
+  "combined_run_head": "689197c48f2274352558f683946e993eb6caa11a",
+  "scope": "Frozen gross-rent simulation, not a current-contract EVM replay",
+  "post_snapshot_change": "Keeper receives0.05USDG/hour from rent, up to1.20USDG per24h session",
+  "maximum_30_session_lp_deduction_usd": 36,
+  "comparison_effect": "Common cost does not change paired arm differences; it changes absolute LP PnL and rent floors",
+  "evidence": "Parent verified current deployment and StarrSeatAuction keeper change at689197c"
+}
