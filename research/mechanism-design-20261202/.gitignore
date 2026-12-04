@@ -1,0 +1,10 @@
+__pycache__/
+tmp/
+/results/paths.csv
+/results/summary.json
+/results/combined/paths.csv
+/results/combined/summary.json
+/results/combined/quote_boundary.csv
+/results/recovery/paths.csv
+/results/recovery/summary.json
+/STARR-Mechanism-Design-Analysis.tex
