@@ -60,6 +60,11 @@ jobs:
       - run: forge test --match-contract Unit -vvv
         env:
           FOUNDRY_PROFILE: ci
+      - name: Test mechanism design research
+        run: |
+          python3 -m venv ../.venv-research
+          ../.venv-research/bin/python -m pip install numpy==2.2.6
+          ../.venv-research/bin/python -m unittest discover -s ../research/mechanism-design-20261202
       # Fails on any gas or hook bytecode change; `pnpm test:gas` rewrites the snapshots
       - name: Check gas snapshots
         env:
