@@ -14,7 +14,7 @@ test.describe('G17 Create a basket', () => {
     const sheet = await openSheet(page);
     await expect(sheet.getByText('Demo: a create is simulated and nothing is sent.')).toBeVisible();
     await expect(sheet.getByRole('list', { name: 'Steps' }).getByRole('listitem')).toHaveText(['Create', 'Initialize pool at NAV', 'Refresh grade']);
-    await expect(sheet.getByRole('button', { name: 'Create basket' })).toBeDisabled();
+    await expect(sheet.getByRole('button', { name: 'Review draft' })).toBeDisabled();
     await expect(sheet.getByText('Add at least one leg')).toBeVisible();
 
     const search = sheet.getByRole('searchbox', { name: 'Find a listed asset' });
@@ -33,8 +33,10 @@ test.describe('G17 Create a basket', () => {
     await expectNoHorizontalScroll(page);
     await screenshot(page, info, 'create-sheet');
 
+    await sheet.getByRole('button', { name: 'Review draft' }).click();
     await sheet.getByRole('button', { name: 'Simulate create' }).click();
     await expect(sheet.getByRole('status')).toHaveText('Simulated, no funds moved');
+    await sheet.getByRole('button', { name: 'Back' }).first().click();
     await sheet.getByRole('button', { name: 'Close' }).click();
     await expect(page.getByText('Simulated this session: MINE')).toBeVisible();
   });
@@ -44,9 +46,9 @@ test.describe('G17 Create a basket', () => {
     await sheet.getByRole('button', { name: 'Add QQQ' }).click();
     await sheet.getByRole('textbox', { name: 'Name' }).fill('One');
     await sheet.getByRole('textbox', { name: 'Symbol' }).fill('ONE');
-    await expect(sheet.getByRole('button', { name: 'Simulate create' })).toBeEnabled();
+    await expect(sheet.getByRole('button', { name: 'Review draft' })).toBeEnabled();
     await sheet.getByRole('button', { name: 'Remove QQQ' }).click();
-    await expect(sheet.getByRole('button', { name: 'Create basket' })).toBeDisabled();
+    await expect(sheet.getByRole('button', { name: 'Review draft' })).toBeDisabled();
   });
 
   test('a simulated basket joins the Curate seat list', async ({ page }) => {
@@ -55,7 +57,9 @@ test.describe('G17 Create a basket', () => {
     await sheet.getByRole('button', { name: 'Add QQQ' }).click();
     await sheet.getByRole('textbox', { name: 'Name' }).fill('One');
     await sheet.getByRole('textbox', { name: 'Symbol' }).fill('ONE');
+    await sheet.getByRole('button', { name: 'Review draft' }).click();
     await sheet.getByRole('button', { name: 'Simulate create' }).click();
+    await sheet.getByRole('button', { name: 'Back' }).first().click();
     await sheet.getByRole('button', { name: 'Close' }).click();
     await expect(page.getByRole('combobox', { name: 'Basket' }).getByRole('option')).toHaveCount(6, { timeout: 3000 });
   });

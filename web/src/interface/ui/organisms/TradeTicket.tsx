@@ -2,7 +2,6 @@ import Link from 'next/link';
 import { Button } from '../atoms/Button';
 import type { GateState } from '../atoms/ComingSoon';
 import { ComingSoon } from '../atoms/ComingSoon';
-import { FreezeBanner } from '../molecules/FreezeBanner';
 import { PendingUpgradeNote, type PendingUpgradeNoteProps } from '../molecules/PendingUpgradeNote';
 import { RowList } from '../molecules/RowList';
 import { QuoteRows, type QuoteRowsProps } from '../molecules/QuoteRows';
@@ -34,20 +33,6 @@ export function TradeTicket({ title, payToken, label = 'You pay', balance, listi
   return (
     <div className={styles.body} data-frozen={frozen !== null}>
       <h2 className={styles.srOnly}>{title}</h2>
-      {frozen ? (
-        <FreezeBanner reason={frozen.reason}>
-          {frozen.refresh ? (
-            <Button variant="ghost" disabled={frozen.refresh.disabled || cta.busy} onClick={frozen.refresh.onClick}>
-              Refresh grade
-            </Button>
-          ) : null}
-          {frozen.onInKind ? (
-            <button type="button" className={styles.inKind} onClick={frozen.onInKind}>
-              Trade in kind instead
-            </button>
-          ) : null}
-        </FreezeBanner>
-      ) : null}
       <div className={styles.form}>
         <div>
           <div className={styles.fieldLabel}>
@@ -84,6 +69,21 @@ export function TradeTicket({ title, payToken, label = 'You pay', balance, listi
         ) : listing ? <RowList rows={listing} /> : <p className={styles.note}>{quoteNote}</p>}
         {pending ? <PendingUpgradeNote {...pending} /> : null}
       </div>
+      {frozen ? (
+        <div className={styles.paused}>
+          <p className={styles.error}>Trading is paused until price data updates.{frozen.reason ? ` ${frozen.reason}` : ''}</p>
+          {frozen.refresh ? (
+            <Button variant="ghost" disabled={frozen.refresh.disabled || cta.busy} onClick={frozen.refresh.onClick}>
+              Refresh grade
+            </Button>
+          ) : null}
+          {frozen.onInKind ? (
+            <button type="button" className={styles.inKind} onClick={frozen.onInKind}>
+              Redeem with assets instead
+            </button>
+          ) : null}
+        </div>
+      ) : null}
       <div className={styles.cta}>
         <Button disabled={cta.disabled} loading={cta.busy} onClick={cta.onClick}>
           {cta.label}

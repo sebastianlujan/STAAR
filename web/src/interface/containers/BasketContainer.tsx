@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { watchBasketExplainer } from '../../application/use-cases/explainerView';
 import { bandOf } from '../../domain/grade';
 import type { Address } from '../../domain/types';
+import { Icon } from '../ui/atoms/Icon';
 import { Skeleton } from '../ui/atoms/Skeleton';
 import { Disclosure } from '../ui/molecules/Disclosure';
 import { BasketHeader } from '../ui/organisms/BasketHeader';
@@ -15,8 +16,8 @@ import { BasketChartContainer } from './BasketChartContainer';
 import { basketHeaderProps, type Scrub } from './basketHeaderProps';
 import { BasketExplainersContainer } from './BasketExplainersContainer';
 import { MoneyFlowContainer } from './MoneyFlowContainer';
-import { ShortPreviewContainer } from './ShortPreviewContainer';
 import { TradePanelContainer } from './TradePanelContainer';
+import { isFrozen } from './ticketView';
 import { useNav, useRisk } from './useBasket';
 import { useWatched } from './useWatched';
 import styles from './BasketContainer.module.css';
@@ -37,6 +38,15 @@ export function BasketContainer({ address, side }: { address: Address; side?: Tr
   return (
     <div className={styles.page}>
       <BasketHeader {...basketHeaderProps(nav.value, risk.value, scrub)} />
+      {isFrozen(risk.value.freeze) ? (
+        <div className={styles.freeze} role="status">
+          <Icon name="pause" size={16} aria-hidden="true" />
+          <div>
+            <b>Swaps paused — price data needs an update</b>
+            <p>Buying, selling and new bids are unavailable. Redeeming shares and withdrawing liquidity remain available.</p>
+          </div>
+        </div>
+      ) : null}
       <div className={styles.layout}>
         <div className={styles.main}>
           <BasketChartContainer address={address} symbol={nav.value.symbol} onScrub={setScrub} />
@@ -73,7 +83,6 @@ export function BasketContainer({ address, side }: { address: Address; side?: Tr
             <FaqChips />
             </Disclosure>
           </div>
-          <ShortPreviewContainer address={address} symbol={nav.value.symbol} />
         </div>
         <div className={styles.side}>
           <TradePanelContainer address={address} symbol={nav.value.symbol} navWad={nav.value.navWad} risk={risk.value} side={side} />

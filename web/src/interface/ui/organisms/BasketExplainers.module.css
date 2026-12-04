@@ -153,3 +153,28 @@
     display: none;
   }
 }
+
+.open {
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.chevron {
+  margin-left: auto;
+  color: var(--quiet);
+  font-size: 11px;
+}
+
+.table tr[data-open='true'] {
+  cursor: pointer;
+}
+
+.table tr[data-open='true']:hover td {
+  background: var(--surface-2);
+}

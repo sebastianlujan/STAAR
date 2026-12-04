@@ -20,7 +20,7 @@ function noteOf(state: WalletState, faucet: FaucetResult | null): Note | null {
 
 export function walletControlsOf(state: WalletState, busy: WalletBusy, faucet: FaucetResult | null, actions: WalletActions): WalletControlsProps {
   const note = noteOf(state, faucet);
-  if (state.kind === 'disconnected') return { action: { label: 'Connect wallet', busy: busy === 'connect', onClick: actions.connect }, faucet: null, note };
+  if (state.kind === 'disconnected') return { action: { label: 'Connect account', busy: busy === 'connect', onClick: actions.connect }, faucet: null, note };
   if (state.kind === 'connected' && !state.onForkChain) return { action: { label: 'Switch network', busy: busy === 'switch', onClick: actions.switchChain }, faucet: null, note };
   const cooling = faucet?.kind === 'cooldown';
   return { action: null, faucet: state.kind === 'connected' && !cooling ? { busy: busy === 'faucet', onClick: actions.faucet } : null, note };

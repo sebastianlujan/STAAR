@@ -6,17 +6,15 @@ import { HeroContainer } from './HeroContainer';
 import { heroCardPropsOf } from './heroCardProps';
 
 describe('hero container', () => {
-  it('shows a demo-labelled C basket at 0.031% from the seeded engine', async () => {
-    const html = renderToStaticMarkup(await HeroContainer());
-    expect(html).toContain('DEMO DATA');
-    expect(html).toContain('0.031%');
-    expect(html).toContain('>C</span>');
-    expect(html).toContain('QQQ');
-    expect(html).not.toContain('aria-live');
-    expect(html).toContain('id="baskets"');
-    expect(html).toMatch(/href="\/app\/b\/0x[0-9a-f]{40}"[^>]*>Buy</);
-    expect(html).toMatch(/href="\/app\/b\/0x[0-9a-f]{40}"[^>]*>Sell</);
-    expect(html).toMatch(/href="\/app"[^>]*>All baskets</);
+  it('renders the v6.5 landing hero with both actions', () => {
+    const html = renderToStaticMarkup(HeroContainer());
+    expect(html).toMatch(/<h1[^>]*><span[^>]*>Buy and sell<br\/>stock baskets\.<\/span><\/h1>/);
+    expect(html).toContain('Fees that reflect risk.');
+    expect(html).toContain('Onchain infrastructure for equity baskets.');
+    expect(html).toMatch(/href="\/app"[^>]*>Open app</);
+    expect(html).toMatch(/href="#frontier"[^>]*>Explore the frontier</);
+    expect(html).toContain('Research prototype · Example data · Unaudited');
+    expect(html).not.toMatch(/priced by (their )?risk/i);
   });
 
   it('is deterministic', async () => {

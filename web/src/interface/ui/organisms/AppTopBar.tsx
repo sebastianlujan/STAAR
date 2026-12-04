@@ -3,7 +3,14 @@ import type { ReactNode } from 'react';
 import { APP_ROUTES, type AppRoute } from './appRoutes';
 import styles from './AppTopBar.module.css';
 
-export type AppTopBarProps = { active: AppRoute['key'] | null; status: ReactNode; network?: ReactNode; crumb?: readonly string[] };
+export type AppTopBarProps = {
+  active: AppRoute['key'] | null;
+  status: ReactNode;
+  network?: ReactNode;
+  crumb?: readonly string[];
+  navOpen?: boolean;
+  onNav?: (open: boolean) => void;
+};
 
 const NAV_ICONS: Record<AppRoute['key'], string> = {
   markets: 'M3 17h3V9H3zM10 17h3V5h-3zM17 17h3V11h-3z',
@@ -23,19 +30,22 @@ function Wordmark({ className }: { className?: string }) {
 
 export function SidebarNetwork({ label }: { label: string }) {
   return (
-    <div className={styles.network}>
+    <div className={styles.network} title={label}>
       <span className={styles.dot} aria-hidden="true" />
-      <span>{label}</span>
+      <span>{label.replace(/^STARR\s+/i, '')}</span>
     </div>
   );
 }
 
-export function AppTopBar({ active, status, network, crumb = [] }: AppTopBarProps) {
+export function AppTopBar({ active, status, network, crumb = [], navOpen = false, onNav }: AppTopBarProps) {
   return (
     <>
-      <aside className={styles.sidebar} aria-label="Main navigation">
+      <aside id="sidebar" className={styles.sidebar} data-open={navOpen} aria-label="Main navigation">
         <div className={styles.brandline}>
           <Wordmark className={styles.brand} />
+          <button type="button" className={styles.dismiss} aria-label="Close navigation" onClick={() => onNav?.(false)}>
+            ×
+          </button>
         </div>
         <p className={styles.eyebrow}>Workspace</p>
         <nav className={styles.nav} aria-label="Workspace">
@@ -50,9 +60,14 @@ export function AppTopBar({ active, status, network, crumb = [] }: AppTopBarProp
         </nav>
         {network ? <div className={styles.sideBottom}>{network}</div> : null}
       </aside>
+      {navOpen ? <div className={styles.scrim} aria-hidden="true" onClick={() => onNav?.(false)} /> : null}
       <header className={styles.bar}>
         <div className={styles.topLeft}>
-          <Wordmark className={styles.mobileBrand} />
+          <button type="button" className={styles.menuToggle} aria-label="Open navigation" aria-controls="sidebar" aria-expanded={navOpen} onClick={() => onNav?.(true)}>
+            <svg className={styles.icon} aria-hidden="true" viewBox="0 0 24 24">
+              <path d="M4 7h16M4 12h16M4 17h16" />
+            </svg>
+          </button>
           {crumb.length > 0 ? (
             <div className={styles.crumb}>
               {crumb.map((part, i) =>

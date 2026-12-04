@@ -3,7 +3,7 @@ import { BASKET, USDG } from '../../application/testing/fakes';
 import { WAD } from '../../domain/wad';
 import type { DataSource } from '../composition';
 import type { Portfolio } from '../../application/use-cases/listPortfolio';
-import { collectRowsOf, holdingRowOf, isEmptyPortfolio, maskFigures, viewerOf } from './portfolioView';
+import { capitalOf, collectRowsOf, holdingRowOf, isEmptyPortfolio, maskFigures, viewerOf } from './portfolioView';
 
 const SPY = { address: '0x0000000000000000000000000000000000000a01', symbol: 'SPY', decimals: 18 } as const;
 
@@ -71,5 +71,25 @@ describe('maskFigures', () => {
 
   it('leaves text without figures untouched', () => {
     expect(maskFigures('No pool price right now')).toBe('No pool price right now');
+  });
+});
+
+describe('capitalOf', () => {
+  const book: Portfolio = { holdings: [], positions: [], owed: [], refund: null, feeClaims: [] };
+
+  it('sums quote-token balances and splits the band, leaving stock claims out', () => {
+    const capital = capitalOf({
+      ...book,
+      holdings: [{ basket: BASKET, symbol: 'TECH', balance: WAD, value: { amount: 300n * 10n ** BigInt(USDG.decimals), token: USDG } }],
+      refund: { token: USDG, amount: 100n * 10n ** BigInt(USDG.decimals) },
+      feeClaims: [{ token: SPY, amount: WAD }],
+    });
+    expect(capital.total).toBe(`400 ${USDG.symbol}`);
+    expect(capital.parts.map((p) => [p.label, p.share])).toEqual([['Basket holdings', 75], ['Outbid refund', 25]]);
+    expect(capital.note).toContain('Known');
+  });
+
+  it('says Unknown when nothing has a read price', () => {
+    expect(capitalOf(book).total).toBe('Unknown');
   });
 });

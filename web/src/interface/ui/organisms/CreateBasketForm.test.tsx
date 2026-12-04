@@ -27,7 +27,7 @@ describe('CreateBasketForm', () => {
     for (const text of ['aria-label="Add QQQ"', 'aria-label="NVDA units per share"', 'aria-label="Remove NVDA"', '$300 per share', '<li>Initialize pool at NAV</li>', 'Connect a wallet on the fork to create']) {
       expect(html).toContain(text);
     }
-    expect(html).toMatch(/<button[^>]*disabled[^>]*>Create basket<\/button>/);
+    expect(html).toMatch(/<button[^>]*disabled[^>]*>Review draft<\/button>/);
   });
 
   it('says so when the search matches nothing', () => {

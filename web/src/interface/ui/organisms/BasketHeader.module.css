@@ -114,46 +114,6 @@
   color: var(--copper);
 }
 
-.info {
-  display: inline-grid;
-  place-items: center;
-  width: 24px;
-  height: 24px;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  background: transparent;
-  color: var(--quiet);
-  cursor: pointer;
-}
-
-.info:hover,
-.info[aria-expanded='true'] {
-  color: var(--ice);
-  background: #173b43;
-}
-
-.info:focus-visible {
-  outline: 2px solid var(--ice);
-  outline-offset: 2px;
-}
-
-.explain {
-  max-width: 530px;
-  margin: 12px 0 0;
-  padding: var(--space-3);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-sm);
-  background: var(--panel);
-  color: var(--ink);
-  font-size: 12px;
-  line-height: 1.55;
-}
-
-.explain[hidden] {
-  display: none;
-}
-
 .meta {
   display: flex;
   flex-wrap: wrap;

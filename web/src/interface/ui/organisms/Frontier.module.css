@@ -1,0 +1,300 @@
+.intro {
+  max-width: 620px;
+  margin: 8px 0 16px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.8;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 245px;
+  gap: 30px;
+}
+
+.top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.chart {
+  height: 310px;
+  min-width: 0;
+  margin: 8px 0;
+}
+
+.chart svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.chart:focus-visible {
+  outline: 1px solid var(--ice);
+  outline-offset: 2px;
+}
+
+.axis {
+  margin-top: 3px;
+  color: var(--quiet);
+  font-size: 10px;
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin: 8px 0 14px;
+  color: var(--muted);
+  font-size: 10px;
+}
+
+.legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.swatch {
+  width: 14px;
+  height: 2px;
+  background: var(--ice);
+}
+
+.dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--copper);
+}
+
+.dot[data-reference='true'] {
+  background: var(--ice);
+}
+
+.rangeLabel {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.range {
+  width: 100%;
+  min-height: 30px;
+  margin: 10px 0 4px;
+  accent-color: var(--ice);
+}
+
+.ends {
+  display: flex;
+  justify-content: space-between;
+  color: var(--quiet);
+  font-size: 10px;
+}
+
+.text {
+  min-height: 32px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ice);
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.controls {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin: 17px 0 5px;
+  color: var(--muted);
+  font-size: 10px;
+}
+
+.controls .text {
+  font-size: 10px;
+}
+
+.peers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 9px;
+}
+
+.peers button {
+  min-height: 32px;
+  padding: 5px 8px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 10px;
+  cursor: pointer;
+}
+
+.peers button[data-active='true'] {
+  border-color: var(--ice);
+  color: var(--ice);
+}
+
+.assumptions {
+  margin-top: 18px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.assumptions summary {
+  min-height: 36px;
+  cursor: pointer;
+}
+
+.assumptions p {
+  margin: 8px 0;
+  line-height: 1.8;
+}
+
+.formula {
+  color: var(--ice);
+  font-family: var(--font-mono), ui-monospace, monospace;
+}
+
+.inspector {
+  padding-left: 24px;
+  border-left: 1px solid var(--line);
+}
+
+.inspector h3 {
+  margin: 0 0 15px;
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.inspector dl {
+  margin: 0;
+}
+
+.mode {
+  color: var(--quiet);
+  font-size: 9px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.metric {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.metric dt {
+  color: var(--muted);
+  font-size: 10px;
+}
+
+.metric dd {
+  margin: 3px 0;
+  color: var(--ink);
+  font-size: 23px;
+  letter-spacing: -0.5px;
+}
+
+.comparison {
+  margin-top: 19px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.75;
+}
+
+.comparison strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.deltas {
+  display: flex;
+  gap: 15px;
+  margin-top: 8px;
+  color: var(--ice);
+  font-size: 10px;
+}
+
+.foot {
+  margin: 8px 0 0;
+  color: var(--quiet);
+  font-size: 10px;
+  line-height: 1.7;
+}
+
+.weights {
+  margin-top: 22px;
+}
+
+.small {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.weight {
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr) 42px;
+  gap: 8px;
+  align-items: center;
+  padding: 6px 0;
+  font-size: 10px;
+}
+
+.track {
+  height: 3px;
+  background: #23434b;
+}
+
+.track i {
+  display: block;
+  height: 3px;
+  background: var(--ice);
+}
+
+.weight b {
+  font-weight: 400;
+  text-align: right;
+}
+
+.note {
+  margin-top: 18px;
+  color: var(--quiet);
+  font-size: 10px;
+  line-height: 1.7;
+}
+
+@media (width <= 760px) {
+  .grid {
+    display: block;
+  }
+
+  .chart {
+    height: 280px;
+  }
+
+  .inspector {
+    margin-top: 25px;
+    padding: 20px 0 0;
+    border-top: 1px solid var(--line);
+    border-left: 0;
+  }
+
+  .inspector dl {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+  }
+}

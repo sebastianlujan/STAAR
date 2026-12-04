@@ -48,3 +48,150 @@
   gap: var(--space-4);
   font-size: 0.875rem;
 }
+
+.headline {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 28px;
+  width: 100%;
+  padding-bottom: 24px;
+  border-bottom: 1px solid var(--line);
+}
+
+.mark {
+  margin-bottom: 8px;
+  color: var(--copper);
+  font-size: 10px;
+  letter-spacing: 0.14em;
+}
+
+.label {
+  margin-bottom: 5px;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.price {
+  font-size: 34px;
+}
+
+.results {
+  display: flex;
+  gap: 36px;
+}
+
+.result {
+  font-size: 20px;
+  letter-spacing: -0.4px;
+}
+
+.distribution {
+  display: grid;
+  grid-template-columns: 190px minmax(0, 1fr);
+  gap: 30px;
+  width: 100%;
+  padding-bottom: 25px;
+  border-bottom: 1px solid var(--line);
+}
+
+.distribution h2 {
+  font-size: 16px;
+}
+
+.distribution p {
+  margin-top: 7px;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.band {
+  display: flex;
+  gap: 2px;
+  height: 9px;
+  margin: 8px 0 15px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: var(--line);
+}
+
+.band i {
+  display: block;
+  height: 100%;
+  min-width: 0;
+}
+
+.breakdown {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px;
+  font-size: 11px;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+}
+
+.table th {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 400;
+  text-align: left;
+}
+
+.table th,
+.table td {
+  padding: var(--space-3) var(--space-2);
+  border-top: 1px solid var(--line);
+}
+
+.table .right {
+  text-align: right;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.earnings {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 28px;
+}
+
+.group {
+  padding-top: 15px;
+  border-top: 1px solid var(--line);
+}
+
+.group h3 {
+  margin-bottom: 10px;
+  font-size: 12px;
+}
+
+@media (max-width: 720px) {
+  .distribution,
+  .earnings {
+    display: block;
+  }
+
+  .price {
+    font-size: 31px;
+  }
+}
+
+.exit {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--copper);
+  font: inherit;
+  cursor: pointer;
+}

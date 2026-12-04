@@ -1,6 +1,10 @@
+'use client';
+
+import { useState } from 'react';
 import { Button } from '../atoms/Button';
 import { Icon } from '../atoms/Icon';
 import { TxStatus, type TxStatusProps } from '../molecules/TxStatus';
+import { ChartDialog } from './ChartDialog';
 import styles from './CreateBasketForm.module.css';
 
 type Option = { address: string; symbol: string; price: string };
@@ -25,6 +29,7 @@ export type CreateBasketFormProps = {
 
 export function CreateBasketForm(props: CreateBasketFormProps) {
   const { query, onQuery, options, onAdd, legs, onUnits, onRemove, name, onName, symbol, onSymbol, nav, steps, cta, status } = props;
+  const [reviewing, setReviewing] = useState(false);
   return (
     <section className={styles.form} aria-label="New basket">
       <label className={styles.field}>
@@ -72,11 +77,43 @@ export function CreateBasketForm(props: CreateBasketFormProps) {
           <li key={step}>{step}</li>
         ))}
       </ol>
-      <Button disabled={cta.disabled} loading={cta.busy} onClick={cta.onClick}>
-        {cta.label}
+      <Button disabled={cta.disabled} loading={cta.busy} onClick={() => setReviewing(true)}>
+        Review draft
       </Button>
       {cta.reason ? <p className={styles.note}>{cta.reason}</p> : null}
-      {status ? <TxStatus {...status} /> : null}
+      {status && !reviewing ? <TxStatus {...status} /> : null}
+      <ChartDialog open={reviewing} title={name.trim() || 'Review basket'} closeLabel="Back" narrow note="Create, initialize at reference value, then poke. This does not seed liquidity." onClose={() => setReviewing(false)}>
+        <p className={styles.note}>{`${symbol.trim()} · ${legs.length} underlying ${legs.length === 1 ? 'asset' : 'assets'}`}</p>
+        <table className={styles.review}>
+          <thead>
+            <tr>
+              <th>Asset</th>
+              <th>Fixed units / share</th>
+            </tr>
+          </thead>
+          <tbody>
+            {legs.map((leg) => (
+              <tr key={leg.address}>
+                <td>{leg.symbol}</td>
+                <td>{leg.units}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <p className={styles.nav}>
+          Value per share <strong>{nav}</strong>
+        </p>
+        <p className={styles.note}>Check the fixed units above, or go Back to edit. Units cannot change after creation.</p>
+        <div className={styles.names}>
+          <Button variant="ghost" onClick={() => setReviewing(false)}>
+            Back
+          </Button>
+          <Button disabled={cta.disabled} loading={cta.busy} onClick={cta.onClick}>
+            {cta.label}
+          </Button>
+        </div>
+        {status ? <TxStatus {...status} /> : null}
+      </ChartDialog>
     </section>
   );
 }

@@ -200,3 +200,16 @@
   border-radius: 6px;
   font-size: 12px;
 }
+
+.paused {
+  display: grid;
+  gap: var(--space-2);
+  justify-items: start;
+}
+
+.error {
+  margin: 0;
+  padding: 11px 0;
+  color: var(--coral);
+  font-size: 12px;
+}

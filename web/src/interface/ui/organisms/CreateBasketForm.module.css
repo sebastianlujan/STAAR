@@ -127,3 +127,21 @@
   color: var(--muted);
   font-size: 0.8125rem;
 }
+
+.review {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+}
+
+.review th,
+.review td {
+  padding: var(--space-2) 0;
+  border-top: 1px solid var(--line);
+  text-align: left;
+}
+
+.review th:last-child,
+.review td:last-child {
+  text-align: right;
+}

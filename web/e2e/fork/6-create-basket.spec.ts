@@ -29,6 +29,7 @@ test('Create a basket: the Curate sheet creates it, initializes its pool at NAV 
   await expect(sheet.getByText(/^\$[\d,.]+ per share$/)).toBeVisible();
   await sheet.getByRole('textbox', { name: 'Name' }).fill('E2E chips');
   await sheet.getByRole('textbox', { name: 'Symbol' }).fill(symbol);
+  await sheet.getByRole('button', { name: 'Review draft' }).click();
   await sheet.getByRole('button', { name: 'Create basket' }).click();
 
   // each step shows Confirmed, so only Confirmed after the third send, or any revert, ends the flow

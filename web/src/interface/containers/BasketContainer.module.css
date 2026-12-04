@@ -136,3 +136,21 @@
     font-size: 14px;
   }
 }
+
+.freeze {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 0 0 25px;
+  padding: 13px 16px;
+  border-left: 2px solid var(--coral);
+  background: #3b2b302d;
+  color: var(--coral);
+  font-size: 12px;
+}
+
+.freeze p {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 11px;
+}

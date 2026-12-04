@@ -19,7 +19,7 @@ const props: BasketHeaderProps = {
 };
 
 describe('BasketHeader', () => {
-  it('shows name, ticker, grade letter, status, value per share, fee, change and age', () => {
+  it('shows name, ticker, grade letter, status, value per share and fee', () => {
     const html = renderToStaticMarkup(<BasketHeader {...props} />);
     expect(html).toContain('<h1>Tech</h1>');
     expect(html).toContain('>TECH</span>');
@@ -27,9 +27,6 @@ describe('BasketHeader', () => {
     expect(html).toContain('0.40%');
     expect(html).toContain('Swaps available');
     expect(html).not.toContain('NAV');
-    expect(html).toContain('+1.25%');
-    expect(html).toContain('Updated 12 min ago');
-    expect(html).toContain('Live');
     expect(html).not.toContain('aria-live');
     expect(html).toContain('src="/art/baskets/tech.webp"');
   });
@@ -40,17 +37,16 @@ describe('BasketHeader', () => {
     expect(renderToStaticMarkup(<BasketHeader {...props} about={null} />)).toContain('<h1>TECH</h1>');
   });
 
-  it('keeps the risk grade explanation behind a button, not hover', () => {
+  it('keeps the risk grade and value per share explanations behind help buttons, not hover', () => {
     const html = renderToStaticMarkup(<BasketHeader {...props} />);
-    expect(html).toMatch(/<button[^>]*aria-label="What the risk grade means"[^>]*aria-expanded="false"/);
-    expect(html).toMatch(/<p[^>]*hidden=""[^>]*>The risk grade runs/);
+    expect(html).toMatch(/<button[^>]*aria-label="About risk grade"[^>]*aria-expanded="false"/);
+    expect(html).toContain('aria-label="About value per share"');
   });
 
-  it('flags a closed market and a pending upgrade', () => {
+  it('flags a pending upgrade', () => {
     const html = renderToStaticMarkup(
       <BasketHeader {...props} marketOpen={false} pending={{ letter: 'B', percent: '0.0127%', remaining: '3 days' }} />,
     );
-    expect(html).toContain('Market closed');
     expect(html).toContain('Grade B pending');
   });
 

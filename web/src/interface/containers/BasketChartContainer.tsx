@@ -3,6 +3,7 @@
 import dynamic from 'next/dynamic';
 import { useId, useMemo, useRef, useState } from 'react';
 import type { HistoryRange } from '../../application/ports/marketData';
+import { watchBasketExplainer } from '../../application/use-cases/explainerView';
 import type { Address } from '../../domain/types';
 import { calibratedFeeSchedule } from '../../domain/fee';
 import { feeSeriesOf, overlaysOf } from '../../domain/overlays';
@@ -10,6 +11,7 @@ import { Button } from '../ui/atoms/Button';
 import { Icon } from '../ui/atoms/Icon';
 import { Skeleton } from '../ui/atoms/Skeleton';
 import { ComingSoon } from '../ui/atoms/ComingSoon';
+import { AnalyticsDialog, type AnalyticsTab } from '../ui/organisms/AnalyticsDialog';
 import { ChartDialog } from '../ui/organisms/ChartDialog';
 import type { PaneSeries } from '../ui/organisms/PriceChart';
 import { LegLegend } from '../ui/molecules/LegLegend';
@@ -17,10 +19,12 @@ import { OverlayToggles } from '../ui/molecules/OverlayToggles';
 import { RangeTabs } from '../ui/molecules/RangeTabs';
 import type { Scrub } from './basketHeaderProps';
 import { benchmarkKeys, formatOf, seriesOf, smoothed, summaryOf, type ChartMode } from './chartData';
+import { useLegSymbols } from './BasketExplainersContainer';
 import { useBenchmark } from './useBenchmark';
 import { useGradeEvents } from './useGradeEvents';
 import { useHistory } from './useHistory';
 import { useLegHistory } from './useLegHistory';
+import { useWatched } from './useWatched';
 import styles from './BasketChartContainer.module.css';
 
 const PriceChart = dynamic(() => import('../ui/organisms/PriceChart').then((m) => m.PriceChart), {
@@ -47,7 +51,12 @@ export function BasketChartContainer({ address, symbol, onScrub }: BasketChartCo
   const history = useHistory(address, range, attempt);
   const grades = useGradeEvents(address, range);
   const view = history.status === 'ready' ? history.view : null;
-  const [shown, setShown] = useState<readonly string[]>([]);
+  // SPY starts on: both series read rebased to 100
+  const [shown, setShown] = useState<readonly string[]>(['benchmark']);
+  const [analytics, setAnalytics] = useState<AnalyticsTab | null>(null);
+  const compareButton = useRef<HTMLButtonElement>(null);
+  const explainer = useWatched((ports) => watchBasketExplainer(ports, address), `explainer:${address}`);
+  const legSymbols = useLegSymbols(address);
   const benchmark = useBenchmark(view, shown.includes('benchmark'));
   const spy = benchmark.points;
   const noRounds = spy.length > 0 && spy.every((p) => p.value === null);
@@ -125,9 +134,11 @@ export function BasketChartContainer({ address, symbol, onScrub }: BasketChartCo
             <span>{range} · oracle rounds</span>
           </p>
         </div>
-        <button type="button" className={styles.compare} disabled title="Proposed: basket comparison is not in the app yet">
-          Compare baskets · Proposed
-        </button>
+        {full ? null : (
+          <button ref={compareButton} type="button" className={styles.compare} aria-haspopup="dialog" onClick={() => setAnalytics('compare')}>
+            Compare baskets
+          </button>
+        )}
       </div>
       <div className={styles.controls}>
         <div className={styles.legend}>
@@ -189,6 +200,18 @@ export function BasketChartContainer({ address, symbol, onScrub }: BasketChartCo
       <ChartDialog open={expanded} title={`${symbol} price chart`} note={NOTE} onClose={close}>
         {content(true)}
       </ChartDialog>
+      <AnalyticsDialog
+        open={analytics !== null}
+        tab={analytics ?? 'compare'}
+        onTab={setAnalytics}
+        onClose={() => {
+          setAnalytics(null);
+          compareButton.current?.focus();
+        }}
+        symbol={symbol}
+        legs={explainer.status === 'ready' ? explainer.value.legs : null}
+        symbols={legSymbols}
+      />
     </section>
   );
 }

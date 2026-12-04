@@ -6,7 +6,7 @@ const ADDRESS = '0x00000000000000000000000000000000000000a1';
 
 describe('walletControlsOf', () => {
   it('offers connect, then switch network, then the faucet', () => {
-    expect(walletControlsOf({ kind: 'disconnected' }, null, null, actions).action?.label).toBe('Connect wallet');
+    expect(walletControlsOf({ kind: 'disconnected' }, null, null, actions).action?.label).toBe('Connect account');
     const wrong = walletControlsOf({ kind: 'connected', address: ADDRESS, onForkChain: false }, null, null, actions);
     expect([wrong.action?.label, wrong.note]).toEqual(['Switch network', { text: 'Wrong network', icon: 'warning' }]);
     const ready = walletControlsOf({ kind: 'connected', address: ADDRESS, onForkChain: true }, null, null, actions);
