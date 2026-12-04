@@ -18,7 +18,7 @@ describe('walletControlsOf', () => {
     expect([view.faucet, view.note]).toEqual([null, { text: 'try again in 24 hours', icon: 'clock' }]);
   });
 
-  it('only says that no wallet was found when none is injected', () => {
-    expect(walletControlsOf({ kind: 'unavailable' }, null, null, actions)).toEqual({ action: null, faucet: null, note: { text: 'No wallet found', icon: 'warning' } });
+  it('keeps the connect entry available to explain missing wallet support', () => {
+    expect(walletControlsOf({ kind: 'unavailable' }, null, null, actions)).toEqual({ action: { label: 'Connect account', busy: false, onClick: actions.connect }, faucet: null, note: null });
   });
 });
