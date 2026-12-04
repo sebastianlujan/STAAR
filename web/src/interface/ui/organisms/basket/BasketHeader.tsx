@@ -1,8 +1,8 @@
 import type { GradeView } from '../../../../domain/grade';
-import { Badge } from '../../atoms/Badge';
-import { GradeBadge } from '../../atoms/GradeBadge';
-import { Odometer } from '../../atoms/Odometer';
-import { StatusPill, type StatusState } from '../../atoms/StatusPill';
+import { Badge } from '../../atoms/Badge/Badge';
+import { GradeBadge } from '../../atoms/GradeBadge/GradeBadge';
+import { Odometer } from '../../atoms/Odometer/Odometer';
+import { StatusPill, type StatusState } from '../../atoms/StatusPill/StatusPill';
 import { AgoText } from '../../molecules/AgoText';
 import { PendingUpgradeNote, type PendingUpgradeNoteProps } from '../../molecules/PendingUpgradeNote';
 import styles from './BasketHeader.module.css';

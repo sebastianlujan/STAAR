@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
-import { Badge } from '../../atoms/Badge';
+import { Badge } from '../../atoms/Badge/Badge';
 import { AprBar, type AprSegment } from '../../molecules/AprBar';
 import { StatTile } from '../../molecules/StatTile';
 import styles from './EarnPool.module.css';

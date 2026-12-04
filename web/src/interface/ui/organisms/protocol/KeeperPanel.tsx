@@ -1,5 +1,5 @@
-import { Button } from '../../atoms/Button';
-import { ComingSoon, type GateState } from '../../atoms/ComingSoon';
+import { Button } from '../../atoms/Button/Button';
+import { ComingSoon, type GateState } from '../../atoms/ComingSoon/ComingSoon';
 import { TxStatus, type TxStatusProps } from '../../molecules/TxStatus';
 import styles from './KeeperPanel.module.css';
 

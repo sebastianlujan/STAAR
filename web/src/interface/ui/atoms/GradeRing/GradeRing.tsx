@@ -1,4 +1,4 @@
-import type { GradeView } from '../../../domain/grade';
+import type { GradeView } from '../../../../domain/grade';
 import styles from './GradeRing.module.css';
 
 const BANDS = ['A', 'B', 'C', 'D'] as const;

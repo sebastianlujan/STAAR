@@ -1,4 +1,4 @@
-import { ComingSoon } from '../../atoms/ComingSoon';
+import { ComingSoon } from '../../atoms/ComingSoon/ComingSoon';
 import { Plate } from './Plate';
 import { PROTOCOL_ACTIONS } from './actionItems';
 import styles from './ProtocolActions.module.css';

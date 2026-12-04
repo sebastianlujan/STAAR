@@ -1,7 +1,7 @@
 import type { GradeView } from '../../../../domain/grade';
 import type { Letter } from '../../../../domain/types';
-import { GradeRing } from '../../atoms/GradeRing';
-import { Badge } from '../../atoms/Badge';
+import { GradeRing } from '../../atoms/GradeRing/GradeRing';
+import { Badge } from '../../atoms/Badge/Badge';
 import { FeeExplainer } from '../../molecules/FeeExplainer';
 import { FreezeBanner } from '../../molecules/FreezeBanner';
 import { PendingUpgradeNote } from '../../molecules/PendingUpgradeNote';

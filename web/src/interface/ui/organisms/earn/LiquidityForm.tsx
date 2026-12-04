@@ -1,5 +1,5 @@
-import { Button } from '../../atoms/Button';
-import type { GateState } from '../../atoms/ComingSoon';
+import { Button } from '../../atoms/Button/Button';
+import type { GateState } from '../../atoms/ComingSoon/ComingSoon';
 import { AmountField } from '../../molecules/AmountField';
 import { CapabilityGate } from '../../molecules/CapabilityGate';
 import { PositionItem, type PositionItemProps } from '../../molecules/PositionItem';

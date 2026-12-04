@@ -1,4 +1,4 @@
-import { Badge } from '../../atoms/Badge';
+import { Badge } from '../../atoms/Badge/Badge';
 import { StatTile } from '../../molecules/StatTile';
 import styles from './OracleHealth.module.css';
 

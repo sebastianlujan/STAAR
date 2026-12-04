@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import type { DataSource } from '../../composition';
 import { useServices } from '../../ServicesProvider';
-import { DataSourceBadge, type DataSourceBadgeProps } from '../../ui/atoms/DataSourceBadge';
+import { DataSourceBadge, type DataSourceBadgeProps } from '../../ui/atoms/DataSourceBadge/DataSourceBadge';
 
 export type ForkHealth = 'live' | 'offline';
 

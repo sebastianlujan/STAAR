@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { ServicesProvider } from '../../ServicesProvider';
-import { DataSourceBadge, type BadgeStatus } from '../../ui/atoms/DataSourceBadge';
+import { DataSourceBadge, type BadgeStatus } from '../../ui/atoms/DataSourceBadge/DataSourceBadge';
 import { DataSourceBadgeContainer, badgeOf } from './DataSourceBadgeContainer';
 
 const fork = { kind: 'fork', chainId: 466399, chainName: 'STARR fork', watchHealth: () => () => undefined } as const;

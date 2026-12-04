@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
-import { Badge } from '../../atoms/Badge';
-import { Button } from '../../atoms/Button';
+import { Badge } from '../../atoms/Badge/Badge';
+import { Button } from '../../atoms/Button/Button';
 import { StatTile } from '../../molecules/StatTile';
 import { TxStatus, type TxStatusProps } from '../../molecules/TxStatus';
 import styles from './SeatCard.module.css';

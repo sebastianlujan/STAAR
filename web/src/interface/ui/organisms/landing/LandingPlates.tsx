@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { bandOf } from '../../../../domain/grade';
 import { calibratedFeeSchedule, feeOf, feeText } from '../../../../domain/fee';
-import { GradeBadge } from '../../atoms/GradeBadge';
+import { GradeBadge } from '../../atoms/GradeBadge/GradeBadge';
 import { Plate } from './Plate';
 import styles from './LandingPlates.module.css';
 

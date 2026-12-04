@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Icon } from '../../atoms/Icon';
+import { Icon } from '../../atoms/Icon/Icon';
 import styles from './TicketShell.module.css';
 
 export type TicketShellProps = { tone: 'ice' | 'copper'; label: string; tabs: ReactNode; frozen: boolean; open: boolean; onToggle: () => void; children: ReactNode };

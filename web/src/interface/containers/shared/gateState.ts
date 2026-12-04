@@ -1,7 +1,7 @@
 import type { Capability } from '../../../application/ports/capability';
 import type { WalletState } from '../../../application/ports/wallet';
 import type { DataSource } from '../../composition';
-import type { GateState } from '../../ui/atoms/ComingSoon';
+import type { GateState } from '../../ui/atoms/ComingSoon/ComingSoon';
 
 export function gateStateOf(capability: Capability, wallet: WalletState, source: DataSource): GateState {
   if (capability === 'live') return 'live';

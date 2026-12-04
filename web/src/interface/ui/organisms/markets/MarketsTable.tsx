@@ -1,10 +1,10 @@
 import Link from 'next/link';
 import type { GradeView } from '../../../../domain/grade';
-import { Constellation } from '../../atoms/Constellation';
-import { GradeBadge } from '../../atoms/GradeBadge';
-import { Label } from '../../atoms/Label';
-import { ComingSoon } from '../../atoms/ComingSoon';
-import { StatusPill, type StatusState } from '../../atoms/StatusPill';
+import { Constellation } from '../../atoms/Constellation/Constellation';
+import { GradeBadge } from '../../atoms/GradeBadge/GradeBadge';
+import { Label } from '../../atoms/Label/Label';
+import { ComingSoon } from '../../atoms/ComingSoon/ComingSoon';
+import { StatusPill, type StatusState } from '../../atoms/StatusPill/StatusPill';
 import styles from './MarketsTable.module.css';
 
 type SortKey = 'symbol' | 'nav' | 'fee';

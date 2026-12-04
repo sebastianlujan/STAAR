@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
-import { StarrSymbol } from '../../atoms/Symbol';
+import { StarrSymbol } from '../../atoms/Symbol/Symbol';
 import { APP_ROUTES, type AppRoute } from './appRoutes';
 import styles from './AppTopBar.module.css';
 

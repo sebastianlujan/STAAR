@@ -1,4 +1,4 @@
-import { Button } from '../../atoms/Button';
+import { Button } from '../../atoms/Button/Button';
 import { AmountField } from '../../molecules/AmountField';
 import { TxStatus, type TxStatusProps } from '../../molecules/TxStatus';
 import styles from './BidForm.module.css';

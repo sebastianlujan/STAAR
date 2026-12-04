@@ -1,4 +1,4 @@
-import { Icon, type IconName } from '../atoms/Icon';
+import { Icon, type IconName } from '../atoms/Icon/Icon';
 import styles from './TxStatus.module.css';
 
 export type TxStatusProps = { icon: IconName; text: string; tone: 'neutral' | 'good' | 'bad' };

@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { StarrSymbol } from '../../atoms/Symbol';
+import { StarrSymbol } from '../../atoms/Symbol/Symbol';
 import styles from './NavBar.module.css';
 
 const LINKS = [

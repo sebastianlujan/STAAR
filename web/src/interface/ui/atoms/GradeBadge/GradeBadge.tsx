@@ -1,4 +1,4 @@
-import type { GradeView } from '../../../domain/grade';
+import type { GradeView } from '../../../../domain/grade';
 import styles from './GradeBadge.module.css';
 
 export function GradeBadge({ grade }: { grade: GradeView }) {

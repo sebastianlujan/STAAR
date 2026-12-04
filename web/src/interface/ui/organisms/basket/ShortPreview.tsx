@@ -1,5 +1,5 @@
-import { Button } from '../../atoms/Button';
-import { Label } from '../../atoms/Label';
+import { Button } from '../../atoms/Button/Button';
+import { Label } from '../../atoms/Label/Label';
 import { AmountField } from '../../molecules/AmountField';
 import { RowList } from '../../molecules/RowList';
 import styles from './ShortPreview.module.css';

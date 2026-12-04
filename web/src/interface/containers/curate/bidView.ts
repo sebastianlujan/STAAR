@@ -2,7 +2,7 @@ import type { CurateRow } from '../../../application/use-cases/listCurate';
 import { formatAmount, parseAmount } from '../../../domain/amount';
 import { feeText } from '../../../domain/fee';
 import { bidCheck, breakEvenVolume, curatorPnl, minNextBid } from '../../../domain/seat';
-import type { GateState } from '../../ui/atoms/ComingSoon';
+import type { GateState } from '../../ui/atoms/ComingSoon/ComingSoon';
 import type { BreakEvenProps } from '../../ui/molecules/BreakEven';
 
 const REASONS = {

@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import type { Address } from '../../../domain/types';
-import { Skeleton } from '../../ui/atoms/Skeleton';
+import { Skeleton } from '../../ui/atoms/Skeleton/Skeleton';
 import { BasketHeader } from '../../ui/organisms/basket/BasketHeader';
 import { BasketExplainersContainer } from './BasketExplainersContainer';
 import { BasketChartContainer } from './BasketChartContainer';

@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { ComingSoon, type GateState } from '../atoms/ComingSoon';
+import { ComingSoon, type GateState } from '../atoms/ComingSoon/ComingSoon';
 import styles from './CapabilityGate.module.css';
 
 export type CapabilityGateProps = { capability: GateState; note?: string; href?: string; children: ReactNode };

@@ -1,7 +1,7 @@
 'use client';
 
 import type { EarnRow } from '../../../application/use-cases/listEarn';
-import { Skeleton } from '../../ui/atoms/Skeleton';
+import { Skeleton } from '../../ui/atoms/Skeleton/Skeleton';
 import { EarnPool } from '../../ui/organisms/earn/EarnPool';
 import { LiquidityContainer } from './LiquidityContainer';
 import { earnPoolOf } from './earnView';

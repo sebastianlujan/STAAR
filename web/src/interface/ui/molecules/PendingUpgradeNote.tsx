@@ -1,5 +1,5 @@
 import type { Letter } from '../../../domain/types';
-import { Label } from '../atoms/Label';
+import { Label } from '../atoms/Label/Label';
 import styles from './PendingUpgradeNote.module.css';
 
 export type PendingUpgradeNoteProps = { letter: Letter; percent: string; remaining: string; estimate?: boolean };

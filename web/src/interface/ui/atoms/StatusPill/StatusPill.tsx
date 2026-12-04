@@ -1,4 +1,4 @@
-import type { FreezeView } from '../../../domain/freeze';
+import type { FreezeView } from '../../../../domain/freeze';
 import styles from './StatusPill.module.css';
 
 export type StatusState = FreezeView['state'];

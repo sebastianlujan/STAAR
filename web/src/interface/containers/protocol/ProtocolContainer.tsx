@@ -2,7 +2,7 @@
 
 import { watchProtocol } from '../../../application/use-cases/watchProtocol';
 import { useServices } from '../../ServicesProvider';
-import { Skeleton } from '../../ui/atoms/Skeleton';
+import { Skeleton } from '../../ui/atoms/Skeleton/Skeleton';
 import { ContractsList } from '../../ui/organisms/protocol/ContractsList';
 import { FeeLadder } from '../../ui/organisms/protocol/FeeLadder';
 import { OracleHealth } from '../../ui/organisms/protocol/OracleHealth';

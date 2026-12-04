@@ -1,4 +1,4 @@
-import { Button } from '../atoms/Button';
+import { Button } from '../atoms/Button/Button';
 import styles from './PositionItem.module.css';
 
 export type PositionItemProps = { id: string; liquidity: string; range: string; inRange: boolean; disabled: boolean; onRemove: () => void };

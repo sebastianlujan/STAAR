@@ -1,4 +1,4 @@
-import type { GateState } from '../../ui/atoms/ComingSoon';
+import type { GateState } from '../../ui/atoms/ComingSoon/ComingSoon';
 import type { ProtocolRow } from '../../../application/use-cases/watchProtocol';
 import type { KeeperAction } from '../../ui/organisms/protocol/KeeperPanel';
 

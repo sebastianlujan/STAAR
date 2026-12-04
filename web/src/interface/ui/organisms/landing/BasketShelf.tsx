@@ -1,8 +1,8 @@
 import Link from 'next/link';
 import { calibratedFeeSchedule, feeOf, feeText } from '../../../../domain/fee';
-import { GradeBadge } from '../../atoms/GradeBadge';
-import { ComingSoon } from '../../atoms/ComingSoon';
-import { Label } from '../../atoms/Label';
+import { GradeBadge } from '../../atoms/GradeBadge/GradeBadge';
+import { ComingSoon } from '../../atoms/ComingSoon/ComingSoon';
+import { Label } from '../../atoms/Label/Label';
 import type { ShelfBasket } from '../../../containers/landing/shelfBaskets';
 import { Plate } from './Plate';
 import styles from './BasketShelf.module.css';

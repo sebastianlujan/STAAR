@@ -1,5 +1,5 @@
-import { Button } from '../atoms/Button';
-import { Icon, type IconName } from '../atoms/Icon';
+import { Button } from '../atoms/Button/Button';
+import { Icon, type IconName } from '../atoms/Icon/Icon';
 import styles from './WalletControls.module.css';
 
 export type WalletControlsProps = {
