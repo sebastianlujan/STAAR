@@ -160,12 +160,13 @@ export type InKindFormProps = {
   disabled: boolean;
   onReview: () => void;
   onClose: () => void;
+  simulated?: boolean;
 };
 
-export function InKindForm({ symbol, mode, onMode, shares, onShares, legs, invalid, value, reason, disabled, onReview, onClose }: InKindFormProps) {
+export function InKindForm({ simulated = false, symbol, mode, onMode, shares, onShares, legs, invalid, value, reason, disabled, onReview, onClose }: InKindFormProps) {
   return (
     <>
-      <DialogHead mark="UNDERLYING ASSETS" title="Create or redeem shares" closeLabel="Close underlying assets" onClose={onClose} />
+      <DialogHead mark={simulated ? 'UNDERLYING ASSETS · SIMULATION' : 'UNDERLYING ASSETS'} title="Create or redeem shares" closeLabel="Close underlying assets" onClose={onClose} />
       <DialogNote>Supply the fixed underlying quantities to mint shares, or redeem shares for those assets. This is separate from trading for USDG.</DialogNote>
       <div className={styles.kindTabs} role="group" aria-label="Underlying asset operation">
         <button type="button" aria-pressed={mode === 'mint'} onClick={() => onMode('mint')}>
