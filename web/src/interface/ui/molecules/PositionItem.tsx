@@ -1,9 +1,9 @@
 import { Button } from '../atoms/Button';
 import styles from './PositionItem.module.css';
 
-export type PositionItemProps = { id: string; liquidity: string; range: string; inRange: boolean; disabled: boolean; onRemove: () => void };
+export type PositionItemProps = { id: string; liquidity: string; range: string; inRange: boolean; disabled: boolean; onRemove: () => void; onClaim?: () => void };
 
-export function PositionItem({ id, liquidity, range, inRange, disabled, onRemove }: PositionItemProps) {
+export function PositionItem({ id, liquidity, range, inRange, disabled, onRemove, onClaim }: PositionItemProps) {
   return (
     <li className={styles.item}>
       <div className={styles.body}>
@@ -17,6 +17,11 @@ export function PositionItem({ id, liquidity, range, inRange, disabled, onRemove
           Liquidity {liquidity} · {range}
         </span>
       </div>
+      {onClaim ? (
+        <Button variant="ghost" disabled={disabled} onClick={onClaim}>
+          Claim income
+        </Button>
+      ) : null}
       <Button variant="ghost" disabled={disabled} onClick={onRemove}>
         Remove
       </Button>

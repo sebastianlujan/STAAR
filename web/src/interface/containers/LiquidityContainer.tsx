@@ -4,6 +4,7 @@ import { useState } from 'react';
 import type { TxResult } from '../../application/ports/capability';
 import type { EarnRow } from '../../application/use-cases/listEarn';
 import { formatAmount } from '../../domain/amount';
+import { MAX_UINT128 } from '../../domain/liquidity';
 import type { Hex } from '../../domain/types';
 import { useServices } from '../ServicesProvider';
 import { LiquidityExitContainer, type LiquidityExit } from './LiquidityExitContainer';
@@ -39,7 +40,9 @@ export function LiquidityContainer({ row, tab, onClose }: { row: EarnRow; tab: '
   const simulated = services.services.source.kind === 'demo';
   const order = addOrderOf(row.pool, draft);
   const positionId = positionIdOf(draft.positionId);
-  const remove = (tokenId: bigint, mode: LiquidityExit['mode'] = 'withdraw') => setExit({ basket: row.address, symbol: row.symbol, tokenId, mode });
+  // the demo simulates a full removal; a live position opens the partial-withdraw and claim review
+  const remove = (tokenId: bigint, mode: LiquidityExit['mode'] = 'withdraw') =>
+    simulated ? flow.run((onState) => settled(pool.removeLiquidity(tokenId, MAX_UINT128, onState), owned.refresh)) : setExit({ basket: row.address, symbol: row.symbol, tokenId, mode });
   const edit = (next: Partial<LiquidityDraft>) => {
     flow.reset();
     setDraft((current) => ({ ...current, ...next }));
@@ -78,7 +81,7 @@ export function LiquidityContainer({ row, tab, onClose }: { row: EarnRow; tab: '
         disabled: !order.valid || preview.error !== null || flow.busy,
         onClick: () => flow.run((onState) => settled(pool.addLiquidity({ basket: row.address, ...order.bounds, amount0Max: order.amount0Max ?? 0n, amount1Max: order.amount1Max ?? 0n }, onState), owned.remember)),
       }}
-      positions={owned.positions.map((position) => ({ ...positionItemOf(position, row.pool.tick), disabled: flow.busy, onRemove: () => remove(position.tokenId), onClaim: position.liquidity > 0n ? () => remove(position.tokenId, 'claim') : undefined }))}
+      positions={owned.positions.map((position) => ({ ...positionItemOf(position, row.pool.tick), disabled: flow.busy, onRemove: () => remove(position.tokenId), onClaim: !simulated && position.liquidity > 0n ? () => remove(position.tokenId, 'claim') : undefined }))}
       positionId={draft.positionId}
       onPositionId={(value) => edit({ positionId: value })}
       remove={{ disabled: positionId === null || flow.busy, onClick: () => positionId !== null && remove(positionId) }}
