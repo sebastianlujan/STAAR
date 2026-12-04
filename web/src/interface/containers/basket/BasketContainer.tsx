@@ -10,6 +10,7 @@ import { basketHeaderProps, type Scrub } from './basketHeaderProps';
 import { ShortPreviewContainer } from './ShortPreviewContainer';
 import { TradePanelContainer } from './TradePanelContainer';
 import { useNav, useRisk } from './useBasket';
+import { AllocationContainer } from './AllocationContainer';
 import styles from './BasketContainer.module.css';
 
 export function BasketContainer({ address }: { address: Address }) {
@@ -27,6 +28,7 @@ export function BasketContainer({ address }: { address: Address }) {
         <TradePanelContainer address={address} symbol={nav.value.symbol} risk={risk.value} />
       </div>
       <BasketExplainersContainer address={address} />
+      <AllocationContainer address={address} />
       <ShortPreviewContainer address={address} symbol={nav.value.symbol} />
     </>
   );
