@@ -12,3 +12,4 @@ web/scene/out/
 web/next-env.d.ts
 *.blend
 *.tsbuildinfo
+/.claude/worktrees/
