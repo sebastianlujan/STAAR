@@ -1,7 +1,6 @@
 import { Button } from '../atoms/Button';
 import { Label } from '../atoms/Label';
 import { AmountField } from '../molecules/AmountField';
-import { Disclosure } from '../molecules/Disclosure';
 import { RowList } from '../molecules/RowList';
 import styles from './ShortPreview.module.css';
 
@@ -16,25 +15,19 @@ export type ShortPreviewProps = {
   cta: { label: string; disabled: boolean; onClick: () => void };
 };
 
+// the Short ticket body, shown inline in the trade card's Short tab
 export function ShortPreview({ symbol, collateral, size, onCollateral, onSize, rows, quoteNote, cta }: ShortPreviewProps) {
   return (
-    <section className={styles.body} aria-label={`Short ${symbol}, illustrative`}>
-      <Disclosure
-        title={
-          <>
-            Short {symbol}
-            <Label kind="Illustrative" />
-          </>
-        }
-        className={styles.content}
-      >
-        <AmountField label="Collateral" unit="USDG" value={collateral} onChange={onCollateral} />
-        <AmountField label="Short size" unit={symbol} value={size} onChange={onSize} />
-        {rows ? <RowList rows={rows} /> : <p className={styles.note}>{quoteNote}</p>}
-        <Button disabled={cta.disabled} onClick={cta.onClick}>
-          {cta.label}
-        </Button>
-      </Disclosure>
-    </section>
+    <div className={styles.body}>
+      <span className={styles.tag}>
+        <Label kind="Illustrative" />
+      </span>
+      <AmountField label="Collateral" unit="USDG" value={collateral} onChange={onCollateral} />
+      <AmountField label="Short size" unit={symbol} value={size} onChange={onSize} />
+      {rows ? <RowList rows={rows} /> : <p className={styles.note}>{quoteNote}</p>}
+      <Button disabled={cta.disabled} onClick={cta.onClick}>
+        {cta.label}
+      </Button>
+    </div>
   );
 }

@@ -15,7 +15,6 @@ import { BasketChartContainer } from './BasketChartContainer';
 import { basketHeaderProps, type Scrub } from './basketHeaderProps';
 import { BasketExplainersContainer } from './BasketExplainersContainer';
 import { MoneyFlowContainer } from './MoneyFlowContainer';
-import { ShortPreviewContainer } from './ShortPreviewContainer';
 import { TradePanelContainer } from './TradePanelContainer';
 import { isFrozen } from './ticketView';
 import { useNav, useRisk } from './useBasket';
@@ -44,7 +43,6 @@ export function BasketContainer({ address, side }: { address: Address; side?: Tr
             <FaqChips />
           </Disclosure>
         </div>
-        <ShortPreviewContainer address={address} symbol={nav.value.symbol} />
       </div>
       <div className={styles.side}>
         <TradePanelContainer address={address} symbol={nav.value.symbol} navWad={nav.value.navWad} risk={risk.value} side={side} />

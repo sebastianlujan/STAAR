@@ -15,4 +15,13 @@ describe('TradeCard', () => {
     expect(html).toContain('Trade in kind (mint / redeem)');
     expect(html).toMatch(/>Buy<\/button>.*>Sell<\/button>/);
   });
+
+  it('drops the footer row when there is no footer', () => {
+    const html = renderToStaticMarkup(
+      <TradeCard label="Short TECH" tabs="tabs" difficulty={null} footer={null} frozen={false} open={false} onOpen={() => undefined} onClose={() => undefined}>
+        body
+      </TradeCard>,
+    );
+    expect(html).not.toMatch(/class="[^"]*foot/);
+  });
 });

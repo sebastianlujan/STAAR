@@ -21,6 +21,12 @@ describe('ShortPreview', () => {
     expect(html).toMatch(/<button[^>]*disabled=""[^>]*>Coming soon/);
   });
 
+  it('renders inline as ticket content, not a collapsed disclosure', () => {
+    const html = renderToStaticMarkup(<ShortPreview {...props} />);
+    expect(html).not.toContain('<details');
+    expect(html).toContain('Collateral');
+  });
+
   it('enables the action when the view model says live, with no component change', () => {
     expect(renderToStaticMarkup(<ShortPreview {...props} cta={{ label: 'Open short', disabled: false, onClick: () => undefined }} />)).not.toContain('disabled=""');
   });

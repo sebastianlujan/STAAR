@@ -30,7 +30,7 @@ export function TradeCard({ label, tabs, difficulty, footer, frozen, open, onOpe
           </button>
         </div>
         <div className={styles.body}>{children}</div>
-        <div className={styles.foot}>{footer}</div>
+        {footer ? <div className={styles.foot}>{footer}</div> : null}
       </aside>
       <div className={styles.bar}>
         <Button onClick={() => onOpen('buy')}>Buy</Button>
