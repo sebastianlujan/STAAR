@@ -3,6 +3,11 @@ import { samplePool } from '../../application/testing/fakes';
 import { addOrderOf, addPreviewOf, positionIdOf, rangeNoteOf } from './liquidityView';
 
 describe('liquidityView', () => {
+  it('keeps full range at the usable tick bounds instead of falling back to a narrow range', () => {
+    const { bounds } = addOrderOf(samplePool, { range: 'full', amounts: ['1', '1'], positionId: '' });
+    const limit = Math.floor(887272 / samplePool.tickSpacing) * samplePool.tickSpacing;
+    expect(bounds).toEqual({ tickLower: -limit, tickUpper: limit });
+  });
   it('builds an add order on tick spacing from the draft', () => {
     const { bounds, amount1Max, valid } = addOrderOf(samplePool, { range: 'narrow', amounts: ['', '5'], positionId: '' });
     expect(bounds.tickLower % samplePool.tickSpacing === 0).toBe(true);
