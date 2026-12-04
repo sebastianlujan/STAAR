@@ -61,6 +61,7 @@ jobs:
           python3 -m venv ../.venv-analytics
           ../.venv-analytics/bin/python -m pip install -r ../sim/allocation/requirements.txt
           ../.venv-analytics/bin/python -m unittest discover -s ../sim
+          ../.venv-analytics/bin/python -m unittest discover -s ../research/mechanism-design-20261202
       - run: forge test --match-contract Unit -vvv
         env:
           FOUNDRY_PROFILE: ci
