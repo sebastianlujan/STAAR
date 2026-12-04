@@ -1,0 +1,8 @@
+policy,current_rent_per_day,mean_break_even_rent_per_day,lp_excess_hodl_after_mean_break_even_rent,mean_bidder_pnl_after_repricing,bidder_loss_probability_after_repricing,method
+current_seated,100.4,49.89007812277797,-0.0006544067279999148,0.0,0.545,exact internal-transfer postprocess; unchanged trading; no equilibrium or risk premium
+causal_vol_inventory,100.4,77.78236600013982,0.00018206893160826164,0.0,0.54,exact internal-transfer postprocess; unchanged trading; no equilibrium or risk premium
+causal_vol_only,100.4,78.30430899399002,0.00019772585225158316,0.0,0.54,exact internal-transfer postprocess; unchanged trading; no equilibrium or risk premium
+inventory_only,100.4,49.33411007272502,-0.0006710829970593974,0.0,0.545,exact internal-transfer postprocess; unchanged trading; no equilibrium or risk premium
+bro_inspired,100.4,40.630059133992965,0.008087798678111872,0.0,0.515,exact internal-transfer postprocess; unchanged trading; no equilibrium or risk premium
+ideal_arb_auction,100.4,48.807594420548824,0.008175036595885275,0.0,0.535,exact internal-transfer postprocess; unchanged trading; no equilibrium or risk premium
+selected_dynamic,100.4,76.59898769000844,0.0001465157928461409,0.0,0.535,exact internal-transfer postprocess; unchanged trading; no equilibrium or risk premium
