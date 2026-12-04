@@ -85,7 +85,7 @@ describe('capitalOf', () => {
       feeClaims: [{ token: SPY, amount: WAD }],
     });
     expect(capital.total).toBe(`400 ${USDG.symbol}`);
-    expect(capital.parts.map((p) => [p.label, p.share])).toEqual([['Basket holdings', 75], ['Outbid refund', 25]]);
+    expect(capital.parts.map((p) => [p.label, p.share])).toEqual([['Baskets', 75], ['Outbid refund', 25]]);
     expect(capital.note).toContain('Known');
   });
 

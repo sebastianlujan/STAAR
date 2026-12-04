@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import type { TxProgress } from '../../application/ports/wallet';
 import { listPortfolio } from '../../application/use-cases/listPortfolio';
@@ -13,7 +14,7 @@ import { CapabilityGate } from '../ui/molecules/CapabilityGate';
 import { CollectList, type CollectItem } from '../ui/organisms/CollectList';
 import { ChartDialog } from '../ui/organisms/ChartDialog';
 import { ExamplePortfolio, Portfolio } from '../ui/organisms/Portfolio';
-import { Arrow, ws } from '../ui/organisms/Workspace';
+import { Arrow, PageHead, ws } from '../ui/organisms/Workspace';
 import { capitalOf, collectRowsOf, holdingRowOf, isEmptyPortfolio, maskFigures, viewerOf, type Capital, type CollectWrite } from './portfolioView';
 import { positionItemOf } from './positionView';
 import { useGateOf } from './useGateOf';
@@ -77,10 +78,19 @@ function LoadExample({ onLoad }: { onLoad: () => void }) {
   );
 }
 
+// the page head lives here because its lede says whether the example replaced the account view
 export function PortfolioContainer() {
   const [example, setExample] = useState(false);
-  if (example) return <ExamplePortfolio onExit={() => setExample(false)} />;
-  return <AccountPortfolio onExample={() => setExample(true)} />;
+  return (
+    <>
+      <PageHead title="Portfolio" lede={example ? 'Funded example portfolio · no real assets or income' : 'Your capital, positions and earnings in one place.'}>
+        <Link className={ws.button} href="/app">
+          Explore markets <Arrow />
+        </Link>
+      </PageHead>
+      {example ? <ExamplePortfolio onExit={() => setExample(false)} /> : <AccountPortfolio onExample={() => setExample(true)} />}
+    </>
+  );
 }
 
 function AccountPortfolio({ onExample }: { onExample: () => void }) {
