@@ -3,7 +3,7 @@ import { BASKET, USDG } from '../../application/testing/fakes';
 import { WAD } from '../../domain/wad';
 import type { DataSource } from '../composition';
 import type { Portfolio } from '../../application/use-cases/listPortfolio';
-import { capitalOf, collectRowsOf, holdingRowOf, isEmptyPortfolio, maskFigures, viewerOf } from './portfolioView';
+import { capitalOf, collectRowsOf, holdingRowOf, maskFigures, viewerOf } from './portfolioView';
 
 const SPY = { address: '0x0000000000000000000000000000000000000a01', symbol: 'SPY', decimals: 18 } as const;
 
@@ -24,20 +24,19 @@ describe('viewerOf', () => {
 });
 
 describe('holdingRowOf', () => {
-  it('formats the balance, the spot value and both trade links', () => {
+  it('formats the balance and the pool value, and opens the basket', () => {
     const row = holdingRowOf({ basket: BASKET, symbol: 'TECH', balance: 25n * WAD + WAD / 2n, value: { amount: 22_500_123_456n, token: USDG } });
     expect(row).toEqual({
       key: BASKET,
       symbol: 'TECH',
       balance: '25.5 TECH',
-      value: '≈ 22,500.12 USDG at the pool price',
-      buyHref: `/app/b/${BASKET}?side=buy`,
-      sellHref: `/app/b/${BASKET}?side=sell`,
+      value: '22,500.12 USDG',
+      href: `/app/b/${BASKET}`,
     });
   });
 
   it('says so when there is no price', () => {
-    expect(holdingRowOf({ basket: BASKET, symbol: 'TECH', balance: WAD, value: null }).value).toBe('No pool price right now');
+    expect(holdingRowOf({ basket: BASKET, symbol: 'TECH', balance: WAD, value: null }).value).toBe('Unavailable');
   });
 });
 
@@ -51,14 +50,6 @@ describe('collectRowsOf', () => {
       ['Withdraw 12.5 USDG', { kind: 'refund' }],
       ['Claim 3 USDG', { kind: 'fee', token: USDG.address, amount: 3_000_000n }],
     ]);
-  });
-});
-
-describe('isEmptyPortfolio', () => {
-  it('is empty only with nothing held and nothing to collect', () => {
-    expect(isEmptyPortfolio(nothing)).toBe(true);
-    expect(isEmptyPortfolio({ ...nothing, positions: [{ basket: BASKET, symbol: 'TECH', tick: 0, positions: [] }] })).toBe(false);
-    expect(isEmptyPortfolio({ ...nothing, refund: { token: USDG, amount: 1n } })).toBe(false);
   });
 });
 
@@ -93,17 +84,16 @@ describe('capitalOf', () => {
     const capital = capitalOf({ ...book, cash: [{ token: USDG, amount: 40_000_000n }], escrow: [{ token: USDG, amount: 5_000_000n }] });
     expect(capital.total).toBe('45 USDG');
     expect(capital.parts.map((part) => [part.label, part.amount])).toEqual([['Cash', '40 USDG'], ['Bid escrow', '5 USDG']]);
-    expect(isEmptyPortfolio({ ...book, cash: [{ token: USDG, amount: 1n }] })).toBe(false);
   });
 
-  it('says Unknown when nothing has a read price', () => {
-    expect(capitalOf(book).total).toBe('Unknown');
+  it('says Unavailable when nothing has a read price', () => {
+    expect(capitalOf(book).total).toBe('Unavailable');
   });
 
   it('includes verified LP principal without counting unavailable accrued fees', () => {
     const capital = capitalOf({ ...book, cash: [{ token: USDG, amount: 40_000_000n }], positions: [{ basket: BASKET, symbol: 'TECH', tick: 0, positions: [], principal: { token: USDG, amount: 20_000_000n } }] });
     expect(capital.total).toBe('60 USDG');
-    expect(capital.parts.map((part) => [part.label, part.amount])).toEqual([['Cash', '40 USDG'], ['LP positions', '20 USDG']]);
+    expect(capital.parts.map((part) => [part.label, part.amount])).toEqual([['Cash', '40 USDG'], ['LP capital', '20 USDG']]);
     expect(capital.note).toContain('fees are unavailable and excluded');
   });
 });

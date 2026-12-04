@@ -20,9 +20,8 @@ export const holdingRowOf = ({ basket, symbol, balance, value }: Holding): Holdi
   key: basket,
   symbol,
   balance: `${formatAmount(balance, SHARE_DECIMALS, 4)} ${symbol}`,
-  value: value ? `≈ ${formatAmount(value.amount, value.token.decimals, 2)} ${value.token.symbol} at the pool price` : 'No pool price right now',
-  buyHref: `/app/b/${basket}?side=buy`,
-  sellHref: `/app/b/${basket}?side=sell`,
+  value: value ? `${formatAmount(value.amount, value.token.decimals, 2)} ${value.token.symbol}` : 'Unavailable',
+  href: `/app/b/${basket}`,
 });
 
 export type CollectWrite = { kind: 'owed'; basket: Address; token: Address } | { kind: 'refund' } | { kind: 'fee'; token: Address; amount: bigint };
@@ -48,8 +47,6 @@ export function collectRowsOf({ owed, refund, feeClaims }: Portfolio): CollectRo
   ];
 }
 
-export const isEmptyPortfolio = (portfolio: Portfolio): boolean => (portfolio.cash ?? []).every((c) => c.amount === 0n) && (portfolio.escrow ?? []).every((c) => c.amount === 0n) && portfolio.holdings.length === 0 && portfolio.positions.length === 0 && collectRowsOf(portfolio).length === 0;
-
 // compact suffixes (K, M) would still leak the magnitude, so they are masked with the digits
 export const maskFigures = (text: string): string => text.replace(/\d[\d,.]*[KMBT]?/g, '•••');
 
@@ -59,13 +56,13 @@ export type Capital = { total: string; parts: readonly CapitalPart[]; note: stri
 // Principal uses current pool price and excludes uncollected fees; it is not an execution quote.
 export function capitalOf({ holdings, positions, owed, refund, feeClaims, cash = [], escrow = [] }: Portfolio): Capital {
   const token = cash[0]?.token ?? escrow[0]?.token ?? holdings.find((h) => h.value)?.value?.token ?? positions.find((group) => group.principal)?.principal?.token ?? refund?.token ?? null;
-  if (token === null) return { total: 'Unknown', parts: [], note: 'No balance with a read price.' };
+  if (token === null) return { total: 'Unavailable', parts: [], note: 'No balance with a read price.' };
   const same = (t: { address: Address }) => t.address.toLowerCase() === token.address.toLowerCase();
   const sum = (items: readonly Collectable[]) => items.filter((c) => same(c.token)).reduce((total, c) => total + c.amount, 0n);
   const raw = [
     { label: 'Cash', amount: sum(cash) },
     { label: 'Baskets', amount: holdings.reduce((total, h) => total + (h.value && same(h.value.token) ? h.value.amount : 0n), 0n) },
-    { label: 'LP positions', amount: sum(positions.flatMap((group) => group.principal ? [group.principal] : [])) },
+    { label: 'LP capital', amount: sum(positions.flatMap((group) => group.principal ? [group.principal] : [])) },
     { label: 'Bid escrow', amount: sum(escrow) },
     { label: 'Outbid refund', amount: refund && same(refund.token) ? refund.amount : 0n },
     { label: 'Unclaimed', amount: sum(feeClaims) },

@@ -1,7 +1,7 @@
 'use client';
 
+import { useEffect, useState, type ReactNode } from 'react';
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
 import type { TxProgress } from '../../application/ports/wallet';
 import { listPortfolio } from '../../application/use-cases/listPortfolio';
 import { poll } from '../../application/use-cases/poll';
@@ -10,13 +10,14 @@ import { Button } from '../ui/atoms/Button';
 import { Icon } from '../ui/atoms/Icon';
 import { Skeleton } from '../ui/atoms/Skeleton';
 import { CapabilityGate } from '../ui/molecules/CapabilityGate';
-import { CollectList, type CollectItem } from '../ui/organisms/CollectList';
+import type { CollectItem } from '../ui/organisms/CollectList';
 import { ChartDialog } from '../ui/organisms/ChartDialog';
 import { ExamplePortfolio, Portfolio } from '../ui/organisms/Portfolio';
 import { Arrow, PageHead, ws } from '../ui/organisms/Workspace';
-import { capitalOf, collectRowsOf, holdingRowOf, isEmptyPortfolio, maskFigures, viewerOf, type Capital, type CollectWrite } from './portfolioView';
-import { positionItemOf } from './positionView';
+import { formatAmount } from '../../domain/amount';
+import { capitalOf, collectRowsOf, holdingRowOf, maskFigures, viewerOf, type Capital, type CollectWrite } from './portfolioView';
 import { LiquidityExitContainer, type LiquidityExit } from './LiquidityExitContainer';
+import { positionItemOf } from './positionView';
 import { useGateOf } from './useGateOf';
 import { useTxFlow } from './useTxFlow';
 import { useWalletState } from './useWalletState';
@@ -54,8 +55,8 @@ function LoadExample({ onLoad }: { onLoad: () => void }) {
       <button type="button" className={ws.textButton} onClick={() => setOpen(true)}>
         Load example portfolio
       </button>
-      <ChartDialog open={open} title="Load example portfolio?" closeLabel="Cancel" narrow note="Synthetic funded account. No real assets or income." onClose={() => setOpen(false)}>
-        <p>This replaces the account view with a labelled example: two TECH shares, two MEGA shares, a 2,000 USDG example LP position and 12.80 USDG of illustrative earned LP fees. Your real balances are not changed or mixed in.</p>
+      <ChartDialog open={open} eyebrow="SYNTHETIC FUNDED ACCOUNT" title="Load example portfolio?" closeLabel="Cancel" narrow note="" onClose={() => setOpen(false)}>
+        <p>This replaces the account view with a labeled example: two TECH shares, two MEGA shares, a 2,000 USDG example LP position and 12.80 USDG of illustrative earned LP fees. Your real balances are not changed or mixed in.</p>
         <div className={ws.flowLine}>
           <span>Opening example capital</span>
           <strong>10,000 USDG</strong>
@@ -78,27 +79,37 @@ function LoadExample({ onLoad }: { onLoad: () => void }) {
   );
 }
 
-// the page head lives here because its lede says whether the example replaced the account view
 export function PortfolioContainer() {
   const [example, setExample] = useState(false);
-  return (
+  useEffect(() => {
+    // In-memory state remains usable without storage.
+    try { setExample(sessionStorage.getItem('starr:example-portfolio') === '1'); } catch { return; }
+  }, []);
+  const choose = (next: boolean) => {
+    setExample(next);
+    try { sessionStorage.setItem('starr:example-portfolio', next ? '1' : '0'); if (next) sessionStorage.removeItem('starr:example-fees-claimed'); } catch { return; }
+  };
+  return example ? (
     <>
-      <PageHead title="Portfolio" lede={example ? 'Funded example portfolio · no real assets or income' : 'Your capital, positions and earnings in one place.'}>
-        <Link className={ws.button} href="/app">
-          Explore markets <Arrow />
-        </Link>
-      </PageHead>
-      {example ? <ExamplePortfolio onExit={() => setExample(false)} /> : <AccountPortfolio onExample={() => setExample(true)} />}
+      <PageHead title="Portfolio" lede="Funded example portfolio · no real assets or income"><ExploreMarkets /></PageHead>
+      <ExamplePortfolio onExit={() => choose(false)} />
     </>
-  );
+  ) : <AccountPortfolio onExample={() => choose(true)} />;
+}
+
+const ExploreMarkets = () => <Link href="/app" className={ws.button}>Explore markets <Arrow /></Link>;
+const LEDE = 'Your capital, positions and earnings in one place.';
+
+function AccountHead({ demo, children }: { demo: boolean; children?: ReactNode }) {
+  return <PageHead title="Portfolio" lede={demo ? 'Simulation account · no real assets or income' : LEDE}>{children}</PageHead>;
 }
 
 function AccountPortfolio({ onExample }: { onExample: () => void }) {
   const services = useServices();
   const wallet = useWalletState();
   const flow = useTxFlow();
-  const gateOf = useGateOf();
   const [exit, setExit] = useState<LiquidityExit | null>(null);
+  const gateOf = useGateOf();
   const [hidden, toggleHidden] = useHiddenBalances();
   const mask = (text: string) => (hidden ? maskFigures(text) : text);
   const ready = services.status === 'ready' ? services.services : null;
@@ -110,9 +121,20 @@ function AccountPortfolio({ onExample }: { onExample: () => void }) {
     `portfolio:${chainId}:${owner}`,
   );
 
-  if (ready === null || viewer === null) return <Skeleton lines={4} label="Loading portfolio" />;
+  if (ready === null || viewer === null) return <><PageHead title="Portfolio" lede={LEDE} /><Skeleton lines={4} label="Loading portfolio" /></>;
+  const demo = viewer.kind === 'demo';
+  const head = (
+    <AccountHead demo={demo}>
+      <Button variant="ghost" aria-pressed={hidden} aria-label="Hide balances" onClick={toggleHidden}>
+        <Icon name={hidden ? 'eyeOff' : 'eye'} />
+      </Button>
+      <ExploreMarkets />
+    </AccountHead>
+  );
   if (viewer.kind === 'connect') {
     return (
+      <>
+      <AccountHead demo={false} />
       <div className={ws.empty}>
         <div className={ws.orbit} aria-hidden="true" />
         <h2 className={ws.sans}>Connect to see your account</h2>
@@ -124,10 +146,11 @@ function AccountPortfolio({ onExample }: { onExample: () => void }) {
           <LoadExample onLoad={onExample} />
         </div>
       </div>
+      </>
     );
   }
-  if (portfolio.status === 'loading') return <Skeleton lines={4} label="Loading portfolio" />;
-  if (portfolio.status === 'error') return <p role="alert">Your portfolio could not be read. Retrying.</p>;
+  if (portfolio.status === 'loading') return <>{head}<Skeleton lines={4} label="Loading portfolio" /></>;
+  if (portfolio.status === 'error') return <>{head}<p role="alert">Your portfolio could not be read. Retrying.</p></>;
 
   const { pool, trade, seat } = ready.ports;
   const { value } = portfolio;
@@ -142,11 +165,8 @@ function AccountPortfolio({ onExample }: { onExample: () => void }) {
   });
   return (
     <>
-      <Button variant="ghost" aria-pressed={hidden} aria-label="Hide balances" onClick={toggleHidden}>
-        <Icon name={hidden ? 'eyeOff' : 'eye'} />
-      </Button>
+      {head}
       <Portfolio
-        empty={isEmptyPortfolio(value)}
         capital={maskCapital(capitalOf(value), mask)}
         holdings={value.holdings.map(holdingRowOf).map((row) => ({ ...row, balance: mask(row.balance), value: mask(row.value) }))}
         positions={value.positions.map((group) => ({
@@ -164,11 +184,11 @@ function AccountPortfolio({ onExample }: { onExample: () => void }) {
           }),
         }))}
         positionsGate={gateOf(pool.capability('addRemove'))}
+        escrow={mask((value.escrow ?? []).map(({ amount, token }) => `${formatAmount(amount, token.decimals, 2)} ${token.symbol}`).join(' · ') || 'None')}
+        collect={collect}
+        busy={flow.busy}
         status={flow.status}
-      >
-        <CollectList items={collect} busy={flow.busy} />
-      </Portfolio>
-      <LoadExample onLoad={onExample} />
+      />
       {exit ? <LiquidityExitContainer selection={exit} onClose={() => setExit(null)} /> : null}
     </>
   );

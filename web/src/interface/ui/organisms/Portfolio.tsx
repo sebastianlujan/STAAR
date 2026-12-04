@@ -1,51 +1,50 @@
+'use client';
+
 import Link from 'next/link';
-import type { ReactNode } from 'react';
-import type { GateState } from '../atoms/ComingSoon';
+import { useEffect, useState } from 'react';
 import { Help } from '../atoms/Help';
+import type { GateState } from '../atoms/ComingSoon';
 import { CapabilityGate } from '../molecules/CapabilityGate';
 import { PositionItem, type PositionItemProps } from '../molecules/PositionItem';
 import { TxStatus, type TxStatusProps } from '../molecules/TxStatus';
+import { CollectList, type CollectItem } from './CollectList';
+import { Arrow, ws } from './Workspace';
 import styles from './Portfolio.module.css';
 
-export type HoldingRow = { key: string; symbol: string; balance: string; value: string; buyHref: string; sellHref: string };
+export type HoldingRow = { key: string; symbol: string; balance: string; value: string; href: string };
 export type PositionGroupView = { key: string; symbol: string; positions: readonly PositionItemProps[] };
-export type CapitalView = { total: string; note: string; parts: readonly { label: string; amount: string; share: number }[]; result?: string; earnings?: string; up?: boolean };
+export type CapitalView = { total: string; note: string; parts: readonly { label: string; amount: string; share: number }[] };
 export type PortfolioProps = {
-  empty: boolean;
   capital?: CapitalView;
   holdings: readonly HoldingRow[];
   positions: readonly PositionGroupView[];
   positionsGate: GateState;
+  escrow: string;
+  collect: readonly CollectItem[];
+  busy: boolean;
   status: TxStatusProps | null;
-  children?: ReactNode;
 };
 
-// the prototype's allocation colours; bid escrow is copper
-const BAND: Record<string, string> = { Cash: '#78949b', Baskets: '#b5e2ec', 'LP capital': '#54818d', 'Bid escrow': '#e2a575', 'Outbid refund': '#e2a575', Unclaimed: '#a9d9c1' };
+const BAND: Readonly<Record<string, string>> = { Cash: '#78949b', Baskets: '#b5e2ec', 'LP capital': '#54818d', 'Bid escrow': '#e2a575', 'Outbid refund': '#e2a575', Unclaimed: '#a9d9c1' };
 
-export function PortfolioTop({ capital }: { capital: CapitalView }) {
+export function PortfolioTop({ capital, eyebrow, basketResult = 'Unavailable', earnings = 'Unavailable', up = false }: { capital: CapitalView; eyebrow?: string; basketResult?: string; earnings?: string; up?: boolean }) {
   return (
     <>
       <div className={styles.headline}>
         <div>
-          <div className={styles.label}>
-            Account value <Help topic="equity" />
-          </div>
+          {eyebrow ? <div className={styles.mark}>{eyebrow}</div> : null}
+          <div className={styles.label}>Account value <Help topic="equity" /></div>
           <div className={styles.price}>{capital.total}</div>
-          <p className={capital.up ? styles.up : styles.note}>{capital.note}</p>
+          <p className={`${styles.meta} ${up ? styles.positive : ''}`}>{capital.note}</p>
         </div>
         <div className={styles.results}>
           <div>
-            <div className={styles.label}>
-              Basket result <Help topic="pnl" />
-            </div>
-            <div className={capital.up ? `${styles.result} ${styles.up}` : styles.result}>{capital.result ?? 'Unknown'}</div>
+            <div className={styles.label}>Basket result <Help topic="pnl" /></div>
+            <div className={`${styles.result} ${up ? styles.positive : ''}`}>{basketResult}</div>
           </div>
           <div>
-            <div className={styles.label}>
-              Net earnings <Help topic="earnings" />
-            </div>
-            <div className={styles.result}>{capital.earnings ?? 'Unknown'}</div>
+            <div className={styles.label}>Net earnings <Help topic="earnings" /></div>
+            <div className={styles.result}>{earnings}</div>
           </div>
         </div>
       </div>
@@ -75,63 +74,49 @@ export function PortfolioTop({ capital }: { capital: CapitalView }) {
   );
 }
 
-export function Portfolio({ empty, capital, holdings, positions, positionsGate, status, children }: PortfolioProps) {
+export function Portfolio({ capital, holdings, positions, positionsGate, escrow, collect, busy, status }: PortfolioProps) {
+  const owed = collect.filter((item) => item.kind === 'owed');
   return (
     <div className={styles.portfolio}>
       {capital ? <PortfolioTop capital={capital} /> : null}
-      {empty ? (
-        <p className={styles.empty}>
-          Nothing here yet · <Link href="/app">Browse baskets</Link>
-        </p>
-      ) : null}
-      {holdings.length > 0 ? (
-        <section className={styles.section} aria-label="Basket holdings">
-          <div className={styles.title}>
-            <h2>Basket holdings</h2>
-            <span>Valued at the pool price</span>
-          </div>
+      <section className={styles.section} aria-label="Basket holdings">
+        <div className={styles.sectionTitle}><h2>Basket holdings</h2><span>Valued at the pool price</span></div>
+        {holdings.length > 0 ? (
           <table className={styles.table}>
             <caption className={styles.srOnly}>Basket holdings, value and result</caption>
             <thead>
               <tr>
                 <th>Basket</th>
+                <th className={`${styles.right} ${styles.secondary}`}>Shares</th>
                 <th className={styles.right}>Value</th>
-                <th className={styles.right}>
-                  Cost <Help topic="cost" />
-                </th>
-                <th className={styles.right}>
-                  Unrealized <Help topic="pnl" />
-                </th>
-                <th className={styles.right}>Actions</th>
+                <th className={`${styles.right} ${styles.secondary}`}>Cost <Help topic="cost" /></th>
+                <th className={styles.right}>Unrealized <Help topic="pnl" /></th>
               </tr>
             </thead>
             <tbody>
-              {holdings.map(({ key, symbol, balance, value, buyHref, sellHref }) => (
+              {holdings.map(({ key, symbol, balance, value, href }) => (
                 <tr key={key}>
                   <td>
-                    <strong>{symbol}</strong>
-                    <div className={styles.meta}>{balance}</div>
+                    <Link href={href} className={styles.holdingLink} aria-label={`Open ${symbol}`}><strong>{symbol}</strong></Link>
+                    <div className={styles.holdingSub}>{balance}</div>
                   </td>
+                  <td className={`${styles.right} ${styles.secondary}`}>{balance.split(' ')[0]}</td>
                   <td className={styles.right}>{value}</td>
-                  <td className={styles.right}>Unknown</td>
-                  <td className={styles.right}>Unknown</td>
-                  <td className={styles.right}>
-                    <span className={styles.links}>
-                      <Link href={sellHref} aria-label={`Sell ${symbol}`}>
-                        Sell
-                      </Link>
-                      <Link href={buyHref} aria-label={`Buy more ${symbol}`}>
-                        Buy more
-                      </Link>
-                    </span>
-                  </td>
+                  <td className={`${styles.right} ${styles.secondary}`}>Unavailable</td>
+                  <td className={styles.right}>Unavailable</td>
                 </tr>
               ))}
             </tbody>
           </table>
-          <p className={styles.foot}>Cost basis and result stay Unknown: earlier trades and transfers are not read, so no profit or loss is shown.</p>
-        </section>
-      ) : null}
+        ) : (
+          <div className={ws.empty}>
+            <h2 className={ws.sans}>Your first basket starts here</h2>
+            <p>Preview a buy to add a position and see its value.</p>
+            <Link className={`${ws.button} ${ws.primary}`} href="/app/b/TECH">Explore TECH <Arrow /></Link>
+          </div>
+        )}
+        <p className={styles.foot}>Cost basis and result stay unavailable: earlier trades and transfers are not read, so no profit or loss is shown. The pool price is not an executable liquidation quote.</p>
+      </section>
       {positions.length > 0 ? (
         <section className={styles.section} aria-label="Liquidity positions">
           <h2>Liquidity positions</h2>
@@ -147,112 +132,77 @@ export function Portfolio({ empty, capital, holdings, positions, positionsGate, 
           </CapabilityGate>
         </section>
       ) : null}
-      {children ? (
-        <section className={styles.section} aria-label="Earnings and claims">
-          <h2>Earnings and claims</h2>
-          <p className={styles.meta}>Claiming moves assets you already earned to your wallet; it does not add income.</p>
-          <div className={styles.earnings}>
-            <div className={styles.group}>
-              <h3>Pending bid escrow</h3>
-              <p className={styles.meta}>A bid is not an active seat or a rent expense. An outbid bid comes back as a refund below.</p>
-            </div>
-          </div>
-          {children}
-        </section>
-      ) : null}
+      <section className={`${styles.section} ${styles.returns}`} aria-label="Returns and earnings">
+        <div className={styles.sectionTitle}><h2>Returns and earnings</h2><Help topic="earnings" /></div>
+        <div className={styles.earnings}>
+          <div className={styles.group}><h3>Investing</h3><ResultLine label="Unrealized basket result" value="Unavailable" /><ResultLine label="Realized basket result" value="Unavailable" /><ResultLine label="Recorded swap fees" value="Unavailable" /><p className={styles.foot}>Complete acquisition and transaction history is not available.</p></div>
+          <div className={styles.group}><h3>Liquidity provision</h3><ResultLine label="Swap fees earned" value="Unavailable" /><ResultLine label="Rent received" value="Unavailable" /><ResultLine label="Unclaimed fees" value="Unavailable" /><p className={styles.foot}>Accrued LP income is not read. Use an owned position's claim action to collect it.</p></div>
+          <div className={styles.group}><h3>Fee rights</h3><ResultLine label="Swap fees received" value="Unavailable" /><ResultLine label="Seat rent paid" value="Unavailable" /><ResultLine label="Pending-bid escrow" value={escrow} /><CollectList items={collect.filter((item) => item.kind !== 'owed')} busy={busy} /><p className={styles.foot}>A bid is not an active seat or a rent expense.</p></div>
+        </div>
+        {owed.length > 0 ? (
+          <div className={styles.group}><h3>Owed legs</h3><CollectList items={owed} busy={busy} /><p className={styles.foot}>Held for you by a vault after a redeem. Claiming moves assets you already own; it does not add income.</p></div>
+        ) : null}
+      </section>
       {status ? <TxStatus {...status} /> : null}
     </div>
   );
 }
 
-// LLD §14 seed: synthetic, never merged with account reads
-const EXAMPLE: CapitalView = {
-  total: '$10,174.32',
-  note: '+$174.32 vs $10,000 example capital',
-  up: true,
-  result: '+$161.52',
-  earnings: '$12.80',
-  parts: [
-    { label: 'Cash', amount: '$4,080.00', share: 40.1 },
-    { label: 'Baskets', amount: '$4,081.52', share: 40.1 },
-    { label: 'LP capital', amount: '$2,000.00', share: 19.7 },
-    { label: 'Unclaimed', amount: '$12.80', share: 0.1 },
-  ],
-};
+// LLD §14 seed: kept separate from live reads; a fee claim moves recognized assets only.
 const EXAMPLE_ROWS = [
   ['TECH', '2', '$2,488.28', '$2,420.00', '+$68.28'],
   ['MEGA', '2', '$1,593.24', '$1,500.00', '+$93.24'],
 ] as const;
-const EARNINGS = [
-  { title: 'Investing', lines: [['Unrealized basket result', '+$161.52'], ['Realized basket result', '$0.00'], ['Recorded swap fees', '$0.00']], foot: 'Fees are already included in cost or net proceeds, not deducted again.' },
-  { title: 'Liquidity provision', lines: [['Swap fees earned', '$12.80'], ['Rent received', '$0.00'], ['Unclaimed fees', '$12.80']], foot: 'Illustrative earned LP fees; nothing can be claimed from an example.' },
-  { title: 'Fee rights', lines: [['Swap fees received', '$0.00'], ['Seat rent paid', '$0.00'], ['Pending-bid escrow', '$0.00']], foot: 'A bid is not an active seat or a rent expense.' },
-] as const;
+const usd = (value: number) => value.toLocaleString('en-US', { style: 'currency', currency: 'USD' });
+const exampleCapital = (claimed: boolean): CapitalView => ({
+  total: '$10,174.32', note: '+$174.32 vs $10,000 example capital',
+  parts: [
+    { label: 'Cash', amount: claimed ? 4092.8 : 4080 },
+    { label: 'Baskets', amount: 4081.52 },
+    { label: 'LP capital', amount: 2000 },
+    { label: 'Unclaimed', amount: claimed ? 0 : 12.8 },
+  ].filter((part) => part.amount > 0).map((part) => ({ ...part, share: part.amount / 10174.32 * 100, amount: usd(part.amount) })),
+});
+function ResultLine({ label, value }: { label: string; value: string }) {
+  return <div className={styles.resultLine}><span>{label}</span><strong>{value}</strong></div>;
+}
 
 export function ExamplePortfolio({ onExit }: { onExit: () => void }) {
+  const [claimed, setClaimed] = useState(false);
+  useEffect(() => {
+    // The example also works without storage.
+    try { setClaimed(sessionStorage.getItem('starr:example-fees-claimed') === '1'); } catch { return; }
+  }, []);
+  const claim = () => {
+    setClaimed(true);
+    // Keep the current example state when storage is unavailable.
+    try { sessionStorage.setItem('starr:example-fees-claimed', '1'); } catch { return; }
+  };
   return (
     <div className={styles.portfolio} aria-label="Example portfolio">
-      <PortfolioTop capital={EXAMPLE} />
+      <PortfolioTop capital={exampleCapital(claimed)} basketResult="+$161.52" earnings="$12.80" up />
       <section className={styles.section} aria-label="Example basket holdings">
-        <div className={styles.title}>
-          <h2>Basket holdings</h2>
-          <span>Valued at reference value</span>
-        </div>
+        <div className={styles.sectionTitle}><h2>Basket holdings</h2><span>Valued at reference value</span></div>
         <table className={styles.table}>
           <caption className={styles.srOnly}>Example basket holdings, acquisition cost and unrealized result</caption>
-          <thead>
-            <tr>
-              <th>Basket</th>
-              <th className={`${styles.right} ${styles.secondary}`}>Shares</th>
-              <th className={styles.right}>Value</th>
-              <th className={`${styles.right} ${styles.secondary}`}>
-                Cost <Help topic="cost" />
-              </th>
-              <th className={styles.right}>
-                Unrealized <Help topic="pnl" />
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {EXAMPLE_ROWS.map(([symbol, shares, value, cost, result]) => (
-              <tr key={symbol}>
-                <td>
-                  <strong>{symbol}</strong>
-                  <div className={styles.sub}>{shares} shares</div>
-                </td>
-                <td className={`${styles.right} ${styles.secondary}`}>{shares}</td>
-                <td className={styles.right}>{value}</td>
-                <td className={`${styles.right} ${styles.secondary}`}>{cost}</td>
-                <td className={`${styles.right} ${styles.up}`}>{result}</td>
-              </tr>
-            ))}
-          </tbody>
+          <thead><tr><th>Basket</th><th className={`${styles.right} ${styles.secondary}`}>Shares</th><th className={styles.right}>Value</th><th className={`${styles.right} ${styles.secondary}`}>Cost <Help topic="cost" /></th><th className={styles.right}>Unrealized <Help topic="pnl" /></th></tr></thead>
+          <tbody>{EXAMPLE_ROWS.map(([symbol, shares, value, cost, result]) => <tr key={symbol}>
+            <td><Link className={styles.holdingLink} href={`/app/b/${symbol}`}><strong>{symbol}</strong></Link><div className={styles.holdingSub}>{shares} shares</div></td>
+            <td className={`${styles.right} ${styles.secondary}`}>{shares}</td><td className={styles.right}>{value}</td><td className={`${styles.right} ${styles.secondary}`}>{cost}</td><td className={`${styles.right} ${styles.positive}`}>{result}</td>
+          </tr>)}</tbody>
         </table>
         <p className={styles.foot}>Average-cost example ledger. Reference valuation is not an executable liquidation quote.</p>
       </section>
-      <section className={styles.section} aria-label="Example earnings">
-        <div className={styles.title}>
-          <h2>Returns and earnings</h2>
-          <Help topic="earnings" />
-        </div>
+      <section className={`${styles.section} ${styles.returns}`} aria-label="Example earnings">
+        <div className={styles.sectionTitle}><h2>Returns and earnings</h2><Help topic="earnings" /></div>
         <div className={styles.earnings}>
-          {EARNINGS.map(({ title, lines, foot }) => (
-            <div key={title} className={styles.group}>
-              <h3>{title}</h3>
-              {lines.map(([label, value]) => (
-                <div key={label} className={styles.line}>
-                  <span>{label}</span>
-                  <strong>{value}</strong>
-                </div>
-              ))}
-              <p className={styles.foot}>{foot}</p>
-            </div>
-          ))}
+          <div className={styles.group}><h3>Investing</h3><ResultLine label="Unrealized basket result" value="+$161.52" /><ResultLine label="Realized basket result" value="$0.00" /><ResultLine label="Recorded swap fees" value="$0.00" /><p className={styles.foot}>Fees are already included in cost or net proceeds, not deducted again.</p></div>
+          <div className={styles.group}><h3>Liquidity provision</h3><ResultLine label="Swap fees earned" value="$12.80" /><ResultLine label="Rent received" value="$0.00" /><ResultLine label="Unclaimed fees" value={claimed ? '$0.00' : '$12.80'} />{claimed ? <p className={styles.foot}>All example fees claimed.</p> : <button type="button" className={styles.exit} onClick={claim}>Claim example fees</button>}</div>
+          <div className={styles.group}><h3>Fee rights</h3><ResultLine label="Swap fees received" value="$0.00" /><ResultLine label="Seat rent paid" value="$0.00" /><ResultLine label="Pending-bid escrow" value="$0.00" /><p className={styles.foot}>A bid is not an active seat or a rent expense.</p></div>
         </div>
       </section>
-      <button type="button" className={styles.exit} onClick={onExit}>
-        Leave example and show my account
-      </button>
+      <section className={`${styles.section} ${styles.activity}`} aria-label="Example session activity"><div className={styles.sectionTitle}><h2>Session activity</h2><span>Example ledger only</span></div><table className={styles.table}><thead><tr><th>Action</th><th className={styles.right}>Amount</th><th className={styles.right}>Status</th></tr></thead><tbody>{claimed ? <tr><td>Claim example LP fees</td><td className={styles.right}>$12.80</td><td className={`${styles.right} ${styles.positive}`}>Simulated</td></tr> : null}<tr><td>Funded example portfolio loaded</td><td className={styles.right}>10,000 starting capital</td><td className={`${styles.right} ${styles.positive}`}>Simulated</td></tr></tbody></table></section>
+      <button type="button" className={styles.exit} onClick={onExit}>Leave example and show my account</button>
     </div>
   );
 }
