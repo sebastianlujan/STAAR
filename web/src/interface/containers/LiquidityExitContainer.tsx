@@ -44,7 +44,7 @@ export function LiquidityExitContainer({ selection, onClose, onComplete }: { sel
       return result;
     });
   };
-  return <ChartDialog open title={`${claim ? 'Claim LP income' : 'Withdraw liquidity'} · ${selection.symbol}`} closeLabel="Close liquidity review" note="" narrow onClose={onClose}>
+  return <ChartDialog open title={claim ? `Claim ${selection.symbol} LP income` : `Withdraw ${selection.symbol} liquidity`} closeLabel="Close liquidity review" note="" narrow onClose={onClose}>
     <p>Position {selection.tokenId.toString()}. {claim ? 'Collect the fees and rent already accrued by this position. Principal stays invested.' : 'Return a share of your position to your wallet. Withdrawals remain available when swaps are frozen.'}</p>
     {position === 'loading' ? <p role="status">Reading your position…</p> : position === null ? <p role="alert">This position is unavailable, belongs to another wallet or belongs to another pool.</p> : <>
       {!claim && !reviewing ? <div className={styles.amount}>
@@ -52,6 +52,7 @@ export function LiquidityExitContainer({ selection, onClose, onComplete }: { sel
         <div><input id="withdraw-percent" type="number" min={1} max={100} step={1} value={percent} onChange={(event) => setPercent(Number(event.target.value))} /><span>%</span></div>
         <div className={styles.presets}>{[25, 50, 75, 100].map((value) => <button type="button" key={value} aria-pressed={percent === value} onClick={() => setPercent(value)}>{value}%</button>)}</div>
       </div> : null}
+      <div className={ws.flowLine}><span>Pool</span><strong>{selection.symbol} / USDG</strong></div>
       <div className={ws.flowLine}><span>Principal withdrawn</span><strong>{claim ? 'None' : `${percent}% of this position`}</strong></div>
       <div className={ws.flowLine}><span>Receiving assets</span><strong>{selection.symbol} + USDG</strong></div>
       <div className={ws.flowLine}><span>Accrued income amount</span><strong>Unavailable</strong></div>

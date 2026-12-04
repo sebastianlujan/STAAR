@@ -23,7 +23,7 @@ export function PositionItem({ id, liquidity, range, inRange, disabled, onRemove
         </Button>
       ) : null}
       <Button variant="ghost" disabled={disabled} onClick={onRemove}>
-        Remove
+        Withdraw
       </Button>
     </li>
   );
