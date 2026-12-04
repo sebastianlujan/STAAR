@@ -1,6 +1,6 @@
 # Investor allocation preview
 
-The allocation API provides a read-only Markowitz analysis. It changes neither basket units nor oracle grades. Execution, new basket versions and Minkowski routing remain outside this release.
+The basket page's **Compare allocations** section is a read-only Markowitz analysis. It changes neither basket units nor oracle grades. Execution, new basket versions and Minkowski routing remain outside this release.
 
 ## Run locally
 
@@ -14,7 +14,7 @@ pnpm --filter @starr/web dev
 
 The Next server uses `.venv-analytics/bin/python` by default. `STARR_ANALYTICS_PYTHON` can select another isolated interpreter. `STARR_PROJECT_ROOT` sets the repository root when the server's working directory is not `web/`. Deploy the `sim/allocation` package alongside the Node server; Python, NumPy, SciPy and scikit-learn must be available in that runtime. Turbopack explicitly excludes the Python subprocess from automatic file tracing: a Next standalone bundle does **not** package the interpreter, analytics module or datasets. Provision those files separately and point the server at their runtime locations. This endpoint is not an Edge or browser computation.
 
-Demo mode supports the existing TECH demo basket (`0x0000000000000000000000000000000000000b01`) with a fixed seed and 253 synthetic observations. The dataset is labeled synthetic. Live mode never falls back to the demo dataset. Missing Python or missing datasets produce an unavailable state.
+Demo mode supports the existing TECH demo basket (`0x0000000000000000000000000000000000000b01`) with a fixed seed and 253 synthetic observations. It is visibly labeled synthetic. Live mode never falls back to the demo dataset. Missing Python or missing datasets produce an unavailable state.
 
 ## Collect real daily data
 
@@ -31,11 +31,11 @@ These variables are operator configuration, never browser inputs. The configured
 
 The collector examines 400 calendar days, bounds each feed walk to 100,000 rounds, and fails without publishing a partial basket on RPC/round errors. An archive-capable RPC is recommended: the short state-retention window of the public fork source can expire during collection. The output records the registry, market feed, chain, block, feed addresses, round IDs, daily prices and completeness. Files are atomically replaced per basket at `sim/allocation/data/<chain>-<lowercase-basket>.json`. `--out` overrides this directory; set `STARR_ANALYTICS_DATA_DIR` to the same location for the web server.
 
-Schedule this command after each daily oracle sample. Refreshing data changes the dataset hash and invalidates cached calculations. Collection prints counts and block identity; failures exit nonzero. Operational monitoring should alert on a failing collection job and on `historyEnd` exceeding 25 hours (73 hours over the weekend). Use **history time**, not collection time, to determine staleness.
+Schedule this command after each daily oracle sample. Refreshing data changes the dataset hash and invalidates cached calculations. Collection prints counts and block identity; failures exit nonzero. Operational monitoring should alert on a failing collection job and on `historyEnd` exceeding 25 hours (73 hours over the weekend). The UI uses **history time**, not collection time, to label staleness.
 
 ## Calculation contract
 
-`POST /api/allocations` accepts `{source, basket, chainId?, amount, cap?, snapshotId?, costs?}`. Live requests require `chainId`. Addresses, sizes and numeric ranges are validated. Costs, when supplied, must contain all three nonnegative USD values: `entryUsd`, `exitUsd`, `migrationUsd`; they are explicit scenario assumptions, not executable quotes. They are deducted once over the one-year horizon, divided by the investment amount; the unchanged current basket excludes migration cost. Callers cannot claim a best net return without complete costs.
+`POST /api/allocations` accepts `{source, basket, chainId?, amount, cap?, snapshotId?, costs?}`. Live requests require `chainId`. Addresses, sizes and numeric ranges are validated. Costs, when supplied, must contain all three nonnegative USD values: `entryUsd`, `exitUsd`, `migrationUsd`; they are explicit scenario assumptions, not executable quotes. They are deducted once over the one-year horizon, divided by the investment amount; the unchanged current basket excludes migration cost. The UI currently leaves costs unknown; it cannot claim a best net return without complete costs.
 
 The server permits two concurrent calculations, deduplicates equal requests, bounds runtime to 15 seconds/output to 1MB, and retains at most 64 cached results keyed by dataset identity and constraints. It accepts no browser-supplied RPC, filesystem or executable paths. Responses are `ready`, `insufficient`, `invalid` or `unavailable`. An optional `snapshotId` rejects comparisons against a changed dataset. Browser requests are not cached.
 

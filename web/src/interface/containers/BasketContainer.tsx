@@ -11,6 +11,7 @@ import { Skeleton } from '../ui/atoms/Skeleton';
 import { Disclosure } from '../ui/molecules/Disclosure';
 import { BasketHeader } from '../ui/organisms/BasketHeader';
 import type { TradeSide } from '../ui/organisms/TradeCard';
+import { AllocationContainer } from './AllocationContainer';
 import { BasketChartContainer } from './BasketChartContainer';
 import { basketHeaderProps, type Scrub } from './basketHeaderProps';
 import { BasketExplainersContainer } from './BasketExplainersContainer';
@@ -89,6 +90,7 @@ export function BasketContainer({ address, side }: { address: Address; side?: Tr
               </Link>
             </Disclosure>
           </div>
+          <AllocationContainer address={address} />
         </div>
         <div className={styles.side}>
           <TradePanelContainer address={address} symbol={nav.value.symbol} navWad={nav.value.navWad} risk={risk.value} side={side} />
