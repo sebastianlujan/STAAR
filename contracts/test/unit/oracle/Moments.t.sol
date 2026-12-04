@@ -128,27 +128,31 @@ contract UnitMoments is Test {
     assertEq(_oracle.marketVariance(), 0);
   }
 
-  function test_WhenAnAssetReturnIsDropped() external {
+  function test_WhenAnAssetDoubles() external {
     _day(0, 100e8, 100e8);
-    // The asset doubles, a return of 0.69 that is dropped; the market return of ln(1.05) counts
     _day(1, 105e8, 200e8);
-    assertEq(_oracle.assetState(address(_feedA)).variance, 0);
-    assertEq(_oracle.assetState(address(_feedA)).covariance, 0);
+    (uint256 _variance,,) = _oracle.moments(_token);
+    assertApproxEqRel(_variance, 0.4804530139182014e18, 1e9);
+    assertGt(_oracle.assetState(address(_feedA)).covariance, 0);
     assertApproxEqRel(_oracle.marketVariance(), _C2, 1e9);
   }
 
-  function test_WhenTheMarketReturnIsDropped() external {
+  function test_WhenTheMarketFallsFortyPercent() external {
     _day(0, 100e8, 100e8);
-    _day(1, 200e8, 105e8);
-    assertEq(_oracle.marketState().variance, 0);
-    assertEq(_oracle.assetState(address(_feedA)).variance, 0);
-    assertEq(_oracle.assetState(address(_feedA)).covariance, 0);
-    assertEq(_oracle.marketVariance(), 0);
+    _day(1, 60e8, 60e8);
+    assertApproxEqRel(_oracle.marketVariance(), 0.2609428178959135e18, 1e9);
+    (uint256 _variance, int256 _beta,) = _oracle.moments(_token);
+    assertEq(_variance, _oracle.marketVariance());
+    assertApproxEqAbs(_beta, 1e18, 100);
+    _day(2, 60e8, 60e8);
+    assertEq(_oracle.marketState().samples, 2);
+    assertGt(_oracle.marketVariance(), 0.12e18);
+    assertGt(_oracle.assetState(address(_feedA)).covariance, 0);
   }
 
   /// forge-config: default.fuzz.runs = 200
   function test_WhenARandomPathIsSampled(bytes32 _seed, uint8 _days, int256 _beta, uint256 _sigma) external {
-    // Large sigmas push some returns past 0.5 so the drop rules run too
+    // Large sigmas push some returns past 0.5
     (int256[] memory _rm, int256[] memory _ra) = FactorPathSim.returnsOf(
       _seed, bound(_days, 2, 12), bound(_beta, -2e18, 2e18), int256(bound(_sigma, 1e15, 0.1e18)), 0.004e18
     );

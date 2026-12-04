@@ -217,6 +217,46 @@ contract UnitStarrSeatAuction is Test {
     assertEq(_usdg.balanceOf(address(_seat)), 205);
   }
 
+  function test_FrozenWinnerCanActivateIfHealthyBeforeDeadline() external {
+    _bid(_alice, 100);
+    uint256 _end = _seat.auction(_basket).end;
+    vm.warp(_end);
+    _reader.setRisk(_basket, 0, true);
+    vm.expectRevert(IStarrSeatAuction.StarrSeatAuction_Frozen.selector);
+    _seat.settle(_basket);
+    _reader.setRisk(_basket, 0, false);
+    vm.warp(_end + _seat.ACTIVATION_WINDOW() - 1);
+    _seat.settle(_basket);
+    assertEq(_seat.manager(_basket), _alice);
+    assertEq(_seat.refunds(_alice), 0);
+  }
+
+  function test_ExpiryRefundsOnceEvenWithAnUnavailableOracle() external {
+    _seatAlice();
+    vm.warp(block.timestamp + _TERM);
+    uint256 _previousRent = _seatSlot(_basket, 3);
+    _bid(_bob, 100);
+    vm.warp(uint256(_seat.auction(_basket).end) + _seat.ACTIVATION_WINDOW());
+    vm.mockCallRevert(address(_reader), abi.encodeWithSelector(IRiskReader.riskOf.selector), bytes('offline'));
+    vm.expectEmit(address(_seat));
+    emit IStarrSeatAuction.AuctionExpired(_basket, _bob, 100);
+    _seat.settle(_basket);
+    assertEq(_seat.auction(_basket).bidder, address(0));
+    assertEq(_seat.refunds(_bob), 100);
+    assertEq(_seatSlot(_basket, 3), _previousRent);
+    assertEq(_seat.term(_basket).manager, _alice);
+    vm.expectRevert(IStarrSeatAuction.StarrSeatAuction_NoAuction.selector);
+    _seat.settle(_basket);
+    uint256 _before = _usdg.balanceOf(_bob);
+    vm.prank(_bob);
+    _seat.withdrawRefund();
+    assertEq(_usdg.balanceOf(_bob), _before + 100);
+    assertEq(_seat.refunds(_bob), 0);
+    vm.clearMockedCalls();
+    _initPool(_basket, 1 << 96);
+    _bid(_alice, 100);
+  }
+
   function test_WhenTheTermHasEnded() external {
     _seatAlice();
     vm.warp(block.timestamp + _TERM);

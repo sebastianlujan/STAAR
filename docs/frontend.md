@@ -253,7 +253,7 @@ params[1]  = abi.encode(address currency0, address currency1)
 | Action | Transactions |
 | --- | --- |
 | Bid | USDG `approve(seat, amount)` (`0x095ea7b3`), then `bid(address basket, uint256 amount)` (`0x59d667a5`). The seat pulls USDG with `transferFrom`, not Permit2. The basket's pool must be initialized |
-| Settle | `settle(address basket)` (`0x6a256b29`), anyone, once the auction has ended |
+| Settle | `settle(address basket)` (`0x6a256b29`), anyone after the auction ends: activate a healthy seat within one hour, or credit the expired bid for refund thereafter |
 | Refund | `withdrawRefund()` (`0x110f8874`), global; returns without effect when nothing is owed |
 | Drip | `drip(address basket)` (`0x67a5cd06`), anyone |
 | Claim fees | Once: PoolManager `setOperator(address seat, bool true)` (`0x558a7297`), which emits `OperatorSet(address indexed owner, address indexed operator, bool approved)` (`0xceb576d9f15e4e200fdb5096d64d5dfd667e16def20c1eefd14256d8e3faa267`). Then `claimFees(address currency, uint256 amount)` (`0x5c46ff99`), global across baskets, at most `balanceOf(owner, id)`. Claims are only ever burned from the caller |
@@ -296,11 +296,11 @@ The factory creates basket tokens only. It is ownerless and immutable. Anyone ma
 - **Frozen grade:** while `riskOf` reads frozen, swaps and bids revert. Disable both and show the reason from `frozenReasons` in `model.mjs`.
   - A basket that was never poked reads `(11, true)`.
   - A grade not poked within 25h (73h from Saturday to Monday) reads frozen, so a keeper poke can clear it.
-- **Exits always work:** remove liquidity, redeem, claim owed legs, mint, `withdrawRefund`, `claimFees`, `settle` and `drip` all work while frozen. The hook's liquidity callbacks only pay out accrued rent, read no grade and never revert, and the vault never reads the oracle.
+- **Exits always work:** remove liquidity, redeem, claim owed legs, mint, `withdrawRefund`, `claimFees` and `drip` all work while frozen. The hook's liquidity callbacks only pay out accrued rent, read no grade and never revert, and the vault never reads the oracle.
 - **Epoch windows:** each basket has its own; refunds are global.
   - *Idle* (`auction.end == 0` and `now >= term.end`), pool initialized: the first bid of at least `max(minRent(notch), lvrRent(basket))` opens an auction that ends at `now + AUCTION_DURATION`.
   - *Open* (`now < auction.end`): a new bid must be at least `max(minRent(notch), lvrRent(basket), amount + ceil(amount * 5%))`, with `lvrRent` fixed at the opening bid. A bid with under 5 minutes left moves the end to `now + 5 minutes`. The outbid amount moves to `refunds`.
-  - *Ended* (`auction.end != 0` and `now >= auction.end`): bids revert. Offer `settle`.
+  - *Ended* (`auction.end != 0` and `now >= auction.end`): bids revert. Before `auction.end + ACTIVATION_WINDOW`, `settle` activates a healthy seat. At or after that deadline it credits the winner’s refund without reading the oracle. Distinguish `Settled` and `AuctionExpired` events.
   - *Term*: settle seats the winner until `settle time + TERM_DURATION`. Bids revert until `term.end`.
   - Read the durations on-chain. Develop's deploy script uses 15 minutes and 1 day.
 - **Rent:** rent vests linearly over the term and is paid out at most once per block, before the first swap, add or removal, or by `drip`. A payout donates everything owed since the last one; `drip` tips its caller at most one hour's tip out of it. When nothing is due it emits no `Dripped`, so check the receipt; with no liquidity in range the vested rent moves to the carry, which later payouts drain by its share of the time.

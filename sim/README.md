@@ -17,7 +17,7 @@ The first run reads every round of the market and Tech basket feeds in `Deploy.s
 
 ## Data
 
-Closes follow the oracle's grid: each weekday at 21:05 UTC, the last round at or before that time, skipping a day whose SPY round did not move (a holiday). Volatility is zero-mean, annualized over 252 days, and drops returns with |r| ≥ 0.5 like the oracle; that removes the one return across the feeds' 18-decimal first rounds (June 22-23). The basket is one share of each leg, as deployed.
+Closes follow the oracle's grid: each weekday at 21:05 UTC, the last round at or before that time, skipping a day whose SPY round did not move (a holiday). Volatility is zero-mean, annualized over 252 days, and the historical fee calibration retains its original absolute log-return filter of 0.5 across the June 22–23 feed-unit transition. The risk oracle and its replay now retain large moves. A new fee calibration would require independent validation of source units. The basket is one share of each leg, as deployed.
 
 | Series, 113 grid days to 2026-11-30 | Realized σ |
 |---|---|

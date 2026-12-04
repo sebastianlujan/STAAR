@@ -165,8 +165,11 @@ contract StarrHookSequenceHandler is StarrHarness {
     IStarrSeatAuction.Auction memory _open = seat.auction(baskets[_b]);
     if (_open.bidder == address(0)) return;
     if (block.timestamp < _open.end) vm.warp(_open.end);
+    bool _expired = block.timestamp >= uint256(_open.end) + seat.ACTIVATION_WINDOW();
+    (, bool _frozen) = reader.riskOf(baskets[_b]);
+    if (_frozen && !_expired) vm.expectRevert(IStarrSeatAuction.StarrSeatAuction_Frozen.selector);
     seat.settle(baskets[_b]);
-    rentPaid[_b] += _open.amount;
+    if (!_expired && !_frozen) rentPaid[_b] += _open.amount;
   }
 
   /// @notice Pays a bidder's refund

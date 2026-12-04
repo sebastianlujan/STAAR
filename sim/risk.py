@@ -33,11 +33,10 @@ def next_day(last_day, now, seed_days=SEED_DAYS):
 
 
 def log_return(last, price):
-    """ln(price / last), or None on a first sample or a dropped |r| >= 0.5 (bad data)."""
+    """Log return for positive prices, or None on the first sample."""
     if not last:
         return None
-    r = math.log(price / last)
-    return r if abs(r) < 0.5 else None
+    return math.log(price) - math.log(last)
 
 
 @dataclass
@@ -52,7 +51,7 @@ class Series:
     def advance(self, price, market_return, lam=LAMBDA):
         """`_advance`: moves the reference and counts a return only when it and the market's are both usable."""
         r = log_return(self.last, price)
-        self.last = price  # a dropped return still moves the reference
+        self.last = price
         if r is not None and market_return is not None:
             self.n += 1
             self.var = lam * self.var + (1 - lam) * r * r
