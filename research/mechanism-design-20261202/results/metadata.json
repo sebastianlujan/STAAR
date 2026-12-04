@@ -1,0 +1,193 @@
+{
+  "kind": "synthetic simulation; not market backtest or production verification",
+  "repository_head": "dcaa5f694ba8eeab7d6926a4042a56a2abc528bf",
+  "source_sha256": {
+    "model.py": "1e515e0d684e5fce64ad7dbf4d34ea6a7cce0830a4702a39a7c17f400cceb5b0",
+    "run.py": "7719254c4433fbeab1e5b10bb0a874c4d4d527e69c49bc6a171962e2f8de3e71",
+    "test_model.py": "64b55d861e0c3ad08ec5ff52b3403366f12c8ed2f7e25b4ea20a2194a7dc6e7c"
+  },
+  "numpy_version": "2.4.5",
+  "policies": [
+    {
+      "name": "current_unseated",
+      "seated": false,
+      "adaptive": false,
+      "bro": false,
+      "auction": false,
+      "vol_a": 0.1,
+      "skew": 0.003,
+      "bond": 0.02,
+      "allowance": 0.0002
+    },
+    {
+      "name": "current_seated",
+      "seated": true,
+      "adaptive": false,
+      "bro": false,
+      "auction": false,
+      "vol_a": 0.1,
+      "skew": 0.003,
+      "bond": 0.02,
+      "allowance": 0.0002
+    },
+    {
+      "name": "causal_vol_inventory",
+      "seated": true,
+      "adaptive": true,
+      "bro": false,
+      "auction": false,
+      "vol_a": 0.1,
+      "skew": 0.003,
+      "bond": 0.02,
+      "allowance": 0.0002
+    },
+    {
+      "name": "causal_vol_only",
+      "seated": true,
+      "adaptive": true,
+      "bro": false,
+      "auction": false,
+      "vol_a": 0.1,
+      "skew": 0.0,
+      "bond": 0.02,
+      "allowance": 0.0002
+    },
+    {
+      "name": "inventory_only",
+      "seated": true,
+      "adaptive": true,
+      "bro": false,
+      "auction": false,
+      "vol_a": 0.0,
+      "skew": 0.003,
+      "bond": 0.02,
+      "allowance": 0.0002
+    },
+    {
+      "name": "bro_inspired",
+      "seated": true,
+      "adaptive": false,
+      "bro": true,
+      "auction": false,
+      "vol_a": 0.1,
+      "skew": 0.003,
+      "bond": 0.02,
+      "allowance": 0.0002
+    },
+    {
+      "name": "ideal_arb_auction",
+      "seated": true,
+      "adaptive": false,
+      "bro": false,
+      "auction": true,
+      "vol_a": 0.1,
+      "skew": 0.003,
+      "bond": 0.02,
+      "allowance": 0.0002
+    },
+    {
+      "name": "selected_dynamic",
+      "seated": true,
+      "adaptive": true,
+      "bro": false,
+      "auction": false,
+      "vol_a": 0.1,
+      "skew": 0.01,
+      "bond": 0.02,
+      "allowance": 0.0002
+    }
+  ],
+  "selected_on": "20 training seeds100:119; validation500:519; test10000:10199",
+  "scenarios": {
+    "normal": 200,
+    "jump": 60,
+    "thin_bond": 60,
+    "oracle_bias": 60,
+    "stale_oracle": 60,
+    "market_closure": 60,
+    "low_volume": 60,
+    "elastic_flow": 60,
+    "low_toxicity": 60
+  },
+  "sessions_per_path": 30,
+  "steps_per_session": 12,
+  "time_convention": "24-hour synthetic sessions; annual volatility divided by252; not an exchange calendar",
+  "initial_tvl": 1000000.0,
+  "basket_sigma_reference": 0.3459,
+  "grade_D_sigma_reference": 0.45,
+  "grade_fee": 0.001004,
+  "seat_rent_per_session": 100.4,
+  "bidder_operating_cost_per_session": 3,
+  "outside_cost": "4bps + order_notional/100m fraction; unlimited outside capacity",
+  "preference_tolerance": "exponential mean120bps; elastic stress mean12bps",
+  "bro_limitations": "fixed-fee marginal-integral experiment; no REP, allowance controller, reserves or endogenous bond supply",
+  "auction_limitations": "ideal 80% ex-post transfer of profitable-arbitrage surplus; not an actual auction or batch AMM",
+  "allocation": {
+    "training_seed": 20261202,
+    "test_seed": 8675309,
+    "training_days": 252,
+    "test_paths": 200,
+    "test_days": 252,
+    "assets": [
+      "QQQ",
+      "NVDA",
+      "TSLA"
+    ],
+    "vols": [
+      0.2631,
+      0.5963,
+      0.5406
+    ],
+    "assumed_correlation": [
+      [
+        1.0,
+        0.65,
+        0.6
+      ],
+      [
+        0.65,
+        1.0,
+        0.55
+      ],
+      [
+        0.6,
+        0.55,
+        1.0
+      ]
+    ],
+    "cash_weight": 0.2,
+    "risky_weight_bounds": [
+      0.1,
+      0.5
+    ],
+    "grid_step": 0.05,
+    "covariance_shrinkage_to_diagonal": 0.35,
+    "drift": "zero arithmetic drift; log drift=-variance/2",
+    "implementation": "initial allocation then buy-and-hold units; no free periodic rebalancing",
+    "allocation_cost": "10bps times one-way turnover from matched equal-weight baseline; initial trading only",
+    "selected_weights": {
+      "equal_weight": [
+        0.3333333333333333,
+        0.3333333333333333,
+        0.3333333333333333
+      ],
+      "sample_min_variance": [
+        0.5,
+        0.1,
+        0.4
+      ],
+      "shrinkage_min_variance": [
+        0.5,
+        0.15,
+        0.35
+      ],
+      "sample_daily_cvar": [
+        0.5,
+        0.1,
+        0.4
+      ]
+    }
+  },
+  "elapsed_seconds": 11.595885753631592,
+  "max_accounting_residual": 4.2592773752403446e-10
+}
