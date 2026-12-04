@@ -5,7 +5,7 @@ import type { WalletPort } from '../application/ports/wallet';
 import type { Watch } from '../application/ports/capability';
 import type { Address } from '../domain/types';
 import { createMemoryStorage, createPositionStore } from '../infrastructure/browser/positionStore';
-import { chainMismatch, isAllowedRpcUrl, isComplete, parseConfig, type ForkConfig } from '../infrastructure/config';
+import type { ForkConfig } from '../infrastructure/config';
 import type { Eip1193 } from '../infrastructure/fork/wallet';
 import { createPreviewShortMarket } from '../infrastructure/preview/shortMarket';
 
@@ -66,6 +66,8 @@ async function chainIdOf(env: ComposeEnv, rpc: URL): Promise<string | null> {
 export async function detectSource(env: ComposeEnv): Promise<Detection> {
   const raw = await readJson(env, new URL('/config.json', env.origin)).catch(() => undefined);
   if (raw === undefined) return { kind: 'demo', reason: 'config-unavailable' };
+  // the config schema pulls in zod, which first paint does not need
+  const { chainMismatch, isAllowedRpcUrl, isComplete, parseConfig } = await import('../infrastructure/config');
   const parsed = parseConfig(raw);
   if (!parsed.ok) return { kind: 'demo', reason: 'config-invalid' };
   const { config } = parsed;
