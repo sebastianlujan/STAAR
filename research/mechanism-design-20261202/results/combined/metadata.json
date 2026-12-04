@@ -1,0 +1,121 @@
+{
+  "kind": "new synthetic factorial experiment; original study preserved",
+  "repository_head": "689197c48f2274352558f683946e993eb6caa11a",
+  "source_sha256": {
+    "model.py": "1e515e0d684e5fce64ad7dbf4d34ea6a7cce0830a4702a39a7c17f400cceb5b0",
+    "combined_model.py": "ea46c8328b6a4f0ec1550b2242d5edf15da3f195fab9ea971e78b0564f019232",
+    "run_combined.py": "6b4c285ae8b3f635124e779756d937a31888f459f2740f840b86196f4a3b2ac2",
+    "test_combined.py": "84b7f6b694d37ed4a4144cd0706724fd1c26d71f70bf97bca60c49a6e4cc75f9"
+  },
+  "numpy_version": "2.4.5",
+  "arms": [
+    "baseline",
+    "K",
+    "A",
+    "AK",
+    "M",
+    "MK",
+    "MA",
+    "MAK"
+  ],
+  "design": [
+    [
+      "deep",
+      "normal",
+      200
+    ],
+    [
+      "comparable",
+      "normal",
+      200
+    ],
+    [
+      "deep",
+      "correlation_crash",
+      60
+    ],
+    [
+      "comparable",
+      "correlation_crash",
+      60
+    ],
+    [
+      "deep",
+      "closure",
+      60
+    ],
+    [
+      "comparable",
+      "closure",
+      60
+    ],
+    [
+      "comparable",
+      "elastic",
+      60
+    ]
+  ],
+  "train_seed": 20261202,
+  "training_days": 252,
+  "test_seed_range": [
+    30000,
+    30199
+  ],
+  "risky_weights_markowitz": [
+    0.5,
+    0.15,
+    0.35
+  ],
+  "risky_weights_baseline": [
+    0.3333333333333333,
+    0.3333333333333333,
+    0.3333333333333333
+  ],
+  "cash_weight": 0.2,
+  "initial_covariance": "training shrinkage covariance, scaled to risky exposure",
+  "initial_basket_formation": "both arms start with formed baskets at equal capital; construction costs excluded",
+  "holding_policy": "fixed asset units; no free continuous rebalancing",
+  "as_gamma": 100.0,
+  "as_horizon_sessions": 1.0,
+  "as_policy": "reservation-price-inspired directional output-fee skew, no arrival-intensity optimality claim",
+  "starr_tvl": 1000000,
+  "outside_tvl_by_regime": {
+    "deep": 200000000,
+    "comparable": 1000000
+  },
+  "quote_fee_convention": "both venues charge output fees into separate claims; neither silently resets reserves",
+  "starr_fee_base": 0.001004,
+  "outside_fee": 0.0004,
+  "fee_bounds": [
+    0.0001,
+    0.005
+  ],
+  "rent_per_session": 100.4,
+  "bidder_operating_cost_per_session": 3,
+  "gas_per_used_venue": 0.5,
+  "capacity": "each retail route at most10% of current input reserve per venue",
+  "route": "enumerate singles and closed-form two-venue interior optimum; fixed gas included",
+  "trader_tolerance": "exponential mean120bps; elastic stress12bps; observable-reference reservation limit",
+  "closure": "outside inaccessible48h; reference stale; both arbs disabled; STARR freezes after25h",
+  "arbitrage": "explicit CP trades and0.50USD cost; hedge at latent fair value; disabled in closure",
+  "clock": "12steps per24h synthetic session;252-session volatility year; no real exchange calendar",
+  "scenarios": "normal;correlation0.9+jointassetcrash15/30/35%;closure;elasticdemand",
+  "max_accounting_residual": 6.520752471317337e-08,
+  "evaluations": 5600,
+  "elapsed_seconds": 10.588204860687256,
+  "limitations": [
+    "not an EVM replay",
+    "no empirical orderflow",
+    "cash has no depeg risk",
+    "no endogenous bidder exit or rent repricing",
+    "same-snapshot routing dominance is not global LP dominance",
+    "asset composition changes each HODL benchmark"
+  ],
+  "numerical_run_source_sha256": {
+    "model.py": "1e515e0d684e5fce64ad7dbf4d34ea6a7cce0830a4702a39a7c17f400cceb5b0",
+    "combined_model.py": "ea46c8328b6a4f0ec1550b2242d5edf15da3f195fab9ea971e78b0564f019232",
+    "run_combined.py": "54b55afec5ae2e2eeba70aa504c8d6c28e7fcb2181f24b873822a47e0783998c",
+    "test_combined.py": "84b7f6b694d37ed4a4144cd0706724fd1c26d71f70bf97bca60c49a6e4cc75f9"
+  },
+  "post_run_render_update": "Only chart layout changed: included MK, moved legend outside; regenerated figures from unchanged saved numerical results. Both original numerical-run and current reproduction source hashes retained."
+}
