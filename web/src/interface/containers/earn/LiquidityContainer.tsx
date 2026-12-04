@@ -6,7 +6,7 @@ import type { EarnRow } from '../../../application/use-cases/listEarn';
 import { MAX_UINT128 } from '../../../domain/liquidity';
 import type { Hex } from '../../../domain/types';
 import { useServices } from '../../ServicesProvider';
-import { LiquidityForm } from '../../ui/organisms/earn/LiquidityForm';
+import { LiquidityForm } from '../../ui/organisms/earn/LiquidityForm/LiquidityForm';
 import { positionItemOf } from './positionView';
 import { usePositions } from './usePositions';
 import { RANGES, addOrderOf, positionIdOf, rangeNoteOf, type LiquidityDraft } from './liquidityView';

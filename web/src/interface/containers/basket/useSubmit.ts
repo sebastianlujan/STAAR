@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import type { TxResult } from '../../../application/ports/capability';
 import type { TxProgress, TxState } from '../../../application/ports/wallet';
-import type { TxStatusProps } from '../../ui/molecules/TxStatus';
+import type { TxStatusProps } from '../../ui/molecules/TxStatus/TxStatus';
 import { submitStatusOf, type Swapping } from '../shared/ticketView';
 
 export type Submit = { status: TxStatusProps | null; busy: boolean; settled: number; run: (send: (onState: TxProgress) => Promise<TxResult>) => void; reset: () => void };

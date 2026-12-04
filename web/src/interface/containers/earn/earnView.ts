@@ -4,7 +4,7 @@ import { formatAmount } from '../../../domain/amount';
 import { feeText } from '../../../domain/fee';
 import { rentVested } from '../../../domain/seat';
 import type { Seconds } from '../../../domain/types';
-import type { EarnPoolProps } from '../../ui/organisms/earn/EarnPool';
+import type { EarnPoolProps } from '../../ui/organisms/earn/EarnPool/EarnPool';
 
 const percentOf = (value: number | null): string => (value === null ? 'n/a' : `${value.toFixed(2)}%`);
 const usdg = (amount: bigint, decimals: number): string => `${formatAmount(amount, decimals, 2)} USDG`;

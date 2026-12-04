@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { loadHeroCard } from '../../../infrastructure/demo/heroSnapshot';
-import { HeroCard } from '../../ui/organisms/landing/HeroCard';
+import { HeroCard } from '../../ui/organisms/landing/HeroCard/HeroCard';
 import { HeroContainer } from './HeroContainer';
 import { heroCardPropsOf } from './heroCardProps';
 

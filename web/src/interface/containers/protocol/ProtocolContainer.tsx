@@ -3,10 +3,10 @@
 import { watchProtocol } from '../../../application/use-cases/watchProtocol';
 import { useServices } from '../../ServicesProvider';
 import { Skeleton } from '../../ui/atoms/Skeleton/Skeleton';
-import { ContractsList } from '../../ui/organisms/protocol/ContractsList';
-import { FeeLadder } from '../../ui/organisms/protocol/FeeLadder';
-import { OracleHealth } from '../../ui/organisms/protocol/OracleHealth';
-import { IntegratorSnippet } from '../../ui/organisms/protocol/IntegratorSnippet';
+import { ContractsList } from '../../ui/organisms/protocol/ContractsList/ContractsList';
+import { FeeLadder } from '../../ui/organisms/protocol/FeeLadder/FeeLadder';
+import { OracleHealth } from '../../ui/organisms/protocol/OracleHealth/OracleHealth';
+import { IntegratorSnippet } from '../../ui/organisms/protocol/IntegratorSnippet/IntegratorSnippet';
 import { KeeperPanelContainer } from './KeeperPanelContainer';
 import { ScenarioSimulatorContainer } from './ScenarioSimulatorContainer';
 import styles from './ProtocolContainer.module.css';

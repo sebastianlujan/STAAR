@@ -2,7 +2,7 @@
 
 import type { ProtocolRow } from '../../../application/use-cases/watchProtocol';
 import { useServices } from '../../ServicesProvider';
-import { KeeperPanel } from '../../ui/organisms/protocol/KeeperPanel';
+import { KeeperPanel } from '../../ui/organisms/protocol/KeeperPanel/KeeperPanel';
 import { keeperActionsOf } from './keeperView';
 import { useGateOf } from '../shared/useGateOf';
 import { useTxFlow } from '../shared/useTxFlow';

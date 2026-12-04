@@ -3,8 +3,8 @@
 import { usePathname } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { activeRouteOf } from '../../ui/organisms/shared/appRoutes';
-import { AppTopBar } from '../../ui/organisms/shared/AppTopBar';
-import { BottomTabs } from '../../ui/organisms/shared/BottomTabs';
+import { AppTopBar } from '../../ui/organisms/shared/AppTopBar/AppTopBar';
+import { BottomTabs } from '../../ui/organisms/shared/BottomTabs/BottomTabs';
 import { DataSourceBadgeContainer } from './DataSourceBadgeContainer';
 import { NetworkPillContainer } from './NetworkPillContainer';
 import { WalletContainer } from './WalletContainer';

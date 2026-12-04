@@ -3,7 +3,7 @@
 import type { CurateRow } from '../../../application/use-cases/listCurate';
 import { useServices } from '../../ServicesProvider';
 import { Skeleton } from '../../ui/atoms/Skeleton/Skeleton';
-import { SeatCard } from '../../ui/organisms/curate/SeatCard';
+import { SeatCard } from '../../ui/organisms/curate/SeatCard/SeatCard';
 import styles from '../shared/EarnContainer.module.css';
 import { BidContainer } from './BidContainer';
 import { accountOf, seatCardOf } from './curateView';

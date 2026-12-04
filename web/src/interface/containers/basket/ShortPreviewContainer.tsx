@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { parseAmount } from '../../../domain/amount';
 import type { Address } from '../../../domain/types';
 import { useServices } from '../../ServicesProvider';
-import { ShortPreview } from '../../ui/organisms/basket/ShortPreview';
+import { ShortPreview } from '../../ui/organisms/basket/ShortPreview/ShortPreview';
 import { shortCtaOf, shortRowsOf } from './shortView';
 import { useShortQuote } from './useShortQuote';
 

@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { BasketShelf } from '../../ui/organisms/landing/BasketShelf';
+import { BasketShelf } from '../../ui/organisms/landing/BasketShelf/BasketShelf';
 import { shelfBasketsOf, type ShelfBasket } from './shelfBaskets';
 
 export function BasketShelfContainer() {

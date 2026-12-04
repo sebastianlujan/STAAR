@@ -1,6 +1,6 @@
 import type { FaucetResult, WalletState } from '../../../application/ports/wallet';
 import type { IconName } from '../../ui/atoms/Icon/Icon';
-import type { WalletControlsProps } from '../../ui/molecules/WalletControls';
+import type { WalletControlsProps } from '../../ui/molecules/WalletControls/WalletControls';
 
 export type WalletActions = { connect: () => void; switchChain: () => void; faucet: () => void };
 export type WalletBusy = 'connect' | 'switch' | 'faucet' | null;

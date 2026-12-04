@@ -3,8 +3,8 @@
 import { useState } from 'react';
 import type { RiskView } from '../../../application/use-cases/riskView';
 import type { Address } from '../../../domain/types';
-import { RangeTabs } from '../../ui/molecules/RangeTabs';
-import { TicketShell } from '../../ui/organisms/basket/TicketShell';
+import { RangeTabs } from '../../ui/molecules/RangeTabs/RangeTabs';
+import { TicketShell } from '../../ui/organisms/basket/TicketShell/TicketShell';
 import { MintRedeemContainer } from './MintRedeemContainer';
 import { TradeTicketContainer } from './TradeTicketContainer';
 import { isFrozen } from '../shared/ticketView';

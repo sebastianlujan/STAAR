@@ -9,10 +9,10 @@ import { feeSeriesOf, overlaysOf } from '../../../domain/overlays';
 import { Button } from '../../ui/atoms/Button/Button';
 import { Skeleton } from '../../ui/atoms/Skeleton/Skeleton';
 import { ComingSoon } from '../../ui/atoms/ComingSoon/ComingSoon';
-import type { PaneSeries } from '../../ui/organisms/basket/PriceChart';
-import { LegLegend } from '../../ui/molecules/LegLegend';
-import { OverlayToggles } from '../../ui/molecules/OverlayToggles';
-import { RangeTabs } from '../../ui/molecules/RangeTabs';
+import type { PaneSeries } from '../../ui/organisms/basket/PriceChart/PriceChart';
+import { LegLegend } from '../../ui/molecules/LegLegend/LegLegend';
+import { OverlayToggles } from '../../ui/molecules/OverlayToggles/OverlayToggles';
+import { RangeTabs } from '../../ui/molecules/RangeTabs/RangeTabs';
 import type { Scrub } from './basketHeaderProps';
 import { formatOf, seriesOf, summaryOf, type ChartMode } from './chartData';
 import { useGradeEvents } from './useGradeEvents';
@@ -20,7 +20,7 @@ import { useHistory } from './useHistory';
 import { useLegHistory } from './useLegHistory';
 import styles from './BasketChartContainer.module.css';
 
-const PriceChart = dynamic(() => import('../../ui/organisms/basket/PriceChart').then((m) => m.PriceChart), {
+const PriceChart = dynamic(() => import('../../ui/organisms/basket/PriceChart/PriceChart').then((m) => m.PriceChart), {
   ssr: false,
   loading: () => <Skeleton lines={1} label="Loading chart" />,
 });

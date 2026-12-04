@@ -8,8 +8,8 @@ import { letterOf } from '../../../domain/grade';
 import { storyOf, type StoryFrame as DomainFrame, type StoryStep } from '../../../domain/story';
 import { useStoryPin } from '../../motion/useStoryPin';
 import { STORY_COPY } from '../../ui/organisms/landing/storyCopy';
-import type { StoryFrameProps } from '../../ui/organisms/landing/StoryFrame';
-import { StoryStage, type StoryStageStep } from '../../ui/organisms/landing/StoryStage';
+import type { StoryFrameProps } from '../../ui/organisms/landing/StoryFrame/StoryFrame';
+import { StoryStage, type StoryStageStep } from '../../ui/organisms/landing/StoryStage/StoryStage';
 
 const volText = (vol: number): string => `${Math.round(vol * 100)}%`;
 

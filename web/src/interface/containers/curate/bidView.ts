@@ -3,7 +3,7 @@ import { formatAmount, parseAmount } from '../../../domain/amount';
 import { feeText } from '../../../domain/fee';
 import { bidCheck, breakEvenVolume, curatorPnl, minNextBid } from '../../../domain/seat';
 import type { GateState } from '../../ui/atoms/ComingSoon/ComingSoon';
-import type { BreakEvenProps } from '../../ui/molecules/BreakEven';
+import type { BreakEvenProps } from '../../ui/molecules/BreakEven/BreakEven';
 
 const REASONS = {
   'term-active': 'A term is running. Bidding opens when it ends.',

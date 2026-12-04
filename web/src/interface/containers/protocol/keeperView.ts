@@ -1,6 +1,6 @@
 import type { GateState } from '../../ui/atoms/ComingSoon/ComingSoon';
 import type { ProtocolRow } from '../../../application/use-cases/watchProtocol';
-import type { KeeperAction } from '../../ui/organisms/protocol/KeeperPanel';
+import type { KeeperAction } from '../../ui/organisms/protocol/KeeperPanel/KeeperPanel';
 
 const GATE_LABELS = {
   connect: 'Connect a wallet on the fork',

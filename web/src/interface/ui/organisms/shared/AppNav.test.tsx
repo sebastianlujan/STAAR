@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { AppTopBar } from './AppTopBar';
-import { BottomTabs } from './BottomTabs';
+import { AppTopBar } from './AppTopBar/AppTopBar';
+import { BottomTabs } from './BottomTabs/BottomTabs';
 
 describe('app navigation', () => {
   it('lists the four sections in order and marks only the active one', () => {

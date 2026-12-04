@@ -5,7 +5,7 @@ import { feeText } from '../../../domain/fee';
 import { AUCTION_SECONDS, EXTENSION_SECONDS, TERM_SECONDS } from '../../../domain/seat';
 import type { Seconds } from '../../../domain/types';
 import { formatClock } from '../../format';
-import type { SeatCardProps } from '../../ui/organisms/curate/SeatCard';
+import type { SeatCardProps } from '../../ui/organisms/curate/SeatCard/SeatCard';
 import { shorten } from '../shared/walletView';
 
 const RULE = `Bids run ${AUCTION_SECONDS / 60} minutes. A bid in the last ${EXTENSION_SECONDS / 60} minutes extends the auction to ${EXTENSION_SECONDS / 60} minutes after it. Each bid must beat the high bid by 5%.`;

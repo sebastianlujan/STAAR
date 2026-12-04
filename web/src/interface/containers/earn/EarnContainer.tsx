@@ -2,7 +2,7 @@
 
 import type { EarnRow } from '../../../application/use-cases/listEarn';
 import { Skeleton } from '../../ui/atoms/Skeleton/Skeleton';
-import { EarnPool } from '../../ui/organisms/earn/EarnPool';
+import { EarnPool } from '../../ui/organisms/earn/EarnPool/EarnPool';
 import { LiquidityContainer } from './LiquidityContainer';
 import { earnPoolOf } from './earnView';
 import styles from '../shared/EarnContainer.module.css';

@@ -3,8 +3,8 @@
 import { useState } from 'react';
 import type { CurateRow } from '../../../application/use-cases/listCurate';
 import { useServices } from '../../ServicesProvider';
-import { BreakEven } from '../../ui/molecules/BreakEven';
-import { BidForm } from '../../ui/organisms/curate/BidForm';
+import { BreakEven } from '../../ui/molecules/BreakEven/BreakEven';
+import { BidForm } from '../../ui/organisms/curate/BidForm/BidForm';
 import { bidViewOf, breakEvenOf } from './bidView';
 import { useGateOf } from '../shared/useGateOf';
 import { useTxFlow } from '../shared/useTxFlow';

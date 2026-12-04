@@ -8,7 +8,7 @@ import { BASKET_DECIMALS, SLIPPAGE_BPS, formatAmount, parseAmount } from '../../
 import { minOutOf } from '../../../domain/pool';
 import type { Address } from '../../../domain/types';
 import { useServices } from '../../ServicesProvider';
-import { TradeTicket } from '../../ui/organisms/basket/TradeTicket';
+import { TradeTicket } from '../../ui/organisms/basket/TradeTicket/TradeTicket';
 import { ctaOf, freezeReasonOf, isFrozen, quoteRowsOf } from '../shared/ticketView';
 import { useHoldings } from './useHoldings';
 import { useQuote } from './useQuote';

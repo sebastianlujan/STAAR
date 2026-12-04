@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import type { FaucetResult, WalletState } from '../../../application/ports/wallet';
 import { useServices } from '../../ServicesProvider';
-import { WalletControls } from '../../ui/molecules/WalletControls';
+import { WalletControls } from '../../ui/molecules/WalletControls/WalletControls';
 import { walletControlsOf, type WalletBusy } from './walletView';
 
 export function WalletContainer() {

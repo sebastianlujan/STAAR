@@ -1,5 +1,5 @@
 import { loadHeroCard } from '../../../infrastructure/demo/heroSnapshot';
-import { Hero } from '../../ui/organisms/landing/Hero';
+import { Hero } from '../../ui/organisms/landing/Hero/Hero';
 import { heroCardPropsOf } from './heroCardProps';
 import { LiveBasketContainer } from './LiveBasketContainer';
 

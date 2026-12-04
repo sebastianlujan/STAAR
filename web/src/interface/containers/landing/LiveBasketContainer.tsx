@@ -1,8 +1,8 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import type { HeroCardProps } from '../../ui/organisms/landing/HeroCard';
-import { LiveBasket } from '../../ui/organisms/landing/LiveBasket';
+import type { HeroCardProps } from '../../ui/organisms/landing/HeroCard/HeroCard';
+import { LiveBasket } from '../../ui/organisms/landing/LiveBasket/LiveBasket';
 import type { LiveHero } from './loadLiveHero';
 
 export function LiveBasketContainer({ card, vault }: { card: HeroCardProps | null; vault: string }) {

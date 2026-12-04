@@ -3,7 +3,7 @@
 import { useMemo } from 'react';
 import { watchBasketExplainer } from '../../../application/use-cases/explainerView';
 import type { Address } from '../../../domain/types';
-import { BasketExplainers } from '../../ui/organisms/basket/BasketExplainers';
+import { BasketExplainers } from '../../ui/organisms/basket/BasketExplainers/BasketExplainers';
 import { useBasketLegs } from './useBasketLegs';
 import { useWatched } from '../shared/useWatched';
 

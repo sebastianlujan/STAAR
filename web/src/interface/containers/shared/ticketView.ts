@@ -5,8 +5,8 @@ import { formatAmount } from '../../../domain/amount';
 import { feeText } from '../../../domain/fee';
 import { reasonText, swapsOpen, type FreezeView } from '../../../domain/freeze';
 import type { GradeView } from '../../../domain/grade';
-import type { QuoteRowsProps } from '../../ui/molecules/QuoteRows';
-import type { TxStatusProps } from '../../ui/molecules/TxStatus';
+import type { QuoteRowsProps } from '../../ui/molecules/QuoteRows/QuoteRows';
+import type { TxStatusProps } from '../../ui/molecules/TxStatus/TxStatus';
 import { txStatusOf } from './txView';
 
 export type Cta = { label: string; reason: string | null; disabled: boolean };

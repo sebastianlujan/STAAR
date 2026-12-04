@@ -1,6 +1,6 @@
 'use client';
 
-import { Button } from '@/interface/ui/atoms/Button';
+import { Button } from '@/interface/ui/atoms/Button/Button';
 
 export default function AppError({ reset }: { error: Error; reset: () => void }) {
   return (

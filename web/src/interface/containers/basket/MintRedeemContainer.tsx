@@ -5,7 +5,7 @@ import { BASKET_DECIMALS, formatAmount, parseAmount } from '../../../domain/amou
 import { legAmounts } from '../../../domain/mint';
 import type { Address } from '../../../domain/types';
 import { useServices } from '../../ServicesProvider';
-import { TradeTicket } from '../../ui/organisms/basket/TradeTicket';
+import { TradeTicket } from '../../ui/organisms/basket/TradeTicket/TradeTicket';
 import { ctaOf } from '../shared/ticketView';
 import { useBasketLegs } from './useBasketLegs';
 import { useHoldings } from './useHoldings';
