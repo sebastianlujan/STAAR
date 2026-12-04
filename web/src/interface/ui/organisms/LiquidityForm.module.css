@@ -1,28 +1,17 @@
 .form {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-  gap: var(--space-5);
-}
-
-.column {
-  display: grid;
-  align-content: start;
   gap: var(--space-3);
 }
 
-.column h3 {
-  font-size: 1rem;
-}
-
-.select {
+.field {
   display: grid;
   gap: var(--space-2);
   color: var(--muted);
-  font-size: 0.8125rem;
+  font-size: 12px;
 }
 
-.select select,
-.select input {
+.field select,
+.field input {
   min-height: 48px;
   padding: 0 var(--space-4);
   border: 1px solid var(--line);
@@ -30,13 +19,14 @@
   background: var(--bg);
   color: var(--ink);
   font: inherit;
+  font-size: 14px;
 }
 
 .range,
 .hint {
   margin: 0;
   color: var(--muted);
-  font-size: 0.8125rem;
+  font-size: 11px;
 }
 
 .range[data-in-range='true'] {
@@ -58,6 +48,17 @@
   justify-content: flex-end;
   gap: var(--space-2);
   margin-top: calc(-1 * var(--space-2));
+}
+
+.fill button {
+  min-width: 44px;
+  min-height: 44px;
+  border: 0;
+  background: none;
+  color: var(--ice);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
 }
 
 .reviewTitle {
@@ -89,8 +90,3 @@
   text-align: right;
 }
 
-.error {
-  margin: 0;
-  color: var(--coral);
-  font-size: 12px;
-}
