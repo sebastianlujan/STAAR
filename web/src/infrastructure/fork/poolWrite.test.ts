@@ -1,4 +1,4 @@
-import { encodeAbiParameters, keccak256 } from 'viem';
+import { decodeAbiParameters, decodeFunctionData, encodeAbiParameters, keccak256, parseAbi } from 'viem';
 import { describe, expect, it } from 'vitest';
 import type { WalletState } from '../../application/ports/wallet';
 import { createForkClient } from './client';
@@ -56,6 +56,20 @@ describe('fork pool writes', () => {
     await pool.removeLiquidity(7n, 1_000n);
     expect(selectors(sent)).toEqual(['0xdd46508f', '0xdd46508f']);
     expect(sent[0]?.data).not.toBe(sent[1]?.data);
+  });
+
+
+  it('collects income with zero principal decrease and uses the selected partial amount', async () => {
+    const { pool, sent } = build();
+    for (const amount of [0n, 250n]) {
+      await pool.removeLiquidity(7n, amount);
+      const tx = sent.at(-1)!;
+      const decoded = decodeFunctionData({ abi: parseAbi(['function modifyLiquidities(bytes unlockData, uint256 deadline)']), data: tx.data });
+      const [actions, params] = decodeAbiParameters([{ type: 'bytes' }, { type: 'bytes[]' }], decoded.args[0]);
+      expect(actions).toBe('0x0111'); // decrease, then collect both currencies; never burn
+      const [id, principal] = decodeAbiParameters([{ type: 'uint256' }, { type: 'uint256' }, { type: 'uint128' }, { type: 'uint128' }, { type: 'bytes' }], params[0]!);
+      expect([id, principal]).toEqual([7n, amount]);
+    }
   });
 
   it('sends nothing without a wallet', async () => {
