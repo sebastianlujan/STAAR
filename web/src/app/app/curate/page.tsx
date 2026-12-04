@@ -12,20 +12,20 @@ const TABS = [
 function CreateView() {
   return (
     <>
-      <SectionTitle title="Create a basket" lede="Choose fixed underlying assets. Creation does not fund the market." />
+      <SectionTitle title="Create a basket" lede="Choose fixed underlying assets. Creation does not fund the market." aside={<CreateBasketContainer />} />
       <div className={ws.twoColumn}>
         <section>
           <ol className={ws.steps}>
             <li>
               <div>
                 <strong>Define the exposure</strong>
-                <p>Name it, pick registered assets, and set the units each share will hold.</p>
+                <p>Open New basket. Name it, search assets, and set the units each share will hold.</p>
               </div>
             </li>
             <li>
               <div>
                 <strong>Review the composition</strong>
-                <p>Check the selected assets, fixed units and reference value before you sign.</p>
+                <p>Check the selected assets, fixed units and value per share. Go Back if you want to edit.</p>
               </div>
             </li>
             <li>
@@ -35,7 +35,6 @@ function CreateView() {
               </div>
             </li>
           </ol>
-          <CreateBasketContainer inline />
         </section>
         <aside className={ws.contextPanel}>
           <img className={ws.contextArt} style={{ marginTop: 0 }} src="/art/curator-observatory.webp" alt="" />

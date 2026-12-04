@@ -8,10 +8,10 @@ import styles from './TradeTicketDialog.module.css';
 
 export type TxPhase = { kind: 'review' } | { kind: 'pending'; text: string } | { kind: 'success'; text: string | null } | { kind: 'error'; text: string };
 
-export type TradeTicketDialogProps = { open: boolean; label: string; onClose: () => void; children: ReactNode };
+export type TradeTicketDialogProps = { open: boolean; label: string; onClose: () => void; wide?: boolean; children: ReactNode };
 
 // native modal dialog: showModal traps focus, Escape fires close
-export function TradeTicketDialog({ open, label, onClose, children }: TradeTicketDialogProps) {
+export function TradeTicketDialog({ open, label, onClose, wide = false, children }: TradeTicketDialogProps) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const dialog = ref.current;
@@ -20,7 +20,7 @@ export function TradeTicketDialog({ open, label, onClose, children }: TradeTicke
     if (!open && dialog.open) dialog.close();
   }, [open]);
   return (
-    <dialog ref={ref} className={styles.dialog} aria-label={label} onClose={onClose}>
+    <dialog ref={ref} className={wide ? `${styles.dialog} ${styles.wide}` : styles.dialog} aria-label={label} onClose={onClose}>
       {open ? children : null}
     </dialog>
   );

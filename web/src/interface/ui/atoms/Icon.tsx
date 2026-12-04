@@ -16,6 +16,7 @@ const SHAPES = {
   refresh: '<path d="M20 7v5h-5M4 17v-5h5"/><path d="M6 7a7 7 0 0 1 12-1l2 3M4 15l2 3a7 7 0 0 0 12-1"/>',
   research: '<path d="M6 3h8l5 5v13H6Z"/><path d="M14 3v6h5M9 13h7M9 17h7"/>',
   scenarios: '<circle cx="12" cy="12" r="8"/><path d="M12 4v4M20 12h-4M12 20v-4M4 12h4m1-3 6 6"/>',
+  search: '<path d="M10 17a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM15 15l6 6"/>',
   shield: '<path d="m12 3 8 3v6c0 4-4 7-8 9-4-2-8-5-8-9V6Z"/><path d="m8 12 3 3 5-6"/>',
   snow: '<path d="M12 2v20M3 7l18 10M3 17 21 7M9 4l3 3 3-3M9 20l3-3 3 3M3 10l4-1-1-4M18 19l-1-4 4-1M3 14l4 1-1 4M18 5l-1 4 4 1"/>',
   warning: '<path d="m12 3 10 18H2Z"/><path d="M12 9v5M12 17h.01"/>',
