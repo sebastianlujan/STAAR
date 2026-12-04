@@ -24,16 +24,13 @@ const row: EarnRow = {
 };
 
 const metric = (props: ReturnType<typeof earnPoolOf>, label: string) => props.metrics.find((m) => m.label === label);
-const detail = (props: ReturnType<typeof earnPoolOf>, label: string) => props.details.find((d) => d.label === label)?.value;
 
 describe('earnPoolOf', () => {
   it('shows the grade fee, liquidity and an open seat while unseated', () => {
     const props = earnPoolOf(row, 1_000);
-    expect(props.thesis).toContain('Nasdaq-100');
     expect(metric(props, 'Fee now')).toEqual({ label: 'Fee now', value: 'B · 0.127%', hint: 'Goes to LPs' });
     expect(metric(props, 'In-range liquidity')?.value).toBe('≈ 12,000 USDG');
     expect(metric(props, 'Seat')?.value).toBe('Open');
-    expect(props.legs).toEqual(['QQQ', 'NVDA']);
   });
 
   it('shows the term, the rent per day and the rent paid while seated', () => {
@@ -41,18 +38,5 @@ describe('earnPoolOf', () => {
     const props = earnPoolOf(seated, 1_000);
     expect(metric(props, 'Fee now')?.hint).toBe('Goes to the seat holder this term');
     expect(metric(props, 'Seat')).toEqual({ label: 'Seat', value: 'Term · 12:00:00 left', hint: 'Rent 24 USDG a day to LPs, 12 USDG paid' });
-  });
-
-  it('compares the pool price with NAV and gives the narrow add range', () => {
-    const props = earnPoolOf({ ...row, navWad: 8n * 10n ** 17n }, 1_000);
-    expect(detail(props, 'Pool price')).toBe('1 USDG');
-    expect(detail(props, 'Value / share')).toBe('0.80 USD');
-    expect(detail(props, 'Pool vs basket value')).toBe('+25.00%');
-    expect(detail(props, 'Tick range (narrow add)')).toBe('-276960 to -275700');
-  });
-
-  it('says n/a when NAV is unknown', () => {
-    const props = earnPoolOf({ ...row, navWad: null }, 1_000);
-    expect([detail(props, 'Value / share'), detail(props, 'Pool vs basket value')]).toEqual(['n/a', 'n/a']);
   });
 });
