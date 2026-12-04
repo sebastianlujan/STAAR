@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { EarnRow } from '../../application/use-cases/listEarn';
 import { Skeleton } from '../ui/atoms/Skeleton';
 import { EarnPool, type PoolTab } from '../ui/organisms/EarnPool';
+import { TradeTicketDialog } from '../ui/organisms/TradeTicketDialog';
 import { LiquidityContainer } from './LiquidityContainer';
 import { earnPoolOf } from './earnView';
 import styles from './EarnContainer.module.css';
@@ -11,14 +12,17 @@ import { useAdvancing, useEarn } from './useEarn';
 
 function EarnPoolContainer({ row, focused }: { row: EarnRow; focused: boolean }) {
   const [tab, setTab] = useState<PoolTab | null>(focused ? 'Add' : null);
+  const close = () => setTab(null);
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (focused) ref.current?.scrollIntoView({ block: 'start' });
   }, [focused]);
   return (
     <div ref={ref} className={styles.pool}>
-      <EarnPool {...earnPoolOf(row, useAdvancing(row.now))} tab={tab} onTab={setTab}>
-        {tab === null ? null : <LiquidityContainer row={row} tab={tab} />}
+      <EarnPool {...earnPoolOf(row, useAdvancing(row.now))} onTab={setTab}>
+        <TradeTicketDialog open={tab !== null} label={`${tab === 'Remove' ? 'Withdraw' : 'Add'} ${row.symbol} liquidity`} onClose={close}>
+          {tab === null ? null : <LiquidityContainer row={row} tab={tab} onClose={close} />}
+        </TradeTicketDialog>
       </EarnPool>
     </div>
   );
