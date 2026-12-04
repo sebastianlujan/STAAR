@@ -16,7 +16,7 @@ export function usePositions(basket: Address) {
 
   const refresh = useCallback(() => {
     if (ready === null || owner === null) return setPositions([]);
-    ready.ports.pool.readPositions(basket, ready.positions.read(chainId, owner)).then(setPositions, () => undefined);
+    ready.ports.pool.readPositions(basket, ready.positions.read(chainId, owner), owner).then(setPositions, () => undefined);
   }, [ready, owner, basket, chainId]);
   useEffect(refresh, [refresh]);
 

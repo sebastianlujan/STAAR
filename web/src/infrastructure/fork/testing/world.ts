@@ -1,3 +1,4 @@
+import { ACCOUNT } from './fakeWallet';
 import type { Address } from '../../../domain/types';
 import { WAD } from '../../../domain/wad';
 import { factoryAbi, feedAbi, hookAbi, oracleAbi, permit2Abi, poolManagerAbi, positionsAbi, quoterAbi, seatAbi, stateViewAbi, tokenAbi, vaultAbi } from '../abi';
@@ -19,9 +20,9 @@ export const roundTime = (round: bigint): bigint => NOW - 900n - (LATEST_ROUND -
 const PRICE = { [SPY_FEED]: 500n, [NVDA_FEED]: 150n, [MARKET_FEED]: 600n };
 const ABIS = [hookAbi, oracleAbi, vaultAbi, tokenAbi, feedAbi, factoryAbi, seatAbi, poolManagerAbi, stateViewAbi, quoterAbi, permit2Abi, positionsAbi];
 
-export type WorldOptions = { unregistered?: Address; notch?: number; approved?: boolean };
+export type WorldOptions = { unregistered?: Address; notch?: number; approved?: boolean; positionOwner?: Address };
 
-export function worldAnswer({ unregistered, notch = 7, approved = false }: WorldOptions = {}) {
+export function worldAnswer({ unregistered, notch = 7, approved = false, positionOwner = ACCOUNT }: WorldOptions = {}) {
   return ({ to: target, functionName, args }: Call): unknown => {
     const to = target.toLowerCase();
     switch (functionName) {
@@ -33,6 +34,8 @@ export function worldAnswer({ unregistered, notch = 7, approved = false }: World
         return args.length === 3 ? [approved ? 10n ** 12n : 0n, approved ? 2_000_000_000 : 0, 0] : approved ? 10n ** 12n : 0n;
       case 'getPoolAndPositionInfo':
         return [{ currency0: BASKET, currency1: USDG, fee: 0x800000, tickSpacing: 60, hooks: HOOK }, 0n];
+      case 'ownerOf':
+        return positionOwner;
       case 'getPositionLiquidity':
         return 1_000n;
       case 'getLiquidity':

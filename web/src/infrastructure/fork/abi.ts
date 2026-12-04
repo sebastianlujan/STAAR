@@ -76,6 +76,7 @@ export const feedAbi = parseAbi([
 ]);
 
 export const positionsAbi = parseAbi([
+  'function ownerOf(uint256 tokenId) view returns (address)',
   'function getPositionLiquidity(uint256 tokenId) view returns (uint128)',
   'function getPoolAndPositionInfo(uint256 tokenId) view returns ((address currency0, address currency1, uint24 fee, int24 tickSpacing, address hooks) poolKey, uint256 info)',
 ]);

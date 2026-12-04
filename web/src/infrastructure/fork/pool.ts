@@ -64,14 +64,14 @@ export function createForkPool({ client, stateView, positionManager, permit2, wa
         return [withRentMargin(call)];
       }, onState),
     mintedPosition: async (hash: Hex) => mintedTokenId((await client.getTransactionReceipt({ hash })).logs, positionManager),
-    async readPositions(basket, tokenIds) {
+    async readPositions(basket, tokenIds, owner) {
       const { number: blockNumber } = await client.getBlock({ blockTag: 'latest' });
       const { key: pool } = await keys(basket, blockNumber);
       const read = { address: positionManager, abi: positionsAbi, blockNumber } as const;
       const found = await Promise.all(
         tokenIds.map(async (tokenId) => {
-          const [info, liquidity] = await Promise.all([orNull(client.readContract({ ...read, functionName: 'getPoolAndPositionInfo', args: [tokenId] })), orNull(client.readContract({ ...read, functionName: 'getPositionLiquidity', args: [tokenId] }))]);
-          return info !== null && liquidity !== null && samePool(info[0], pool) ? { tokenId, liquidity, ...positionRange(info[1]) } : null;
+          const [positionOwner, info, liquidity] = await Promise.all([owner ? orNull(client.readContract({ ...read, functionName: 'ownerOf', args: [tokenId] })) : Promise.resolve(null), orNull(client.readContract({ ...read, functionName: 'getPoolAndPositionInfo', args: [tokenId] })), orNull(client.readContract({ ...read, functionName: 'getPositionLiquidity', args: [tokenId] }))]);
+          return (!owner || (positionOwner !== null && lower(positionOwner) === lower(owner))) && info !== null && liquidity !== null && samePool(info[0], pool) ? { tokenId, liquidity, ...positionRange(info[1]) } : null;
         }),
       );
       return found.filter((position) => position !== null);

@@ -27,9 +27,9 @@ async function holdingOf({ trade }: Reads, basket: BasketRef, owner: Address): P
   return { basket: basket.address, symbol: basket.symbol, balance, value: quote && { amount: quote.spotAmountOut, token: quote.tokenOut } };
 }
 
-async function positionsOf({ pool }: Reads, basket: BasketRef, tokenIds: readonly bigint[]): Promise<PositionGroup | null> {
+async function positionsOf({ pool }: Reads, basket: BasketRef, tokenIds: readonly bigint[], owner: Address): Promise<PositionGroup | null> {
   if (tokenIds.length === 0) return null;
-  const [positions, snapshot] = await Promise.all([orNull(pool.readPositions(basket.address, tokenIds)), orNull(pool.readPool(basket.address))]);
+  const [positions, snapshot] = await Promise.all([orNull(pool.readPositions(basket.address, tokenIds, owner)), orNull(pool.readPool(basket.address))]);
   if (positions === null || positions.length === 0 || snapshot === null) return null;
   return { basket: basket.address, symbol: basket.symbol, tick: snapshot.tick, positions };
 }
@@ -56,7 +56,7 @@ export async function listPortfolio(ports: Reads, owner: Address, tokenIds: read
   const baskets = await ports.marketData.listBaskets();
   const [holdings, positions, owed, books] = await Promise.all([
     Promise.all(baskets.map((basket) => holdingOf(ports, basket, owner))),
-    Promise.all(baskets.map((basket) => positionsOf(ports, basket, tokenIds))),
+    Promise.all(baskets.map((basket) => positionsOf(ports, basket, tokenIds, owner))),
     Promise.all(baskets.map((basket) => owedOf(ports, basket, owner))),
     Promise.all(baskets.map((basket) => seatOf(ports, basket, owner))),
   ]);
