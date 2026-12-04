@@ -13,6 +13,7 @@ export const HELP = {
   pnl: ['Basket result', 'Unrealized result is current basket value minus the remaining acquisition cost. Realized result uses net sale proceeds minus the proportional cost of shares sold. This is an average-cost ledger, not a tax calculation.'],
   earnings: ['Earnings', 'LP swap fees, LP rent and fee-right receipts are different income streams. Seat rent paid is an expense. Unrealized price gains and deposits are not earnings. There is no implied APY.'],
   cost: ['Acquisition cost', 'The amount paid for the remaining basket shares, including the trading cost. A sale removes a proportional share of cost using average cost.'],
+  liquidity: ['Liquidity', 'A USDG-funded deposit buys basket shares, then adds a full-range position. A withdrawal removes liquidity and converts received shares. Position value uses current pool prices; it is not historical cost or earnings. Each stage must confirm. Unused or partially processed assets stay in your wallet.'],
 } as const;
 
 export type HelpTopic = keyof typeof HELP;

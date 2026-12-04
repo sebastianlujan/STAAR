@@ -1,6 +1,7 @@
 import type { SVGProps } from 'react';
 
 const SHAPES = {
+  arrow: '<path d="M5 12h14M14 7l5 5-5 5"/>',
   basket: '<path d="m3 8 9-5 9 5-9 5Z"/><path d="m3 12 9 5 9-5M3 16l9 5 9-5"/>',
   check: '<path d="m5 12 4 4L19 6"/>',
   clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l4 2"/>',

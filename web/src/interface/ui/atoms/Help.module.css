@@ -48,6 +48,7 @@
   font-weight: 400;
   letter-spacing: normal;
   text-transform: none;
+  white-space: normal;
 }
 
 .popover:focus {

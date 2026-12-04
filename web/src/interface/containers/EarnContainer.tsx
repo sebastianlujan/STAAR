@@ -5,24 +5,35 @@ import type { EarnRow } from '../../application/use-cases/listEarn';
 import { Skeleton } from '../ui/atoms/Skeleton';
 import { EarnPool, type PoolTab } from '../ui/organisms/EarnPool';
 import { TradeTicketDialog } from '../ui/organisms/TradeTicketDialog';
+import { useServices } from '../ServicesProvider';
+import { LiquidityActionContainer } from './LiquidityActionContainer';
 import { LiquidityContainer } from './LiquidityContainer';
 import { earnPoolOf } from './earnView';
 import styles from './EarnContainer.module.css';
 import { useAdvancing, useEarn } from './useEarn';
+import { usePositions } from './usePositions';
 
 function EarnPoolContainer({ row, focused }: { row: EarnRow; focused: boolean }) {
   const [tab, setTab] = useState<PoolTab | null>(focused ? 'Add' : null);
   const close = () => setTab(null);
   const ref = useRef<HTMLDivElement>(null);
+  const owned = usePositions(row.address);
+  const services = useServices();
+  // the USDG dialog sends real transactions; the demo keeps the simulated paired-asset form
+  const live = services.status === 'ready' && services.services.source.kind === 'fork';
   useEffect(() => {
     if (focused) ref.current?.scrollIntoView({ block: 'start' });
   }, [focused]);
   return (
     <div ref={ref} className={styles.pool}>
       <EarnPool {...earnPoolOf(row, useAdvancing(row.now))} onTab={setTab}>
-        <TradeTicketDialog open={tab !== null} label={`${tab === 'Remove' ? 'Withdraw' : 'Add'} ${row.symbol} liquidity`} onClose={close}>
-          {tab === null ? null : <LiquidityContainer row={row} tab={tab} onClose={close} />}
-        </TradeTicketDialog>
+        {live ? (
+          tab === null ? null : <LiquidityActionContainer row={row} mode={tab} positions={owned.positions} onClose={close} onMint={owned.remember} onComplete={owned.refresh} />
+        ) : (
+          <TradeTicketDialog open={tab !== null} label={`${tab === 'Remove' ? 'Withdraw' : 'Add'} ${row.symbol} liquidity`} onClose={close}>
+            {tab === null ? null : <LiquidityContainer row={row} tab={tab} onClose={close} />}
+          </TradeTicketDialog>
+        )}
       </EarnPool>
     </div>
   );
