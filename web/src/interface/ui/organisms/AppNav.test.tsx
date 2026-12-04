@@ -1,7 +1,11 @@
+import type { ComponentProps } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { AppTopBar } from './AppTopBar';
 import { BottomTabs } from './BottomTabs';
+
+// marks every next/link anchor, so a test can tell client navigation from a plain page load
+vi.mock('next/link', () => ({ default: ({ prefetch: _prefetch, ...props }: ComponentProps<'a'> & { prefetch?: boolean }) => <a data-next-link="" {...props} /> }));
 
 describe('app navigation', () => {
   it('lists the five sections in order and marks only the active one', () => {
@@ -21,5 +25,11 @@ describe('app navigation', () => {
     const html = renderToStaticMarkup(<AppTopBar active={null} status={null} />);
     expect(html).toMatch(/<a [^>]*aria-label="Starr home"[^>]*href="\/"[^>]*>Starr<\/a>/);
     expect(html).not.toMatch(/aria-label="Starr home"[^>]*>[^<]*<svg/);
+  });
+
+  it('loads the static landing with a plain anchor, never a prefetching client link', () => {
+    const html = renderToStaticMarkup(<AppTopBar active={null} status={null} />);
+    expect(html).toContain('data-next-link');
+    expect(html.match(/<a [^>]*aria-label="Starr home"[^>]*>/)?.[0]).not.toContain('data-next-link');
   });
 });

@@ -22,9 +22,10 @@ const NAV_ICONS: Record<AppRoute['key'], string> = {
 
 function Wordmark({ className }: { className?: string }) {
   return (
-    <Link className={className} href="/" aria-label="Starr home">
+    // `/` is the static landing.html rewrite, not a route: a plain anchor loads it fully and is never prefetched
+    <a className={className} aria-label="Starr home" href="/">
       Starr
-    </Link>
+    </a>
   );
 }
 
