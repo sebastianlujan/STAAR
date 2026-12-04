@@ -1,0 +1,9 @@
+{
+  "dense_points": 20001,
+  "cases": 24,
+  "max_observed_objective_shortfall_usd": {
+    "router": 0,
+    "corrector": 0.0028398574581842695
+  },
+  "claim": "observed error on tested snapshots, not a global bound"
+}
