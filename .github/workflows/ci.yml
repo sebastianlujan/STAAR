@@ -56,7 +56,11 @@ jobs:
       - if: steps.v4-cache.outputs.cache-hit != 'true'
         run: pnpm build:v4
       - run: forge build --sizes
-      - run: python3 -m unittest discover -s ../sim
+      - name: Test simulations with analytics dependencies
+        run: |
+          python3 -m venv ../.venv-analytics
+          ../.venv-analytics/bin/python -m pip install -r ../sim/allocation/requirements.txt
+          ../.venv-analytics/bin/python -m unittest discover -s ../sim
       - run: forge test --match-contract Unit -vvv
         env:
           FOUNDRY_PROFILE: ci
@@ -88,6 +92,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm run test:web
       - run: pnpm test:keeper
+      - run: node --test web/scripts/collect-allocation.test.mjs
       - run: pnpm --filter @starr/web test
       - run: pnpm --filter @starr/web typecheck
       - run: pnpm --filter @starr/web build
