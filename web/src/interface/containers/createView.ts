@@ -2,15 +2,17 @@ import { BASKET_DECIMALS, formatAmount, parseAmount } from '../../domain/amount'
 import { draftIssues, navPreview, type BasketDraft, type DraftIssue, type ListedAsset } from '../../domain/create';
 import type { Address } from '../../domain/types';
 import type { GateState } from '../ui/atoms/ComingSoon';
+import { assetStats } from './basketModel';
 
 export type PickedLeg = { token: Address; units: string };
 export type CreateInput = { assets: readonly ListedAsset[]; query: string; picked: readonly PickedLeg[]; name: string; symbol: string; gate: GateState; simulated: boolean };
-export type AssetOption = { address: Address; symbol: string; price: string };
+export type AssetOption = { address: Address; symbol: string; name: string; price: string };
 export type CreateView = {
   options: AssetOption[];
   legs: (AssetOption & { units: string })[];
   draft: BasketDraft;
   nav: string;
+  valid: boolean;
   cta: { label: string; reason: string | null; disabled: boolean };
 };
 
@@ -30,10 +32,10 @@ const GATES: Record<Exclude<GateState, 'live'>, string> = {
   demo: 'Creating needs a wallet on the fork',
 };
 
-const usd = (wad: bigint | null) => (wad === null ? 'no price' : `$${formatAmount(wad, BASKET_DECIMALS, 2)}`);
+const usd = (wad: bigint | null) => (wad === null ? 'Price unavailable' : `$${formatAmount(wad, BASKET_DECIMALS, 2)}`);
 
 export function createViewOf({ assets, query, picked, name, symbol, gate, simulated }: CreateInput): CreateView {
-  const optionOf = (asset: ListedAsset): AssetOption => ({ address: asset.token.address, symbol: asset.token.symbol, price: usd(asset.priceWad) });
+  const optionOf = (asset: ListedAsset): AssetOption => ({ address: asset.token.address, symbol: asset.token.symbol, name: assetStats(asset.token.symbol)?.name ?? 'Listed asset', price: usd(asset.priceWad) });
   const taken = new Set(picked.map((leg) => leg.token.toLowerCase()));
   const needle = query.trim().toLowerCase();
   const draft: BasketDraft = { name, symbol, legs: picked.map((leg) => ({ token: leg.token, units: parseAmount(leg.units, BASKET_DECIMALS) ?? 0n })) };
@@ -41,13 +43,14 @@ export function createViewOf({ assets, query, picked, name, symbol, gate, simula
   const nav = navPreview(draft.legs, assets);
   const [issue] = issues;
   return {
-    options: assets.filter((a) => !taken.has(a.token.address.toLowerCase()) && a.token.symbol.toLowerCase().includes(needle)).map(optionOf),
+    options: assets.map(optionOf).filter((o) => !taken.has(o.address.toLowerCase()) && `${o.symbol} ${o.name}`.toLowerCase().includes(needle)),
     legs: picked.flatMap((leg) => assets.filter((a) => a.token.address.toLowerCase() === leg.token.toLowerCase()).map((a) => ({ ...optionOf(a), units: leg.units }))),
     draft,
-    nav: nav === null ? 'Add legs with prices to see the basket value' : `${usd(nav)} per share`,
+    nav: nav === null ? 'Unavailable' : usd(nav),
+    valid: issue === undefined,
     cta:
       gate !== 'live' ? { label: 'Create basket', reason: GATES[gate], disabled: true }
       : issue !== undefined ? { label: 'Create basket', reason: ISSUES[issue], disabled: true }
-      : { label: simulated ? 'Simulate create' : 'Create basket', reason: null, disabled: false },
+      : { label: simulated ? 'Save example draft' : 'Create basket', reason: null, disabled: false },
   };
 }

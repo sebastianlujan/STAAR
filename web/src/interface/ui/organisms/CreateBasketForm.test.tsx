@@ -4,33 +4,44 @@ import { CreateBasketForm, type CreateBasketFormProps } from './CreateBasketForm
 
 const noop = () => undefined;
 const props: CreateBasketFormProps = {
+  simulated: false,
+  onClose: noop,
   query: '',
   onQuery: noop,
-  options: [{ address: '0xa1', symbol: 'QQQ', price: '$500' }],
+  total: 2,
+  options: [{ address: '0xa1', symbol: 'QQQ', name: 'Invesco QQQ', price: '$500' }],
   onAdd: noop,
-  legs: [{ address: '0xa2', symbol: 'NVDA', price: '$150', units: '2' }],
+  legs: [{ address: '0xa2', symbol: 'NVDA', name: 'NVIDIA', price: '$150', units: '2' }],
   onUnits: noop,
   onRemove: noop,
   name: 'Mine',
   onName: noop,
   symbol: 'MINE',
   onSymbol: noop,
-  nav: '$300 per share',
-  steps: ['Create', 'Initialize pool at NAV', 'Refresh grade'],
+  nav: '$300',
+  valid: true,
   cta: { label: 'Create basket', reason: 'Connect a wallet on the fork to create', disabled: true, busy: false, onClick: noop },
   status: null,
 };
 
 describe('CreateBasketForm', () => {
-  it('renders the pickable assets, the legs with units, NAV, the steps and the blocked reason', () => {
+  it('renders the searchable assets, the selected units and the value per share', () => {
     const html = renderToStaticMarkup(<CreateBasketForm {...props} />);
-    for (const text of ['aria-label="Add QQQ"', 'aria-label="NVDA units per share"', 'aria-label="Remove NVDA"', '$300 per share', '<li>Initialize pool at NAV</li>', 'Connect a wallet on the fork to create']) {
+    for (const text of ['NEW BASKET · LISTED ASSETS', '2 listed tickers', 'Invesco QQQ', 'aria-label="Add QQQ"', 'aria-label="NVDA units per share"', 'aria-label="Remove NVDA"', '$300', 'Value per share']) {
       expect(html).toContain(text);
     }
-    expect(html).toMatch(/<button[^>]*disabled[^>]*>Review draft<\/button>/);
+    expect(html).not.toMatch(/Example|Draft only/i);
+    expect(html).not.toMatch(/<button[^>]*disabled[^>]*>Review draft<\/button>/);
   });
 
-  it('says so when the search matches nothing', () => {
-    expect(renderToStaticMarkup(<CreateBasketForm {...props} options={[]} />)).toContain('No listed asset matches.');
+  it('keeps Review draft disabled until the draft is valid, and says so when the search matches nothing', () => {
+    const html = renderToStaticMarkup(<CreateBasketForm {...props} valid={false} options={[]} legs={[]} />);
+    expect(html).toMatch(/<button[^>]*disabled[^>]*>Review draft<\/button>/);
+    expect(html).toContain('No unselected assets match your search.');
+    expect(html).toContain('Add an asset to set its fixed units per share.');
+  });
+
+  it('labels demo drafts as examples', () => {
+    expect(renderToStaticMarkup(<CreateBasketForm {...props} simulated />)).toContain('BASKET DRAFT · EXAMPLE ASSETS');
   });
 });

@@ -14,22 +14,23 @@ const input: CreateInput = { assets, query: '', picked: [{ token: QQQ, units: '1
 describe('createViewOf', () => {
   it('previews NAV from the units typed and the listed prices', () => {
     const view = createViewOf(input);
-    expect(view.nav).toBe('$875 per share');
+    expect(view.nav).toBe('$875');
+    expect(view.valid).toBe(true);
     expect(view.draft.legs.map((l) => l.units)).toEqual([WAD, (5n * WAD) / 2n]);
     expect(view.legs.map((l) => [l.symbol, l.units])).toEqual([['QQQ', '1'], ['NVDA', '2.5']]);
   });
 
   it('offers only listed assets not yet picked, filtered by the search', () => {
     expect(createViewOf({ ...input, picked: [] }).options.map((o) => o.symbol)).toEqual(['QQQ', 'NVDA']);
-    expect(createViewOf({ ...input, picked: [], query: ' nv' }).options.map((o) => o.symbol)).toEqual(['NVDA']);
+    expect(createViewOf({ ...input, picked: [], query: ' nvid' }).options.map((o) => o.symbol)).toEqual(['NVDA']);
     expect(createViewOf(input).options).toEqual([]);
   });
 
   it('labels the CTA by source and blocks it on the gate first, then on the first issue', () => {
     expect(createViewOf(input).cta).toEqual({ label: 'Create basket', reason: null, disabled: false });
-    expect(createViewOf({ ...input, simulated: true }).cta.label).toBe('Simulate create');
+    expect(createViewOf({ ...input, simulated: true }).cta.label).toBe('Save example draft');
     expect(createViewOf({ ...input, gate: 'connect', name: '' }).cta.reason).toBe('Connect a wallet on the fork to create');
     expect(createViewOf({ ...input, picked: [{ token: QQQ, units: 'abc' }] }).cta).toMatchObject({ disabled: true, reason: 'Every leg needs units above zero' });
-    expect(createViewOf({ ...input, picked: [] })).toMatchObject({ nav: 'Add legs with prices to see the basket value', cta: { reason: 'Add at least one leg' } });
+    expect(createViewOf({ ...input, picked: [] })).toMatchObject({ nav: 'Unavailable', valid: false, cta: { reason: 'Add at least one leg' } });
   });
 });
