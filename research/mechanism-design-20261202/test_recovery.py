@@ -7,7 +7,7 @@ from model import Pool,FEE
 from combined_model import curve,OUTSIDE_FEE,fit_weights
 from recovery_model import (CollateralAccount,ARMS,ALLOWANCE,ORACLE_TOLERANCE,EXECUTION_GAS,
     recovery_path,marginal_charge,predicted_extra,collateral_capacity,optimize_arbitrage,
-    recovery_route)
+    recovery_route,simulate_recovery,split_collection_diagnostic)
 
 OPTIMIZER_ERRORS=[]
 
@@ -78,6 +78,14 @@ class RecoveryTests(unittest.TestCase):
             second=float(marginal_charge(p,side,amount/2,price))
             self.assertAlmostEqual(total,first+second,places=7)
 
+    def test_per_trade_collection_cap_is_not_split_invariant(self):
+        whole=split_collection_diagnostic(125,1,1)
+        split=split_collection_diagnostic(125,1,8)
+        self.assertAlmostEqual(whole['raw_assessment'],split['raw_assessment'],places=7)
+        self.assertLess(split['collected'],whole['collected'])
+        self.assertGreater(split['net_corrector_profit'],whole['net_corrector_profit'])
+        self.assertTrue(split['feasible_with_5000_initial'])
+
     def test_router_against_dense_grid_with_collateral_costs(self):
         for side in (-1,1):
             for ratio in (.9,1,1.1):
@@ -119,6 +127,35 @@ class RecoveryTests(unittest.TestCase):
                     self.assertLess(error,.10)
                     self.assertGreaterEqual(value,0)
 
+    def test_delayed_benchmark_does_not_leak_before_maturity(self):
+        weights,_=fit_weights()
+        p=recovery_path(60001,days=2)
+        changed=copy.deepcopy(p);changed['benchmark_noise'][2]+=.2
+        _,a=simulate_recovery(p,ARMS[-1],weights,1000000)
+        _,b=simulate_recovery(changed,ARMS[-1],weights,1000000)
+        self.assertEqual(a[:5],b[:5])
+        self.assertNotEqual(a[5:],b[5:])
+
+    def test_complete_accounting_and_user_cost_not_double_counted(self):
+        weights,_=fit_weights()
+        for arm in ARMS:
+            r,_=simulate_recovery(recovery_path(60002,'basis_error',days=2),arm,weights,1000000)
+            self.assertLess(r['max_transfer_residual'],1e-7)
+            self.assertLess(r['max_account_identity_residual'],1e-7)
+            self.assertLess(r['settlement_identity_residual'],1e-7)
+            self.assertEqual(r['pending_cash_after_runoff'],0)
+            self.assertAlmostEqual(r['lp_return']-r['lp_excess_hodl'],.5*r['basket_terminal_return'])
+            actual_extra=(r['trader_cost_bps']-r['execution_only_cost_bps'])*r['total_filled_volume']/10000
+            self.assertAlmostEqual(actual_extra,r['user_settlement_charges']+r['user_settlement_gas']+r['user_funding_cost'],places=7)
+            self.assertAlmostEqual(r['lp_recovered_usd'],r['user_settlement_charges']+r['corrector_settlement_charges'])
+
+    def test_multiple_pending_flights_and_reproducibility(self):
+        weights,_=fit_weights();p=recovery_path(60003,'settlement_delay',days=3)
+        a=simulate_recovery(p,ARMS[-1],weights,1000000)
+        b=simulate_recovery(p,ARMS[-1],weights,1000000)
+        self.assertEqual(a,b)
+        self.assertGreater(a[0]['user_peak_pending'],1)
+        self.assertGreater(a[0]['pending_cash_at_trading_end'],0)
 
     @classmethod
     def tearDownClass(cls):
