@@ -58,10 +58,11 @@ export function createForkStorage({ client, oracle, seat }: StorageDeps): ForkSt
 
     async readRent(basket, number) {
       const term = await client.readContract({ address: seat, abi: seatAbi, functionName: 'term', args: [basket], blockNumber: number });
+      // the public getter proves no rent before a first term, so skip a historical storage read a forked provider may not serve
+      if (term.end === 0) return NO_RENT;
       const base = baseOf(basket, SEATS_SLOT);
       const termWord = await word(basket, seat, base + TERM_AT, number);
       if (field(termWord, 20, 5) !== BigInt(term.end) || field(termWord, 0, 20) !== hexToBigInt(term.manager)) return null;
-      if (term.end === 0) return NO_RENT;
       const at = (i: bigint) => word(basket, seat, base + RENT_AT + i, number);
       const [amount, donated, carry, lastDrip] = await Promise.all([at(0n), at(1n), at(2n), at(3n)]);
       return donated <= amount ? { amount, donated, carry, lastDrip: Number(lastDrip) } : null;
