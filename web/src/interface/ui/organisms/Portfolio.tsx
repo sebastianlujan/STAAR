@@ -26,14 +26,16 @@ export function Portfolio({ empty, holdings, positions, positionsGate, status, c
         </p>
       ) : null}
       {holdings.length > 0 ? (
-        <section className={styles.section} aria-label="Baskets held">
-          <h2>Baskets held</h2>
+        <section className={styles.section} aria-label="Basket holdings">
+          <h2>Basket holdings</h2>
+          <p className={styles.meta}>Shares at the current pool price. Cost basis and result stay Unknown: earlier trades and transfers are not read, so no profit or loss is shown.</p>
           <ul className={styles.list}>
             {holdings.map(({ key, symbol, balance, value, buyHref, sellHref }) => (
               <li key={key} className={styles.row}>
                 <span className={styles.body}>
                   <span>{balance}</span>
                   <span className={styles.meta}>{value}</span>
+                  <span className={styles.meta}>Cost basis: Unknown</span>
                 </span>
                 <span className={styles.links}>
                   <Link href={sellHref} aria-label={`Sell ${symbol}`}>
@@ -51,6 +53,7 @@ export function Portfolio({ empty, holdings, positions, positionsGate, status, c
       {positions.length > 0 ? (
         <section className={styles.section} aria-label="Liquidity positions">
           <h2>Liquidity positions</h2>
+          <p className={styles.meta}>Principal you supplied. Fees and rent it earns are listed under earnings, not added here.</p>
           <CapabilityGate capability={positionsGate}>
             {positions.map((group) => (
               <ul key={group.key} className={styles.list} aria-label={`${group.symbol} positions`}>
@@ -62,7 +65,13 @@ export function Portfolio({ empty, holdings, positions, positionsGate, status, c
           </CapabilityGate>
         </section>
       ) : null}
-      {children}
+      {children ? (
+        <section className={styles.section} aria-label="Earnings and claims">
+          <h2>Earnings and claims</h2>
+          <p className={styles.meta}>Claiming moves assets you already earned to your wallet; it does not add income.</p>
+          {children}
+        </section>
+      ) : null}
       {status ? <TxStatus {...status} /> : null}
     </div>
   );

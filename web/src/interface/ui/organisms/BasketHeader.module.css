@@ -1,6 +1,45 @@
-.header {
+.banner {
+  position: relative;
+  isolation: isolate;
+  min-height: 240px;
+  overflow: hidden;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  background: var(--bg);
+}
+
+.art {
+  position: absolute;
+  top: 0;
+  right: 0;
+  z-index: -2;
+  width: 70%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 75% 47%;
+}
+
+.banner::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(
+    90deg,
+    var(--bg) 0%,
+    var(--bg) 30%,
+    color-mix(in srgb, var(--bg) 97%, transparent) 41%,
+    color-mix(in srgb, var(--bg) 80%, transparent) 49%,
+    color-mix(in srgb, var(--bg) 22%, transparent) 66%,
+    transparent 82%
+  );
+}
+
+.content {
   display: grid;
   gap: var(--space-3);
+  width: min(640px, 65%);
+  padding: var(--space-5) var(--space-6);
 }
 
 .title {
@@ -11,26 +50,132 @@
 }
 
 .title h1 {
+  margin: 0;
+  font-size: 2.2rem;
+  font-weight: 400;
+  line-height: 1.15;
+}
+
+.ticker {
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--bg) 50%, transparent);
+  color: var(--muted);
+  font: 600 0.7rem/1 var(--font-mono);
+  letter-spacing: 0.1em;
+}
+
+.constituents {
+  max-width: 450px;
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.8125rem;
+  line-height: 1.6;
+}
+
+.metrics {
+  display: grid;
+  grid-template-columns: minmax(150px, 1.6fr) minmax(85px, 0.85fr) minmax(100px, 1fr);
+  gap: var(--space-5);
+  max-width: 530px;
+  margin: var(--space-2) 0 0;
+}
+
+.metrics > div {
+  min-width: 0;
+}
+
+.metrics dt {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: 28px;
+  color: var(--muted);
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+
+.metrics dd {
+  margin: var(--space-1) 0 0;
+  font: 400 1.6rem/1.15 var(--font-mono);
+  white-space: nowrap;
+}
+
+.value dd {
   font-size: 2rem;
 }
 
-.about {
-  max-width: 40rem;
-  margin: 0;
-  color: var(--muted);
+.info {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ice);
+  font: italic 600 0.75rem/1 var(--font-mono);
+  cursor: pointer;
 }
 
-.nav {
-  font: 400 clamp(2.5rem, 9vw, 4.5rem) / 1 var(--font-mono);
+.info::before {
+  content: '';
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+}
+
+.info:focus-visible {
+  outline: 2px solid var(--ice);
+  outline-offset: 2px;
+  border-radius: 50%;
+}
+
+.explain {
+  max-width: 530px;
+  margin: 0;
+  padding: var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--panel);
+  color: var(--ink);
+  font-size: 0.8125rem;
+  line-height: 1.55;
+}
+
+.explain[hidden] {
+  display: none;
 }
 
 .meta {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: var(--space-3);
   margin: 0;
   color: var(--muted);
-  font-size: 0.875rem;
+  font-size: 0.75rem;
+}
+
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--green);
+}
+
+.status[data-open='false'] .dot {
+  background: var(--ice);
 }
 
 .change {
@@ -43,4 +188,50 @@
 
 .change[data-direction='down'] {
   color: var(--red);
+}
+
+@media (max-width: 719px) {
+  .banner {
+    min-height: 284px;
+  }
+
+  .art {
+    width: 85%;
+    opacity: 0.88;
+    object-position: 66% 24%;
+  }
+
+  .banner::after {
+    background:
+      linear-gradient(0deg, var(--bg) 0%, color-mix(in srgb, var(--bg) 98%, transparent) 40%, color-mix(in srgb, var(--bg) 66%, transparent) 63%, transparent 100%),
+      linear-gradient(90deg, var(--bg) 0%, color-mix(in srgb, var(--bg) 54%, transparent) 60%, transparent 100%);
+  }
+
+  .content {
+    width: 100%;
+    padding: var(--space-5) var(--space-4) var(--space-4);
+  }
+
+  .title h1 {
+    font-size: 1.75rem;
+  }
+
+  .constituents {
+    max-width: 240px;
+    font-size: 0.75rem;
+  }
+
+  .metrics {
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 0.85fr) minmax(0, 1fr);
+    gap: var(--space-2);
+    margin-top: var(--space-6);
+  }
+
+  .metrics dd {
+    font-size: 1.3rem;
+  }
+
+  .value dd {
+    font-size: 1.5rem;
+  }
 }

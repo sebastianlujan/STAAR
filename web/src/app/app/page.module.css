@@ -1,0 +1,30 @@
+.head {
+  min-height: 95px;
+  margin-bottom: 30px;
+}
+
+.role {
+  margin: 0 0 9px;
+  color: var(--quiet);
+  font-size: 0.6875rem;
+  line-height: 1.4;
+}
+
+.title {
+  font-size: 2rem;
+}
+
+.lede {
+  margin: 10px 0 0;
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+
+.note {
+  margin: 25px 0 0;
+  padding-left: 15px;
+  border-left: 2px solid var(--copper);
+  color: var(--muted);
+  font-size: 0.75rem;
+  line-height: 1.8;
+}

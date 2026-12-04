@@ -55,7 +55,7 @@ export function MintRedeemContainer({ mode, address, symbol }: MintRedeemContain
         setAmount(value);
       }}
       rows={null}
-      listing={amounts && [...amounts.map(({ token, amount: leg }): [string, string] => [mode === 'mint' ? `${token.symbol} you deposit` : `${token.symbol} you receive`, formatAmount(leg, token.decimals)]), ['Priced', 'In kind, at NAV']]}
+      listing={amounts && [...amounts.map(({ token, amount: leg }): [string, string] => [mode === 'mint' ? `${token.symbol} you deposit` : `${token.symbol} you receive`, formatAmount(leg, token.decimals)]), ['Priced', 'In kind, at value per share']]}
       quoteNote={legs === null ? 'Loading the basket legs' : 'Enter a share amount to see the legs'}
       frozen={null}
       pending={null}

@@ -80,10 +80,10 @@ describe('vsNavOf', () => {
   };
 
   it('shows a premium or a discount of the trade price per share against NAV, on either side', () => {
-    expect(vsNavOf(ok('lps'), 'buy', nav(1245))).toBe('+0.4% vs NAV');
-    expect(vsNavOf(ok('lps'), 'buy', nav(1255))).toBe('−0.4% vs NAV');
-    expect(vsNavOf(sell, 'sell', nav(1255))).toBe('−0.4% vs NAV');
-    expect(vsNavOf(sell, 'sell', nav(1250))).toBe('0.0% vs NAV');
+    expect(vsNavOf(ok('lps'), 'buy', nav(1245))).toBe('+0.4% vs value / share');
+    expect(vsNavOf(ok('lps'), 'buy', nav(1255))).toBe('−0.4% vs value / share');
+    expect(vsNavOf(sell, 'sell', nav(1255))).toBe('−0.4% vs value / share');
+    expect(vsNavOf(sell, 'sell', nav(1250))).toBe('0.0% vs value / share');
   });
 
   it('hides when NAV is unknown or zero', () => {

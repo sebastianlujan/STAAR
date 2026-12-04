@@ -23,9 +23,9 @@ describe('QuoteRows', () => {
     expect(html).toContain('moves the pool price');
   });
 
-  it('shows the premium or discount vs NAV on the receive line, and hides it without one', () => {
-    expect(renderToStaticMarkup(<QuoteRows receive="996.0 SPY" fee={{ letter: 'C', percent: '0.40%', amount: '4.00 USDG', recipient: 'lps' }} priceImpact="0.1%" minReceived="991.0 SPY" vsNav="+0.4% vs NAV" />)).toContain('<strong>996.0 SPY</strong> · +0.4% vs NAV</p>');
-    expect(renderToStaticMarkup(quote('lps'))).not.toContain('vs NAV');
+  it('shows the premium or discount vs value / share on the receive line, and hides it without one', () => {
+    expect(renderToStaticMarkup(<QuoteRows receive="996.0 SPY" fee={{ letter: 'C', percent: '0.40%', amount: '4.00 USDG', recipient: 'lps' }} priceImpact="0.1%" minReceived="991.0 SPY" vsNav="+0.4% vs value / share" />)).toContain('<strong>996.0 SPY</strong> · +0.4% vs value / share</p>');
+    expect(renderToStaticMarkup(quote('lps'))).not.toContain('vs value / share');
   });
 
   it('sends the fee to the seat holder when seated', () => {

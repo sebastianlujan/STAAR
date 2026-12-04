@@ -8,13 +8,18 @@ describe('plateOf', () => {
     expect(plateOf('CHIPS')).toBe('/art/baskets/chips.webp');
   });
 
+  it('gives BALLAST the defensive plate and MOONSHOT the high-beta one', () => {
+    expect(plateOf('BALLAST')).toBe('/art/baskets/defn.webp');
+    expect(plateOf('moonshot')).toBe('/art/baskets/hbeta.webp');
+  });
+
   it('ignores case', () => {
     expect(plateOf('mega')).toBe('/art/baskets/mega.webp');
     expect(plateOf('MeGa')).toBe('/art/baskets/mega.webp');
   });
 
   it('falls back to the generic plate for any other basket', () => {
-    expect(plateOf('BALLAST')).toBe('/art/baskets/generic.webp');
+    expect(plateOf('ROBO')).toBe('/art/baskets/generic.webp');
     expect(plateOf('')).toBe('/art/baskets/generic.webp');
   });
 });
@@ -28,8 +33,8 @@ describe('CollagePlate', () => {
   });
 
   it('loads eagerly as the page hero and numbers unknown baskets 00', () => {
-    const html = renderToStaticMarkup(<CollagePlate symbol="MOONSHOT" name="MOONSHOT" priority />);
+    const html = renderToStaticMarkup(<CollagePlate symbol="ROBO" name="ROBO" priority />);
     expect(html).toContain('loading="eager"');
-    expect(html).toContain('PLATE No. 00 · MOONSHOT');
+    expect(html).toContain('PLATE No. 00 · ROBO');
   });
 });

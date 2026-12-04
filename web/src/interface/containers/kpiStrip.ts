@@ -21,7 +21,7 @@ export function kpiTilesOf(markets: readonly MarketRow[], earn: readonly EarnRow
   const rent = held.reduce((sum, row) => sum + usdWad(row.rent?.perDay ?? 0n, row.quoteDecimals), 0n);
   return [
     { label: 'Baskets', value: String(markets.length) },
-    { label: 'Pool liquidity', value: `≈ ${formatUsd(liquidity)}`, hint: 'In-range estimate, all pools' },
+    { label: 'In-range liquidity', value: `≈ ${formatUsd(liquidity)}`, hint: 'Estimate, all pools' },
     { label: 'Fee range now', value: feeRange(fees) },
     { label: 'Seat rent this term', value: formatUsd(rent), hint: `${held.length} of ${earn.length} seats held` },
     { label: 'Volume and fees paid', value: 'Planned', hint: 'Needs an indexer' },

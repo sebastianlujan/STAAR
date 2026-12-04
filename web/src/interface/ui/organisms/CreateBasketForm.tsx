@@ -65,7 +65,7 @@ export function CreateBasketForm(props: CreateBasketFormProps) {
         </label>
       </div>
       <p className={styles.nav}>
-        NAV <strong>{nav}</strong>
+        Basket value <strong>{nav}</strong>
       </p>
       <ol className={styles.steps} aria-label="Steps">
         {steps.map((step) => (

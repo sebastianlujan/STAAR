@@ -36,7 +36,7 @@ export function TradePanelContainer({ address, symbol, navWad, risk, side: initi
       difficulty={<Difficulty action={kind === null ? 'trade' : 'inKind'} />}
       footer={
         <button type="button" onClick={() => setKind(kind === null ? 'Mint' : null)}>
-          {kind === null ? 'Trade in kind (mint / redeem)' : 'Back to Buy / Sell'}
+          {kind === null ? 'Preview mint / redeem in kind' : 'Back to Buy / Sell'}
           {kind === null ? <Difficulty action="inKind" /> : null}
         </button>
       }

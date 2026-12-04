@@ -2,7 +2,10 @@ import styles from './CollagePlate.module.css';
 
 const PLATES = ['tech', 'mega', 'chips', 'defn', 'hbeta'] as const;
 
-const keyOf = (symbol: string) => PLATES.find((plate) => plate === symbol.toLowerCase());
+// semantic art choices, not risk claims: BALLAST borrows the defensive plate, MOONSHOT the high-beta one
+const ALIASES: Record<string, (typeof PLATES)[number]> = { ballast: 'defn', moonshot: 'hbeta' };
+
+const keyOf = (symbol: string) => ALIASES[symbol.toLowerCase()] ?? PLATES.find((plate) => plate === symbol.toLowerCase());
 
 export const plateOf = (symbol: string): string => `/art/baskets/${keyOf(symbol) ?? 'generic'}.webp`;
 

@@ -22,7 +22,7 @@ export const PROTOCOL_ACTIONS: readonly ProtocolAction[] = [
     id: 'mint',
     role: 'Investor',
     title: 'Mint and redeem',
-    does: 'Put in the basket legs in kind to mint shares, or burn shares to take the legs back, at NAV.',
+    does: 'Put in the basket legs in kind to mint shares, or burn shares to take the legs back, at basket value.',
     money: 'No swap fee. Redeeming works while the pool is frozen.',
     call: 'vault.mint, vault.redeem',
     app: { href: '/app', label: 'Mint in the app' },

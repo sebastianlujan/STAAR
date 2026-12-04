@@ -51,10 +51,11 @@ function CreateSheet({ assets }: { assets: readonly ListedAsset[] }) {
   );
 }
 
-// a compact entry on Curate; the form lives in a sheet so the seat card stays the page's focus
-export function CreateBasketContainer() {
+// inline renders the form as Curate's Create view; otherwise a compact entry opens it in a sheet
+export function CreateBasketContainer({ inline = false }: { inline?: boolean }) {
   const services = useServices();
-  const [open, setOpen] = useState(false);
+  const [opened, setOpen] = useState(false);
+  const open = inline || opened;
   const [assets, setAssets] = useState<readonly ListedAsset[] | 'error' | null>(null);
   const factory = services.status === 'ready' ? services.services.ports.factory : null;
   useEffect(() => {
@@ -64,6 +65,16 @@ export function CreateBasketContainer() {
   if (services.status !== 'ready' || factory === null) return null;
   const demo = services.services.source.kind === 'demo';
   const simulated = factory.simulated();
+  const sheet = assets === null ? <Skeleton lines={4} label="Loading listed assets" /> : assets === 'error' ? <p role="alert">Listed assets could not be read.</p> : <CreateSheet assets={assets} />;
+  if (inline) {
+    return (
+      <section className={styles.inline} aria-label="Create a basket">
+        <p className={styles.note}>{demo ? 'Demo: a create is simulated and nothing is sent.' : 'Fork only. The contracts are unaudited.'}</p>
+        {simulated.length > 0 ? <p className={styles.note}>Simulated this session: {simulated.map((b) => b.symbol).join(', ')}</p> : null}
+        {sheet}
+      </section>
+    );
+  }
   return (
     <section className={styles.entry} aria-label="Create a basket">
       <div>
@@ -75,7 +86,7 @@ export function CreateBasketContainer() {
         Create a basket
       </Button>
       <ChartDialog open={open} title="Create a basket" closeLabel="Close" narrow note={demo ? 'Demo: a create is simulated and nothing is sent.' : 'Fork only. The contracts are unaudited.'} onClose={() => setOpen(false)}>
-        {assets === null ? <Skeleton lines={4} label="Loading listed assets" /> : assets === 'error' ? <p role="alert">Listed assets could not be read.</p> : <CreateSheet assets={assets} />}
+        {sheet}
       </ChartDialog>
     </section>
   );

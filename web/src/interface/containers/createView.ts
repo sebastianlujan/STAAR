@@ -44,7 +44,7 @@ export function createViewOf({ assets, query, picked, name, symbol, gate, simula
     options: assets.filter((a) => !taken.has(a.token.address.toLowerCase()) && a.token.symbol.toLowerCase().includes(needle)).map(optionOf),
     legs: picked.flatMap((leg) => assets.filter((a) => a.token.address.toLowerCase() === leg.token.toLowerCase()).map((a) => ({ ...optionOf(a), units: leg.units }))),
     draft,
-    nav: nav === null ? 'Add legs with prices to see NAV' : `${usd(nav)} per share`,
+    nav: nav === null ? 'Add legs with prices to see the basket value' : `${usd(nav)} per share`,
     cta:
       gate !== 'live' ? { label: 'Create basket', reason: GATES[gate], disabled: true }
       : issue !== undefined ? { label: 'Create basket', reason: ISSUES[issue], disabled: true }

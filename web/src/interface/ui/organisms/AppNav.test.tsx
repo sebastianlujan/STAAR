@@ -6,9 +6,9 @@ import { BottomTabs } from './BottomTabs';
 describe('app navigation', () => {
   it('lists the five sections in order and marks only the active one', () => {
     const html = renderToStaticMarkup(<BottomTabs active="earn" />);
-    expect(html.match(/>(Baskets|Portfolio|Earn|Curate|Protocol)</g)).toEqual(['>Baskets<', '>Portfolio<', '>Earn<', '>Curate<', '>Protocol<']);
+    expect(html.match(/>(Markets|Portfolio|Liquidity|Curate|Protocol)</g)).toEqual(['>Markets<', '>Portfolio<', '>Liquidity<', '>Curate<', '>Protocol<']);
     expect(html.match(/aria-current="page"/g)).toHaveLength(1);
-    expect(html).toMatch(/aria-current="page"[^>]*>Earn</);
+    expect(html).toMatch(/aria-current="page"[^>]*>Liquidity</);
   });
 
   it('renders the status slot next to the links', () => {

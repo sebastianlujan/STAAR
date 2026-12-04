@@ -113,7 +113,7 @@ export function MarketsTable({ rows, sort, band, text, onSort, onBand, onText }:
           <thead>
             <tr>
               <SortHead id="symbol" label="Basket" sort={sort} onSort={onSort} />
-              <SortHead id="nav" label="NAV" sort={sort} onSort={onSort} />
+              <SortHead id="nav" label="Value / share" sort={sort} onSort={onSort} />
               <th scope="col">Grade</th>
               <SortHead id="fee" label="Fee" sort={sort} onSort={onSort} className={styles.wide} />
               <th scope="col" className={styles.wide}>

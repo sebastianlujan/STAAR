@@ -11,16 +11,22 @@ const props: BasketHeaderProps = {
   direction: 'up',
   state: 'live',
   grade: { kind: 'graded', notch: 7, letter: 'C' },
+  fee: '0.40%',
+  swapsOpen: true,
   ageSeconds: 720,
   marketOpen: true,
   pending: null,
 };
 
 describe('BasketHeader', () => {
-  it('shows symbol, grade letter, status, NAV, change and age', () => {
+  it('shows name, ticker, grade letter, status, value per share, fee, change and age', () => {
     const html = renderToStaticMarkup(<BasketHeader {...props} />);
-    expect(html).toContain('<h1>TECH</h1>');
-    expect(html).toContain('aria-label="NAV $900.00"');
+    expect(html).toContain('<h1>Tech</h1>');
+    expect(html).toContain('>TECH</span>');
+    expect(html).toContain('aria-label="Value per share $900.00"');
+    expect(html).toContain('0.40%');
+    expect(html).toContain('Swaps open');
+    expect(html).not.toContain('NAV');
     expect(html).toContain('+1.25%');
     expect(html).toContain('Updated 12 min ago');
     expect(html).toContain('Live');
@@ -28,9 +34,16 @@ describe('BasketHeader', () => {
     expect(html).toContain('src="/art/baskets/tech.webp"');
   });
 
-  it('shows the display name and thesis, and nothing for a basket without one', () => {
-    expect(renderToStaticMarkup(<BasketHeader {...props} />)).toContain('<strong>Tech.</strong> The Nasdaq-100 fund');
-    expect(renderToStaticMarkup(<BasketHeader {...props} about={null} />)).not.toContain('<strong>');
+  it('prefers the constituents over the thesis, and falls back to the ticker without a display name', () => {
+    expect(renderToStaticMarkup(<BasketHeader {...props} />)).toContain('The Nasdaq-100 fund');
+    expect(renderToStaticMarkup(<BasketHeader {...props} constituents="QQQ · NVDA · TSLA" />)).toContain('QQQ · NVDA · TSLA');
+    expect(renderToStaticMarkup(<BasketHeader {...props} about={null} />)).toContain('<h1>TECH</h1>');
+  });
+
+  it('keeps the risk grade explanation behind a button, not hover', () => {
+    const html = renderToStaticMarkup(<BasketHeader {...props} />);
+    expect(html).toMatch(/<button[^>]*aria-label="What the risk grade means"[^>]*aria-expanded="false"/);
+    expect(html).toMatch(/<p[^>]*hidden=""[^>]*>The risk grade runs/);
   });
 
   it('flags a closed market and a pending upgrade', () => {

@@ -1,9 +1,9 @@
 export type AppRoute = { key: 'markets' | 'portfolio' | 'earn' | 'curate' | 'protocol'; label: string; href: string };
 
 export const APP_ROUTES: readonly AppRoute[] = [
-  { key: 'markets', label: 'Baskets', href: '/app' },
+  { key: 'markets', label: 'Markets', href: '/app' },
   { key: 'portfolio', label: 'Portfolio', href: '/app/portfolio' },
-  { key: 'earn', label: 'Earn', href: '/app/earn' },
+  { key: 'earn', label: 'Liquidity', href: '/app/earn' },
   { key: 'curate', label: 'Curate', href: '/app/curate' },
   { key: 'protocol', label: 'Protocol', href: '/app/protocol' },
 ];
