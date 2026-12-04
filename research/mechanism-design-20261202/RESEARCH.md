@@ -311,3 +311,161 @@ The LVR floor is a rebalancing-relative diffusion proxy, not an HODL-profit guar
 Prototype **risk-aware basket construction plus a router that proves its quote against the best reachable single venue**. Retain hard inventory and freshness limits, and treat AS fee control as an optional component that must earn its complexity in replay data. Separately redesign rent/fee participation so LP protection and bidder viability can coexist.
 
 The useful mathematical result is a precise composition of three tasks: constrained allocation, inventory-aware quoting, and feasible trade aggregation. The present evidence supports two of those layers in this synthetic setting, with a narrow conditional rent window; it does not establish a new efficient-frontier theorem, deployment readiness, or medium-risk safety.
+
+## 10. Follow-up: Markowitz, routing and collateral-backed recovery
+
+**This combination addresses LP compensation more directly than a fee-only inventory rule, but the added income has a payer and an incentive cost.** In a fresh matched experiment, M+K+recovery improves LP outcomes and filled execution in the comparable-depth regime. Correctors retain much less profit, price correction slows, and wrong settlement prices can transfer money from honest users to LPs. A demonstrated splitting strategy also reduces collected recovery. These are central mechanism constraints, not implementation details.
+
+### Joint experiment and capital commitment
+
+The separate files `recovery_model.py`, `run_recovery.py` and `test_recovery.py` preserve both previous experiments. Four arms isolate the incremental design: **baseline** (equal-weight risky basket, best single venue), **MK** (Markowitz and split routing), **R** (baseline plus recovery), and **MKR** (all three). AS is off. We ran **4,000 policy/path evaluations**, using 200 independent normal paths per liquidity regime and 60 per stress. Normal CVaR uses ten tail paths; stress CVaR uses three. New test seeds are 70000-70199, so numerical levels should not be compared directly with Section 9.
+
+The experiment retains 20% basket cash, the trained 50/15/35 risky weights, matched underlying innovations and potential orders, $1m STARR liquidity, and either $1m or $200m outside liquidity. Both venues retain reserves and separate fee claims. Every arm can reach the same venues. Initial baskets are already formed, with no rebalancing or construction cost. Rent remains $100.40 per synthetic 24-hour session, fees remain fixed, and **$1.20/session keeper cost is now deducted explicitly**. The run recorded repository snapshot `20d32ed`; full source hashes and assumptions are in `results/recovery/metadata.json`.
+
+Recovery adds two persistent accounts: **$5,000 corrector cash and $5,000 aggregate user-funded retail escrow**, additional to LP TVL. The same cash endowments exist but remain uncommitted in R-off arms. Each STARR leg must reserve a 2% cash bond on observable input notional plus settlement gas before execution. Insufficient available collateral limits or excludes the STARR leg; an outside route may remain available. No unfunded fallback exists. A zero-collateral fresh address cannot bypass admission, but a new funded address remains possible.
+
+Settlement normally occurs after **six hours**, with three overlapping two-hour trading steps. Corrector cash can grow only from its actual realized hedge profit after execution gas; future profit cannot fund the initial bond. Retail escrow has no topups: charges, settlement gas and funding costs reduce users' wealth. The model assumes atomic access to swap principal and a hedge at the latent fair price except during closure; posted collateral does not finance that principal. This favorable hedge assumption is material.
+
+### A bounded, currency-consistent recovery rule
+
+This is a simplified **BRO-inspired marginal-value rule**, not a reproduction of [BRO-AMM's logarithmic rule, reputation, parking controller or guarantees](https://github.com/peersky/ammbro/blob/main/paper.rendered.md). For input z, a fixed-fee CP output curve is g(z)=Az/(B+z), where A already includes the output fee. Let input and output prices in dollars be P_in and P_out. Retain a 2bps margin m plus a 1bp benchmark tolerance epsilon:
+
+\[
+\begin{aligned}
+h&=\min\!\left(z,\max\!\left(0,\sqrt{\frac{P_{out}AB}{P_{in}(1+m+\epsilon)}}-B\right)\right),\\
+C(z)&=\max\{0,\ P_{out}g(h)-P_{in}(1+m+\epsilon)h\},\\
+C_{paid}(z)&=\min\{C(z),\ b(z)\}.
+\end{aligned}
+\]
+
+For a buy, P_in=1 and P_out is the basket reference; for a sell, P_in is the reference and P_out=1. This integrates the positive marginal economic surplus above the allowance. It applies by trade direction and edge, including retail, rather than by a bot label. Fees are not subtracted twice. The bond b is based on observable input value at the decision instant; the confirmed benchmark may differ.
+
+The settlement benchmark refers to **the trade's decision instant**, revealed later, not the price six hours afterward. Quotes and correction sizing see the current observation, never future benchmark noise. At maturity, LPs receive only collected cash; unused bond returns. Assessed surplus above the bond is **unrecovered surplus, not debt, a default or an LP receivable**. Normal benchmark noise has 0.5bp standard deviation; a separate unanticipated basis stress adds 2%.
+
+Full 15% annual funding cost accrues on idle plus locked committed account cash. Unpaid funding remains a liability and reduces admission capacity. The account conservation identity is
+
+\[
+B_{free}+B_{locked}=B_{initial}+\Pi_{realized}
+-C_{paid}-G_{settlement}-F_{paid}.
+\]
+
+Net account equity additionally subtracts unpaid funding liabilities. Routing uses anticipated collectible charges, gas and a conservative marginal lock-cost heuristic; actual P&L charges full committed-capital funding once. This is not an exact financing equilibrium. Remaining trades settle in a terminal runoff with frozen marks and no new orders or rent, while funding continues until the final release. Pending recovery is never treated as cash before settlement.
+
+After recovery costs, the earlier closed-form CP split is only a candidate. We retain feasible single-venue routes, capacity endpoints, the ordinary CP solution and a 17-point grid with two local refinements; correctors can choose zero. The result is the **best evaluated candidate**, not a proven global optimum. Against 20,001-point reference grids on 24 snapshots, observed objective shortfalls were $0 for routing and at most $0.00284 for correction sizing. Those observations are not universal error bounds.
+
+### Results: value increases, but price correction slows
+
+The following normal results use comparable outside liquidity. LP excess is relative to each arm's own HODL basket over 30 sessions. Tail loss is absolute LP CVaR95. Costs include execution, collected retail charges, settlement gas and committed user funding, divided by filled notional. Fill cohorts can change.
+
+| Arm | LP excess vs HODL | LP tail loss | Trader cost, bps | Fill rate | STARR volume share |
+|---|---:|---:|---:|---:|---:|
+| Baseline | +0.1427% | 10.486% | 152.54 | 30.04% | 3.57% |
+| MK | +0.1821% | 9.232% | 95.03 | 49.68% | 20.80% |
+| R | +0.5225% | 10.109% | 133.98 | 34.22% | 11.69% |
+| MKR | +0.6879% | 8.730% | 90.47 | 50.53% | 21.94% |
+
+Adding recovery to MK increases LP excess by **0.5058 percentage points**, paired 95% interval [0.4997,0.5118]. Filled cost falls by **4.56bps**, interval [4.26,4.87], and fill rate rises by **0.844 percentage points**, interval [0.697,0.992]. These intervals describe synthetic path uncertainty, not parameter uncertainty or market evidence.
+
+| Normal comparable arm | LP cash collected | Corrector net P&L | Fee-seat bidder P&L | Mean price gap, bps | Skipped corrections |
+|---|---:|---:|---:|---:|---:|
+| Baseline | $0 | $2,482 | $-2,590 | 11.80 | 0% |
+| MK | $0 | $5,670 | $-1,762 | 11.25 | 0% |
+| R | $3,791 | $615 | $-2,392 | 42.24 | 58.16% |
+| MKR | $5,055 | $338 | $-1,920 | 40.35 | 45.24% |
+
+The LP collects **$4,507 from correctors and $549 from retail users** under MKR. Another $341 is assessed but unrecovered. Total committed-capital funding costs $123; settlement service costs $33. The corrector's mean $338 net profit is 6.77% of its initial $5,000 cash over the experiment, conditional on favorable principal/hedge access. The seat bidder remains a separate fee-only role and loses money at the unchanged rent. Its own arbitrage strategy is not modeled.
+
+Retail recovery is not subsidized by an imaginary router: the user account ends with about **$4,375 of its initial $5,000**, after charges, funding and service. Those costs are also included in the 90.47bps execution figure, without double-counting in the ledger. Lower filled cost results from the joint routing/inventory response and a changed filled cohort; adding a charge does not mechanically make an unchanged trade cheaper.
+
+Price freshness deteriorates. The mean post-correction deviation rises from **11.25 to 40.35bps**, and its path-average 95th percentile rises from 23.56 to 180.36bps. About **45.24%** of opportunities profitable under the ordinary no-recovery hedge objective are skipped; some other corrections become partial. This metric exposes the price-discovery cost of recovery, rather than declaring every skipped correction socially desirable. Marked LP wealth is not executable liquidation value. All primary paths permit only one STARR correction per step.
+
+![Finite collateral recovery improves the comparable-depth LP result but increases price deviation. The deep venue remains a difficult business case.](figures/recovery/recovery_outcomes.png)
+
+### Rent can be repriced, but an accounting interval is not equilibrium
+
+Because rent is an internal bidder-to-LP transfer at fixed behavior, the simulated outcomes give a mean HODL-neutral floor and fee-only bidder ceiling. With initial LP capital V, T sessions, current rent R0 and terminal fee claims Q,
+
+\[
+\begin{aligned}
+R_{floor}^{raw}&=R_0-\frac{V\,\overline{(r_{LP}-r_{HODL})}}{T},\\
+R_{floor}&=\max(0,R_{floor}^{raw}),\\
+R_{ceiling}&=\frac{\overline{Q}-C_{operations}}{T}.
+\end{aligned}
+\]
+
+Unlike Section 9's diffusion LVR proxy, this floor comes from the simulated HODL comparison and includes keeper costs and actual recovery. It still excludes required risk premia, endogenous entry, strategic splitting and behavioral changes after rent adjustment.
+
+| Regime / scenario / arm | Nonnegative floor/day | Fee-only ceiling/day | Mean interval? |
+|---|---:|---:|---|
+| Comparable normal MK | $39.70 | $41.65 | Narrow |
+| Comparable normal MKR | $0.00 | $36.39 | Yes; raw floor $-128.88 |
+| Comparable crash MKR | $34.03 | $34.57 | Extremely narrow |
+| Comparable thin-capital crash MKR | $75.64 | $26.70 | No |
+| Deep normal MKR | $8.92 | $3.72 | No |
+
+For illustration only, changing comparable normal MKR rent to **$20/day** transfers $2,412 back to the bidder over 30 sessions. LP excess becomes about **+0.4467%** of $1m, bidder profit about **+$492**, and corrector profit remains about **+$338**. This is exact postprocessing under unchanged behavior, not a simulated auction, entry equilibrium or guarantee. It also does not make all participants better off: recovery is largely funded by reduced corrector profits.
+
+### Stress, collateral overlap and strategic response
+
+The remaining results prevent a production-safety conclusion:
+
+- **Deep outside liquidity:** MKR filled cost is 5.72bps versus MK's 5.54bps. Only 1.90% of potential retail notional reaches STARR. The corrector loses about $50 after costs and every normal test path has negative corrector P&L. Recovery does not rescue a venue without a competitive role.
+- **Correlation/crash:** comparable MKR tail loss is **17.70%**, despite improving on MK's 18.27%. Recovery collects $5,982 while $4,734 remains unrecovered. This does not meet an established moderate-risk mandate.
+- **Thin capital:** reducing each account to $500 on the same crash paths lowers collection to $4,746, fill to 44.81%, and raises cost to 100.48bps, versus MK's 47.75% fill and 99.23bps. The mean rent interval becomes empty. Capital requirements affect availability, not just a financing line item.
+- **Wrong benchmark:** an unexpected +2% settlement basis produces $9,290 of collection, including **$6,611 of overcollection relative to the fair-benchmark rule**. Retail charges reach $3,995, all-in cost 117.26bps and corrector P&L about $-490. The apparently stronger LP return is partly mischarging. The model does not adapt expectations to persistent bias, so this is a failure probe rather than a stable equilibrium.
+- **Settlement delay and closure:** a 48-hour delay creates more overlapping locks and keeps capital committed longer; comparable MKR still collects about $4,999 in this parameterization. With a 48-hour external-venue/hedge closure, stale observations and a 25-hour STARR freeze, its mean price gap reaches 52.34bps. Neither case reproduces a complete exchange calendar, oracle dispute process or executable redemption market.
+
+The benchmark must be an executable or defensibly bounded basket/token value, not automatically underlying-stock NAV. [Robinhood's documentation](https://docs.robinhood.com/chain/stock-tokens/) distinguishes tokenization windows and authorized primary-market participants from secondary onchain trading. Legitimate basis outside those windows could otherwise be charged as harmful flow.
+
+![One MKR path under delayed settlement. Top: only the aggregate user escrow account, with simultaneous free and locked balances. Bottom: cumulative cash collected from both user and corrector accounts. The chart shows the trading period; terminal settlement runoff is excluded.](figures/recovery/collateral_timeline.png)
+
+**Capped collection is not split invariant.** Although the raw marginal integral is additive along the same CP path, the sum of min(charge,bond) over separate legs need not equal collection on one aggregate trade. On a +25% price-gap diagnostic with $58,736 input and $6,882 raw assessment, one trade collects $1,174.73. Eight equal sequential pieces collect $1,123.46. After additional execution and settlement gas, corrector profit increases by **$47.07** and LP recovery falls by **$51.27** (4.36%). Total prefunding is about $1,180, within the modeled $5,000 account.
+
+This is a demonstrated profitable response omitted from the main paths, not a universal exploit bound. The primary results are therefore optimistic with respect to strategic splitting. Pooling by address alone would not fix it because fresh funded addresses can split. A future design needs an identity-independent collateral/charge rule, such as a defensible funded charge bound or cumulative-exposure rule, with its own proof, gas costs and availability analysis. That remedy has not been implemented or tested here.
+
+### Decision for the next prototype
+
+**M+K plus funded LP-directed recovery is a stronger research candidate than M+K plus the tested fee-only AS control.** Allocation reduces a component of exposure risk, routing improves accessible execution, and actual recovery creates an LP cash flow. The case is conditional on fragmented comparable-depth liquidity, a correct benchmark, enough committed capital, viable correctors and a repriced seat.
+
+Keep M+K as the product foundation. Before incorporating recovery, resolve the splitting weakness and benchmark basis, then jointly replay the revised mechanism with strategic correctors, finite capital, venue availability and a declared price-freshness limit. Evaluate LP risk, trader all-in cost/fills, bidder entry and corrector viability together. The current experiments establish neither an all-role Pareto improvement nor medium-risk safety, and none of this research code is a production hook or a new mathematical theorem.
+
+## 11. Research plan for returning arbitrage proceeds to LPs
+
+**Decision for December 3.** Explore a pool-specific auction that returns part of an arbitrage opportunity to LPs. Advance to capped LP coverage only if the auction improves LP outcomes after accounting for trader execution and bidder costs. This authorizes inclusion in the research plan. Feasibility, implementation and deployment require separate decisions. Section 10 tested collateral collected from traders and correctors. This proposal instead asks bidders to pay for execution rights and, in a later experiment, fund coverage themselves.
+
+### Stage 1 — auction one opportunity in one pool
+
+Specify the eligible pool, trigger, trade direction, maximum size, reference price and expiry before accepting bids. Competing bidders offer a USDG transfer for one bounded execution opportunity. A v4 hook would admit the winning execution only if its pool action and funded payment settle atomically. The right expires automatically. Define a permissionless ordinary execution path at expiry, subject to the existing safety freeze. Keep LP exits available. A hook can govern its pool's callbacks. It cannot grant chain-wide ordering priority or prevent trading elsewhere.
+
+The existing seat assigns fees in exchange for rent. It grants no arbitrage priority. Model the seat holder and winning executor as different actors first. Credit each actor only the rights they acquire. In an illustrative combined-role epoch, $1,000 gross arbitrage plus $200 of seat fees, less $650 auction payment, $100 rent and $150 execution and hedging cost, leaves $300 before capital cost and any coverage payout. If they are separate bidders, the executor cannot budget the seat fees. Value every asset and transfer once in the same currency.
+
+### Stage 2 — price limited coverage for an enrolled LP cohort
+
+Only after Stage 1 passes, freeze eligible LP shares, range, initial inventory, benchmark, epoch and claims deadline at enrollment. Model a segregated USDG reserve for each epoch. Define an aggregate payout equal to the lesser of its locked reserve and positive benchmark shortfall. Allocate that single amount pro rata to eligible shares. Across unsettled epochs, outstanding maximum liabilities must fit within independently funded reserves. Specify how exit or transfer affects claim ownership before admission.
+
+Compare two triggers. Actual LP wealth includes inventory, fees, rent and auction proceeds once each, before any coverage payment. It captures actual outcomes but lets participants influence the measured shortfall. The first candidate for simulation uses independently sourced prices and a fixed reference LP position with predefined range and income assumptions. Its difference from actual LP experience is **basis risk** and must be measured. Holding the initial assets is the comparator here. LVR uses a rebalancing comparator. Neither the payout nor returned arbitrage proceeds guarantee principal or a trader's protection from sandwiches.
+
+### Failure modes and decisions
+
+| Priority | What could fail | Decision or falsifying check |
+|---|---|---|
+| 1 | An ordinary swap can perform the same correction. Reserving every swap instead delays or censors users. | Define eligibility the hook can verify without inferring trader intent. Stop if equivalent executions bypass payment or enforcement requires indiscriminate gating. |
+| 2 | The winner disappears, or sequencer inclusion arrives after its window. | Replay no bids, late execution, reverts and withheld execution. Reject a design requiring the winner or operator to release the pool. Measure user delay through fallback. |
+| 3 | A v4 donation rewards current in-range liquidity. It can miss earlier exposed LPs or reward late entrants. | Decide who earned each Stage 1 payment, separately from Stage 2 claimants. Reconcile entries, transfers and exits against that rule before choosing donation or a separate claim ledger. |
+| 4 | The seat holder already owns fees. Outside venues take the order flow, or hedges and redemption are unavailable, leaving the executor unable to fund competitive bids. | Price both roles after rent, payments, gas, hedging, capital cost and expected payouts. Include zero and one bidder, issuer redemption limits and closed hedge venues. Stop if viability depends on free hedging or double-counted fees. |
+| 5 | A daily grade cannot identify a fresh execution price. After hours, stock NAV can differ from the executable token price. A revised observation or reorg can change settlement. | Declare data source, freshness, market calendar, finality and maximum waiting time. Test stale and conflicting reports and define reserve release during prolonged outages. Reject settlement that treats an unavailable hedge as executable. |
+| 6 | An LP and executor can influence actual pool wealth or the terminal inventory. External valuation alone does not remove that incentive. A parametric claim can instead pay the wrong cohort outcome. | Compare combined participant profit after all costs under adversarial flow. Stop actual-wealth settlement if losses can profitably be manufactured. Stop the reference design if observed basis exceeds a predeclared tolerance. |
+| 7 | Overlapping epochs pledge the same funds. Withdrawals or transfers can duplicate claims. Capital can also sit idle for long settlement windows. | Reconcile liabilities against segregated USDG through simultaneous claims, exits, delayed settlement and runoff. Any reserve deficit or duplicate payment fails. Include locked capital time in bidder returns. |
+| 8 | LPs appear better off because traders receive worse prices, fills fall or the auction hides a long wait. | Compare identical inputs across all four arms below. Stop if incremental LP gains require trader harm beyond the declared execution limits. |
+
+### Evidence needed to advance
+
+Replay vanilla v4, current STARR, STARR with recapture, and conditionally STARR with recapture plus coverage. Hold initial liquidity, external price paths, incoming orders and outside venues fixed. Let routing, fills, bidding and hedging respond to each mechanism. Include a price jump with two independent bidders and repeat with no bidder, one bidder, thin liquidity and a closed hedge venue. Report trader net execution, fill rate and delay, LP net wealth and downside, separate seat and executor net returns, winning payment and claim coverage. Match external payments to receipts and bidder outflows. Internal fee growth or accrued fees alone cannot prove that independent capital reached LPs. The [PoolManager interface](https://github.com/Uniswap/v4-core/blob/main/src/interfaces/IPoolManager.sol) documents both just-in-time donation capture and self-donation fee inflation. Set numerical limits for execution harm, basis and capital before observing results. Advance only with positive incremental LP value, viable bids and acceptable execution versus current STARR on the declared target market. No outcome for these arms has been measured.
+
+v4 hooks and custom accounting are candidates for pool enforcement. The V4Quoter and SDK can estimate routes, and Universal Router and Permit2 can support execution and approvals. ERC-6909 claims are an optional balance representation. None establishes inclusion priority. UniswapX support on Robinhood does not establish routing through this hook or LP compensation. Compare the economic rights sold against [am-AMM](https://arxiv.org/abs/2403.03367), [Medallion](https://charmfinance.github.io/medallion-contracts/medallion-whitepaper.pdf) and [Angstrom](https://github.com/SorellaLabs/angstrom). Angstrom's Ethereum builder and staked-controller assumptions would need separate validation on Robinhood. Any novelty claim depends on an identifiable difference and measured benefits.
+
+The [investor allocation preview](../../docs/investor-analytics.md) remains read-only. Existing baskets have immutable units and migration to a new version is opt-in. LP proceeds and manager income belong to their respective roles and never enter the basket investor's projected return.
+
+## Verification and reproducibility
+
+The original suite passes 11 tests; the combined suite adds 10 tests for routing optimum, capacity/gas, causal decisions, matching and accounting. The original 5,440 AMM evaluations have maximum marked-transfer residual below $0.000000001. The new 5,600 combined evaluations have maximum residual about $0.000000065, including the $200m outside pool. The finite-collateral suite adds 13 passing tests for maturity, cash conservation, admission, funding liabilities, currency units, capped splitting, approximate routing, causal information and terminal accounting. Its 4,000 evaluations have maximum marked-transfer residual $0.000000071, account-identity residual $0.000000000042 and no pending collateral after runoff. This validates numerical accounting in these models, not smart-contract security. Source hashes and versions are in metadata. Run commands, complete outputs and artifact descriptions are in [README.md](README.md). Production contracts were not modified, deployed or committed.
