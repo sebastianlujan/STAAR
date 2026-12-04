@@ -12,3 +12,6 @@ web/scene/out/
 web/next-env.d.ts
 *.blend
 *.tsbuildinfo
+.venv-analytics/
+sim/allocation/data/
+sim/allocation/__pycache__/
