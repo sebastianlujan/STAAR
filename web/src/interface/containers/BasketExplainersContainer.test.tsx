@@ -10,6 +10,7 @@ vi.mock('react', async (importOriginal) => ({
 }));
 vi.mock('./useBasketLegs', () => ({ useBasketLegs: () => [] }));
 vi.mock('../ServicesProvider', () => ({ useServices: () => ({ status: 'loading' }) }));
+vi.mock('./useLegHistory', () => ({ useLegHistory: () => null }));
 
 describe('Inside the basket entry', () => {
   beforeEach(() => { updates.length = 0; });

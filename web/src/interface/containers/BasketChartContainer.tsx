@@ -14,7 +14,7 @@ import { RangeTabs } from '../ui/molecules/RangeTabs';
 import { AnalyticsDialog, type AnalyticsTab } from '../ui/organisms/AnalyticsDialog';
 import type { PaneSeries } from '../ui/organisms/PriceChart';
 import { formatOf, seriesOf, summaryOf } from './chartData';
-import { useLegSymbols, useLegUnits } from './BasketExplainersContainer';
+import { useAssetHistory, useLegSymbols, useLegUnits } from './BasketExplainersContainer';
 import { useBenchmark } from './useBenchmark';
 import { useHistory } from './useHistory';
 import { useWatched } from './useWatched';
@@ -52,6 +52,7 @@ export function BasketChartContainer({ address, symbol }: BasketChartContainerPr
   const explainer = useWatched((ports) => watchBasketExplainer(ports, address), `explainer:${address}`);
   const symbols = useLegSymbols(address);
   const units = useLegUnits(address);
+  const historyOf = useAssetHistory(address, !demo && analytics !== null);
   const first = view?.points[0]?.usd;
   const last = view?.points.at(-1)?.usd;
   const change = first && typeof last === 'number' ? (last / first - 1) * 100 : null;
@@ -111,7 +112,7 @@ export function BasketChartContainer({ address, symbol }: BasketChartContainerPr
         <p>{demo ? 'Reference captured 4 Dec 2026 from a local fork interface. Underlying source as-of unknown.' : 'The current value is read from the configured data source. The history contains available oracle observations; it is not a promise of execution at that price.'}</p>
         <p>The percentage change uses the first and last visible points. With SPY comparison enabled, both series start at 100 so their relative changes can be compared.{demo ? ' The history is synthetic, not measured performance.' : ''}</p>
       </details>
-      <AnalyticsDialog open={analytics !== null} tab={analytics ?? 'compare'} onTab={setAnalytics} onClose={() => { setAnalytics(null); compareButton.current?.focus(); }} symbol={symbol} legs={explainer.status === 'ready' ? explainer.value.legs : null} symbols={symbols} units={units} demo={demo} />
+      <AnalyticsDialog open={analytics !== null} tab={analytics ?? 'compare'} onTab={setAnalytics} onClose={() => { setAnalytics(null); compareButton.current?.focus(); }} symbol={symbol} legs={explainer.status === 'ready' ? explainer.value.legs : null} symbols={symbols} units={units} demo={demo} historyOf={historyOf} />
     </section>
   );
 }

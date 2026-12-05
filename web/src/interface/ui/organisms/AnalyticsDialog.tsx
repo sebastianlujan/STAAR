@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import type { ExplainerView } from '../../../domain/explain';
-import { nearestMix, type Selection } from '../../containers/basketModel';
+import { nearestMix, type AssetHistory, type Selection } from '../../containers/basketModel';
 import { AssetDetail } from './AssetDetail';
 import { BasketExplainers } from './BasketExplainers';
 import { ChartDialog } from './ChartDialog';
@@ -11,9 +11,9 @@ import { Arrow } from './Workspace';
 import styles from './AnalyticsDialog.module.css';
 
 export type AnalyticsTab = 'compare' | 'composition';
-export type AnalyticsDialogProps = { open: boolean; tab: AnalyticsTab; onTab: (tab: AnalyticsTab) => void; onClose: () => void; symbol: string; legs: ExplainerView['legs'] | null; symbols: Readonly<Record<string, string>>; units?: Readonly<Record<string, string>>; demo?: boolean };
+export type AnalyticsDialogProps = { open: boolean; tab: AnalyticsTab; onTab: (tab: AnalyticsTab) => void; onClose: () => void; symbol: string; legs: ExplainerView['legs'] | null; symbols: Readonly<Record<string, string>>; units?: Readonly<Record<string, string>>; demo?: boolean; historyOf: (symbol: string) => AssetHistory | null | 'loading' };
 
-export function AnalyticsDialog({ open, tab, onTab, onClose, symbol, legs, symbols, units = {}, demo = false }: AnalyticsDialogProps) {
+export function AnalyticsDialog({ open, tab, onTab, onClose, symbol, legs, symbols, units = {}, demo = false, historyOf }: AnalyticsDialogProps) {
   const [selection, setSelection] = useState<Selection>({ kind: 'mix', index: nearestMix(symbol) });
   const [asset, setAsset] = useState<string | null>(null);
   useEffect(() => {
@@ -26,9 +26,9 @@ export function AnalyticsDialog({ open, tab, onTab, onClose, symbol, legs, symbo
   const weightOf = (s: string) => legs?.find((l) => (symbols[l.token.toLowerCase()] ?? '') === s)?.weight ?? null;
 
   return (
-    <ChartDialog open={open} title={asset ? asset : compare ? 'Compare baskets' : `Inside ${symbol}`} note="" eyebrow={asset ? undefined : compare ? 'Synthetic model · preview only' : 'Basket composition'} onClose={onClose} closeLabel="Close basket workspace" variant={asset ? 'asset' : 'analytics'}>
+    <ChartDialog open={open} title={asset ? asset : compare ? 'Compare baskets' : `Inside ${symbol}`} note="" eyebrow={asset ? undefined : compare ? (demo ? 'Synthetic model · preview only' : 'Synthetic assumptions') : 'Basket composition'} onClose={onClose} closeLabel="Close basket workspace" variant={asset ? 'asset' : 'analytics'}>
       {asset ? (
-        <AssetDetail symbol={asset} basket={symbol} weight={weightOf(asset)} units={units[asset]} demo={demo} backLabel="← Back to composition" onBack={() => setAsset(null)} />
+        <AssetDetail symbol={asset} basket={symbol} weight={weightOf(asset)} units={units[asset]} demo={demo} history={historyOf(asset)} backLabel="← Back to composition" onBack={() => setAsset(null)} />
       ) : (
         <div>
           <p className={styles.sub}>{compare ? 'Compare whole baskets and explore hypothetical mixes.' : 'See the assets held inside one basket share.'}</p>

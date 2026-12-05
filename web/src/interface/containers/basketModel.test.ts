@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import frontierData from '../../infrastructure/model/frontier-data.json';
-import { assetStats, MODEL, nearestMix, selectedPoint } from './basketModel';
+import { assetStats, liveAssetHistory, MODEL, nearestMix, selectedPoint } from './basketModel';
 
 describe('basket comparison model', () => {
   it('loads the 50 solved frontier points', () => {
@@ -27,5 +27,14 @@ describe('basket comparison model', () => {
     expect(qqq?.volatility).toBeCloseTo(0.2055, 2);
     expect(qqq && 'liquidity' in qqq).toBe(false);
     expect(assetStats('NOPE')).toBeNull();
+  });
+
+  it('reads live leg prices and leaves volatility unavailable under 252 points', () => {
+    const short = liveAssetHistory([{ time: 0, usd: 100 }, { time: 86_400, usd: 110 }]);
+    expect(short).toMatchObject({ value: 110, volatility: null, dates: ['1970-01-01', '1970-01-02'] });
+    expect(short?.change).toBeCloseTo(10);
+    const daily = Array.from({ length: 253 }, (_, i) => ({ time: i * 86_400, usd: i % 2 ? 101 : 100 }));
+    expect(liveAssetHistory(daily)?.volatility).toBeGreaterThan(0);
+    expect(liveAssetHistory([])).toBeNull();
   });
 });

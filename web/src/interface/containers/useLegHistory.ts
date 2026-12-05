@@ -6,20 +6,22 @@ import { getLegHistory, type LegLine } from '../../application/use-cases/getLegH
 import type { Address } from '../../domain/types';
 import { useServices } from '../ServicesProvider';
 
-export function useLegHistory(basket: Address, range: HistoryRange, enabled: boolean): readonly LegLine[] {
+// null until this basket and range are read; a failed read settles to no lines
+export function useLegHistory(basket: Address, range: HistoryRange, enabled: boolean): readonly LegLine[] | null {
   const services = useServices();
-  const [lines, setLines] = useState<readonly LegLine[]>([]);
+  const [read, setRead] = useState<{ key: string; lines: readonly LegLine[] } | null>(null);
   const ports = services.status === 'ready' ? services.services.ports : null;
+  const key = `${basket}:${range}`;
 
   useEffect(() => {
     if (ports === null || !enabled) return undefined;
     const controller = new AbortController();
     getLegHistory(ports, basket, range, controller.signal).then(
-      (next) => controller.signal.aborted || setLines(next),
-      () => controller.signal.aborted || setLines([]),
+      (lines) => controller.signal.aborted || setRead({ key, lines }),
+      () => controller.signal.aborted || setRead({ key, lines: [] }),
     );
     return () => controller.abort();
-  }, [ports, basket, range, enabled]);
+  }, [ports, basket, range, enabled, key]);
 
-  return lines;
+  return read?.key === key ? read.lines : null;
 }
