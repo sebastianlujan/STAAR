@@ -8,6 +8,7 @@ import { BASKET_DECIMALS, SLIPPAGE_BPS, formatAmount, parseAmount } from '../../
 import { minOutOf } from '../../domain/pool';
 import type { Address, Wad } from '../../domain/types';
 import { useServices } from '../ServicesProvider';
+import { WalletHelp } from '../ui/organisms/WalletHelp';
 import { TradeTicket } from '../ui/organisms/TradeTicket';
 import { TradeReview, TradeTicketDialog, TxOutcome, type TxPhase } from '../ui/organisms/TradeTicketDialog';
 import { ctaOf, fillOf, freezeReasonOf, heldTextOf, isFrozen, isLiquidityShort, quoteNoteOf, quoteRowsOf, refreshable, vsNavOf } from './ticketView';
@@ -33,7 +34,8 @@ export type TradeTicketContainerProps = { side: 'buy' | 'sell'; address: Address
 export function TradeTicketContainer({ side, address, symbol, navWad, risk, onInKind }: TradeTicketContainerProps) {
   const services = useServices();
   const ready = services.status === 'ready' ? services.services : null;
-  const [amount, setAmount] = useState(side === 'buy' ? '100' : '0.1');
+  const [amount, setAmount] = useState(side === 'buy' ? '1000' : '1');
+  const [walletHelp, setWalletHelp] = useState(false);
   const [reviewing, setReviewing] = useState(false);
   const submit = useSubmit();
   const wallet = useWalletState();
@@ -83,6 +85,12 @@ export function TradeTicketContainer({ side, address, symbol, navWad, risk, onIn
   const rows = quote && !frozen ? { ...quoteRowsOf(quote, minOut, risk.grade), vsNav: vsNavOf(quote, side, navWad) } : null;
   const phase = phaseOf(submit);
   const simulated = ready.source.kind === 'demo';
+  const needsWallet = ready.source.kind === 'fork' && (wallet.kind !== 'connected' || !wallet.onForkChain);
+  const connect = () => {
+    if (wallet.kind === 'unavailable') setWalletHelp(true);
+    else if (wallet.kind === 'connected') void ready.wallet.switchToFork().catch(() => undefined);
+    else void ready.wallet.connect().catch(() => undefined);
+  };
   const result = held !== null && amountIn !== null ? heldTextOf({ side, balance: held, simulated, amountIn, amountOut: quote?.quote.amountOut ?? 0n, symbol }) : null;
 
   return (
@@ -91,11 +99,12 @@ export function TradeTicketContainer({ side, address, symbol, navWad, risk, onIn
       title={`${side === 'buy' ? 'Buy' : 'Sell'} ${symbol}`}
       payToken={payToken}
       label={side === 'buy' ? 'You pay' : 'You sell'}
-      balance={holdings !== null ? `Balance ${formatAmount(holdings, decimals)} ${payToken}` : undefined}
+      balance={holdings !== null ? `Available ${formatAmount(holdings, decimals)}` : undefined}
       amount={amount}
       onAmount={change}
       fill={holdings !== null && holdings > 0n ? { half: () => change(fillOf(holdings, 2n, decimals)), max: () => change(fillOf(holdings, 1n, decimals)) } : null}
       rows={rows}
+      feePercent={feeText(risk.feePips)}
       quoteNote={frozen ? 'Quotes resume when swaps reopen' : quoteNote}
       frozen={
         frozen
@@ -108,12 +117,14 @@ export function TradeTicketContainer({ side, address, symbol, navWad, risk, onIn
       }
       pending={risk.pending && { letter: risk.pending.letter, percent: feeText(risk.pending.feePips), remaining: formatRemaining(risk.pending.remaining), estimate: risk.pending.estimate }}
       capability={gateStateOf(ready.ports.trade.capability('long'), wallet, ready.source)}
-      cta={{ ...cta, label: frozen ? 'Trading paused' : `Review ${side}`, busy: submit.busy, onClick: () => setReviewing(true) }}
+      cta={{ ...cta, label: frozen ? 'Trading paused' : needsWallet ? 'Connect to continue' : `Review ${side}`, reason: needsWallet ? 'Review a quote before connecting an account.' : cta.reason, disabled: frozen || (needsWallet ? amountIn === null || amountIn === 0n : cta.disabled), busy: submit.busy, onClick: needsWallet ? connect : () => setReviewing(true) }}
       status={reviewing ? null : submit.status}
     />
+    <WalletHelp open={walletHelp} onClose={() => setWalletHelp(false)} />
     <TradeTicketDialog open={reviewing} label={`Review ${side} ${symbol}`} onClose={close}>
       {phase.kind === 'review' ? (
         <TradeReview
+          mark={simulated ? 'SIMULATION · REVIEW' : 'REVIEW'}
           title={`Review ${side} ${symbol}`}
           payLabel={side === 'buy' ? 'You pay' : 'You sell'}
           pay={`${amount} ${payToken}`}
@@ -123,13 +134,13 @@ export function TradeTicketContainer({ side, address, symbol, navWad, risk, onIn
             ['Minimum received', rows?.minReceived ?? '—'],
             ['Network cost', simulated ? 'Not simulated' : 'Paid in ETH by your wallet'],
           ]}
-          note={simulated ? 'Demo data. Confirming simulates the trade; no transaction is sent.' : 'Your wallet asks you to approve and sign. The trade reverts rather than fill below the minimum received.'}
+          note={simulated ? 'This updates example balances in your browser. It does not sign or send a blockchain transaction.' : 'Your wallet asks you to approve and sign. The trade reverts rather than fill below the minimum received.'}
           reason={cta.reason}
-          confirm={{ label: `Confirm ${side}`, disabled: cta.disabled || rows === null, onClick: send }}
+          confirm={{ label: simulated ? 'Confirm simulation' : `Confirm ${side}`, disabled: cta.disabled || rows === null, onClick: send }}
           onClose={close}
         />
       ) : (
-        <TxOutcome phase={phase.kind === 'success' ? { kind: 'success', text: result && `${result}.` } : phase} successTitle={side === 'buy' ? 'Added to your portfolio' : 'Updated your portfolio'} onBack={submit.reset} onClose={close} />
+        <TxOutcome phase={phase.kind === 'success' ? { kind: 'success', text: result && `${result}.` } : phase} successTitle={side === 'buy' ? 'Added to your portfolio' : 'Updated your portfolio'} simulated={simulated} onBack={submit.reset} onClose={close} />
       )}
     </TradeTicketDialog>
     </>

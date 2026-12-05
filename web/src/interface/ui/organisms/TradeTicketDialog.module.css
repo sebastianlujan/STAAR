@@ -1,30 +1,28 @@
 .dialog {
-  width: min(470px, calc(100vw - 2 * var(--space-4)));
-  max-height: calc(100dvh - 2 * var(--space-4));
+  width: min(480px, calc(100vw - 32px));
+  max-height: 90dvh;
   overflow-y: auto;
-  padding: 30px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-lg);
-  background: var(--panel);
+  padding: 28px;
+  border: 1px solid #446570;
+  border-radius: 10px;
+  background: #092932;
   color: var(--ink);
-  font: 400 14px/1.5 var(--font-sans), system-ui, sans-serif;
   font-variant-numeric: tabular-nums;
 }
 
-.wide {
-  width: min(760px, calc(100vw - 2 * var(--space-4)));
-}
-
 .dialog::backdrop {
-  background: rgba(5, 30, 37, 0.8);
+  background: #001116bf;
+  backdrop-filter: blur(4px);
 }
 
 .dialog h2 {
   margin: 0;
-  font-family: var(--font-sans), system-ui, sans-serif;
-  font-size: 21px;
-  font-weight: 500;
+  font: 600 21px/1.35 var(--font-sans), sans-serif;
+  letter-spacing: -.3px;
 }
+
+.dialog[data-variant='kind'] { width: min(620px, calc(100vw - 32px)); }
+.wide { width: min(760px, calc(100vw - 32px)); }
 
 .top {
   display: flex;
@@ -38,9 +36,9 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 44px;
-  min-height: 44px;
-  margin: -10px -10px 0 0;
+  min-width: 32px;
+  min-height: 32px;
+  margin: 0;
   padding: 5px;
   border: 0;
   background: transparent;
@@ -120,7 +118,8 @@
 
 .actions > * {
   flex: 1;
-  font-size: 12px;
+  font: 600 12px/1.5 var(--font-sans), sans-serif;
+  padding: 11px 16px;
 }
 
 .link {
@@ -178,7 +177,7 @@
   border-bottom: 2px solid transparent;
   background: none;
   color: var(--muted);
-  font-size: 12px;
+  font: 400 12px/1.5 var(--font-sans), sans-serif;
   cursor: pointer;
 }
 
@@ -203,12 +202,12 @@
 .kindQuantity input {
   width: 140px;
   min-height: 44px;
-  padding: 0 12px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-md);
-  background: var(--surface);
+  padding: 12px;
+  border: 1px solid #3b5d66;
+  border-radius: 5px;
+  background: #061f27;
   color: var(--ink);
-  font-size: 18px;
+  font: 400 18px/1.5 var(--font-sans), sans-serif;
 }
 
 .kindTable {
@@ -225,7 +224,11 @@
 }
 
 .kindTable th {
-  color: var(--muted);
+  height: 40px;
+  color: var(--quiet);
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: .06em;
   font-weight: 400;
 }
 
@@ -251,14 +254,18 @@
 }
 
 .foot {
-  margin: 18px 0 0;
+  margin: 0;
+  padding-top: 12px;
   color: var(--quiet);
-  font-size: 11px;
-  line-height: 1.6;
+  font-size: 10px;
+  line-height: 1.7;
 }
 
 @media (max-width: 40rem) {
   .dialog {
-    padding: 22px;
+    padding: 24px;
   }
+  .dialog[data-variant='kind'] { width: calc(100% - 20px); padding: 23px 18px; }
+  .kindTable { font-size: 11px; }
 }
+@media (max-width: 980px), (pointer: coarse) { .close { min-width: 44px; min-height: 44px; } }

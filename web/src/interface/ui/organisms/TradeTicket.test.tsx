@@ -21,7 +21,7 @@ describe('TradeTicket', () => {
     const html = renderToStaticMarkup(<TradeTicket {...props} />);
     expect(html).toContain('Minimum received');
     expect(html).toContain('Swap fee · 0.031%');
-    expect(html).not.toContain('disabled=""');
+    expect(html).not.toMatch(/<button[^>]*disabled[^>]*>Buy<\/button>/);
   });
 
   it('lists the legs and the balance for a mint', () => {
@@ -48,14 +48,23 @@ describe('TradeTicket', () => {
     expect(html).toContain('Redeem with assets instead');
   });
 
-  it('offers Half and Max only when a balance can fill the input', () => {
+  it('keeps Half and Max visible and disables them until a balance is available', () => {
     expect(renderToStaticMarkup(<TradeTicket {...props} fill={{ half: () => undefined, max: () => undefined }} />)).toMatch(/>Half<\/button>.*>Max<\/button>/);
-    expect(renderToStaticMarkup(<TradeTicket {...props} />)).not.toContain('>Max<');
+    expect(renderToStaticMarkup(<TradeTicket {...props} />)).toMatch(/disabled=""[^>]*>Max<\/button>/);
   });
 
   it('marks demo data apart from coming soon', () => {
     expect(renderToStaticMarkup(<TradeTicket {...props} capability="demo" />)).toContain('Demo data');
     expect(renderToStaticMarkup(<TradeTicket {...props} capability="comingSoon" />)).toContain('Coming soon');
+  });
+
+  it('keeps the receive block and quote rows with dashes until a quote arrives', () => {
+    const html = renderToStaticMarkup(<TradeTicket {...props} rows={null} feePercent="0.31%" quoteNote="Enter an amount to see a quote" />);
+    expect(html).toContain('You receive, estimated');
+    expect(html).toContain('Enter an amount to see a quote');
+    expect(html).toContain('Swap fee · 0.31%');
+    expect(html).toContain('Minimum received');
+    expect(html.match(/>—</g)).toHaveLength(4);
   });
 
   it('links the post-trade holding to Portfolio', () => {

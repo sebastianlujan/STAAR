@@ -17,6 +17,8 @@ export type TradeTicketProps = {
   amount: string;
   onAmount: (value: string) => void;
   rows: QuoteRowsProps | null;
+  // the fee rate shown on the placeholder rows before a quote arrives
+  feePercent?: string;
   quoteNote: string | null;
   // refresh: a poke can reopen swaps; onInKind: mint / redeem still work while frozen
   frozen: { reason?: string; refresh?: { disabled: boolean; onClick: () => void } | null; onInKind?: () => void } | null;
@@ -29,7 +31,7 @@ export type TradeTicketProps = {
   result?: { text: string; href: string } | null;
 };
 
-export function TradeTicket({ title, payToken, label = 'You pay', balance, listing, amount, onAmount, fill, rows, quoteNote, frozen, pending, capability, cta, status, result }: TradeTicketProps) {
+export function TradeTicket({ title, payToken, label = 'You pay', balance, listing, amount, onAmount, fill, rows, feePercent = '—', quoteNote, frozen, pending, capability, cta, status, result }: TradeTicketProps) {
   return (
     <div className={styles.body} data-frozen={frozen !== null}>
       <h2 className={styles.srOnly}>{title}</h2>
@@ -37,7 +39,7 @@ export function TradeTicket({ title, payToken, label = 'You pay', balance, listi
         <div>
           <div className={styles.fieldLabel}>
             <span>{label}</span>
-            <ComingSoon capability={capability} />
+            <span>Amount</span>
           </div>
           <label className={styles.amount}>
             <span className={styles.srOnly}>
@@ -50,23 +52,23 @@ export function TradeTicket({ title, payToken, label = 'You pay', balance, listi
           </label>
           <div className={styles.balance}>
             <span>{balance ?? 'Connect to see balance'}</span>
-            {fill ? (
-              <span>
-                <button type="button" onClick={fill.half}>
-                  Half
-                </button>
-                <button type="button" onClick={fill.max}>
-                  Max
-                </button>
-              </span>
-            ) : null}
+            <span>
+              <button type="button" disabled={!fill} onClick={fill?.half}>
+                Half
+              </button>
+              <button type="button" disabled={!fill} onClick={fill?.max}>
+                Max
+              </button>
+            </span>
           </div>
         </div>
-        {rows ? (
+        {listing && !rows ? (
+          <RowList rows={listing} />
+        ) : (
           <div className={styles.quote}>
-            <QuoteRows {...rows} />
+            <QuoteRows {...(rows ?? { receive: '—', fee: { letter: null, percent: feePercent, amount: '—', recipient: 'lps' }, priceImpact: '—', minReceived: '—', vsNav: quoteNote })} />
           </div>
-        ) : listing ? <RowList rows={listing} /> : <p className={styles.note}>{quoteNote}</p>}
+        )}
         {pending ? <PendingUpgradeNote {...pending} /> : null}
       </div>
       {frozen ? (
@@ -90,6 +92,7 @@ export function TradeTicket({ title, payToken, label = 'You pay', balance, listi
         </Button>
       </div>
       {cta.reason ? <p className={styles.note}>{cta.reason}</p> : null}
+      {capability === 'demo' || capability === 'comingSoon' ? <ComingSoon capability={capability} /> : null}
       {status ? <TxStatus {...status} /> : null}
       {result ? (
         <p className={styles.result}>

@@ -8,10 +8,10 @@ import styles from './TradeTicketDialog.module.css';
 
 export type TxPhase = { kind: 'review' } | { kind: 'pending'; text: string } | { kind: 'success'; text: string | null } | { kind: 'error'; text: string };
 
-export type TradeTicketDialogProps = { open: boolean; label: string; onClose: () => void; wide?: boolean; children: ReactNode };
+export type TradeTicketDialogProps = { open: boolean; label: string; onClose: () => void; wide?: boolean; children: ReactNode; variant?: 'trade' | 'kind' };
 
 // native modal dialog: showModal traps focus, Escape fires close
-export function TradeTicketDialog({ open, label, onClose, wide = false, children }: TradeTicketDialogProps) {
+export function TradeTicketDialog({ open, label, onClose, wide = false, children, variant = 'trade' }: TradeTicketDialogProps) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const dialog = ref.current;
@@ -20,7 +20,7 @@ export function TradeTicketDialog({ open, label, onClose, wide = false, children
     if (!open && dialog.open) dialog.close();
   }, [open]);
   return (
-    <dialog ref={ref} className={wide ? `${styles.dialog} ${styles.wide}` : styles.dialog} aria-label={label} onClose={onClose}>
+    <dialog ref={ref} className={wide ? `${styles.dialog} ${styles.wide}` : styles.dialog} data-variant={variant} aria-label={label} onClose={(event) => { if (event.target === event.currentTarget) onClose(); }}>
       {open ? children : null}
     </dialog>
   );
@@ -32,7 +32,7 @@ export function DialogHead({ mark, title, closeLabel = 'Close', onClose }: Dialo
   return (
     <div className={styles.top}>
       <div>
-        <div className={styles.mark}>{mark}</div>
+        {mark ? <div className={styles.mark}>{mark}</div> : null}
         <h2>{title}</h2>
       </div>
       {onClose ? (
@@ -68,6 +68,7 @@ export const DialogError = ({ children }: { children: ReactNode }) => (
 );
 
 export type TradeReviewProps = {
+  mark?: string;
   title: string;
   payLabel: string;
   pay: string;
@@ -79,10 +80,11 @@ export type TradeReviewProps = {
   onClose: () => void;
 };
 
-export function TradeReview({ title, payLabel, pay, receive, lines, note, reason, confirm, onClose }: TradeReviewProps) {
+export function TradeReview({ mark = 'REVIEW', title, payLabel, pay, receive, lines, note, reason, confirm, onClose }: TradeReviewProps) {
   return (
     <>
-      <DialogHead mark="REVIEW" title={title} closeLabel="Close review" onClose={onClose} />
+      <div className={styles.mark}>{mark}</div>
+      <DialogHead mark="" title={title} closeLabel="Close review" onClose={onClose} />
       <div className={styles.small}>{payLabel}</div>
       <div className={styles.amount}>{pay}</div>
       <div className={styles.detail}>
@@ -103,18 +105,18 @@ export function TradeReview({ title, payLabel, pay, receive, lines, note, reason
   );
 }
 
-export type TxOutcomeProps = { phase: Exclude<TxPhase, { kind: 'review' }>; successTitle: string; onBack: () => void; onClose: () => void };
+export type TxOutcomeProps = { phase: Exclude<TxPhase, { kind: 'review' }>; successTitle: string; simulated?: boolean; onBack: () => void; onClose: () => void };
 
 // pending, success and error states shared by the trade and in-kind dialogs
-export function TxOutcome({ phase, successTitle, onBack, onClose }: TxOutcomeProps) {
+export function TxOutcome({ phase, successTitle, simulated = false, onBack, onClose }: TxOutcomeProps) {
   if (phase.kind === 'pending')
     return (
       <div role="status">
-        <div className={styles.mark}>TRANSACTION</div>
+        <div className={styles.mark}>{simulated ? 'SIMULATION' : 'TRANSACTION'}</div>
         <h2>
-          Sending transaction<span className={styles.pendingDot}>…</span>
+          {simulated ? 'Updating example balances' : 'Sending transaction'}<span className={styles.pendingDot}>…</span>
         </h2>
-        <DialogNote>{phase.text}</DialogNote>
+        <DialogNote>{simulated ? 'No transaction is being sent.' : phase.text}</DialogNote>
       </div>
     );
   if (phase.kind === 'error')
@@ -130,7 +132,7 @@ export function TxOutcome({ phase, successTitle, onBack, onClose }: TxOutcomePro
       <div className={styles.success}>
         <Icon name="check" size={20} aria-hidden="true" />
       </div>
-      <div className={styles.mark}>COMPLETE</div>
+      <div className={styles.mark}>{simulated ? 'SIMULATION COMPLETE' : 'COMPLETE'}</div>
       <h2>{successTitle}</h2>
       <DialogNote>{phase.text ?? 'Reading your new balance…'}</DialogNote>
       <div className={styles.actions}>
@@ -138,7 +140,7 @@ export function TxOutcome({ phase, successTitle, onBack, onClose }: TxOutcomePro
           Keep exploring
         </Button>
         <Link className={styles.link} href="/app/portfolio" onClick={onClose}>
-          View in Portfolio <span aria-hidden="true">→</span>
+          View portfolio <span aria-hidden="true">→</span>
         </Link>
       </div>
     </div>
@@ -166,7 +168,7 @@ export type InKindFormProps = {
 export function InKindForm({ simulated = false, symbol, mode, onMode, shares, onShares, legs, invalid, value, reason, disabled, onReview, onClose }: InKindFormProps) {
   return (
     <>
-      <DialogHead mark={simulated ? 'UNDERLYING ASSETS · SIMULATION' : 'UNDERLYING ASSETS'} title="Create or redeem shares" closeLabel="Close underlying assets" onClose={onClose} />
+      <DialogHead mark={simulated ? 'UNDERLYING ASSETS · PREVIEW ONLY' : 'UNDERLYING ASSETS'} title="Create or redeem shares" closeLabel="Close underlying assets" onClose={onClose} />
       <DialogNote>Supply the fixed underlying quantities to mint shares, or redeem shares for those assets. This is separate from trading for USDG.</DialogNote>
       <div className={styles.kindTabs} role="group" aria-label="Underlying asset operation">
         <button type="button" aria-pressed={mode === 'mint'} onClick={() => onMode('mint')}>
@@ -208,15 +210,20 @@ export function InKindForm({ simulated = false, symbol, mode, onMode, shares, on
           </table>
           {value ? (
             <div className={styles.value}>
-              <span>Underlying value at value per share</span>
+              <span>{simulated ? 'Illustrative underlying value' : 'Underlying value at value per share'}</span>
               <strong>{value}</strong>
             </div>
           ) : null}
         </>
       )}
-      <p className={styles.foot}>Quantities are the basket&apos;s fixed units: minting rounds up, redeeming rounds down. Your wallet approves each asset before a mint.</p>
+      <p className={styles.foot}>
+        {simulated
+          ? 'Example units: one token of each asset per share. Live token balances and approvals are not simulated.'
+          : 'Quantities are the basket’s fixed units: minting rounds up, redeeming rounds down. Your wallet approves each asset before a mint.'}{' '}
+        A failed redemption transfer may become claimable later.
+      </p>
       {reason ? <DialogError>{reason}</DialogError> : null}
-      <DialogActions back={{ label: 'Close', onClick: onClose }} next={{ label: `Review ${mode}`, onClick: onReview, disabled }} />
+      <DialogActions back={{ label: simulated ? 'Close preview' : 'Close', onClick: onClose }} next={{ label: `Review ${mode}`, onClick: onReview, disabled }} />
     </>
   );
 }

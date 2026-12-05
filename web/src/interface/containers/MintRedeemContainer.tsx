@@ -60,19 +60,19 @@ export function MintRedeemContainer({ open, mode, onMode, onClose, address, symb
   const held = holdings !== null && submit.done && shares !== null ? heldTextOf({ side: mode === 'mint' ? 'buy' : 'sell', balance: holdings, simulated, amountIn: shares, amountOut: shares, symbol }) : null;
 
   return (
-    <TradeTicketDialog open={open} label="Create or redeem shares" onClose={close}>
+    <TradeTicketDialog open={open} label="Create or redeem shares" onClose={close} variant="kind">
       {phase.kind !== 'review' ? (
-        <TxOutcome phase={phase.kind === 'success' ? { kind: 'success', text: held && `${held}.` } : phase} successTitle={mode === 'mint' ? 'Shares minted' : 'Shares redeemed'} onBack={submit.reset} onClose={close} />
+        <TxOutcome phase={phase.kind === 'success' ? { kind: 'success', text: held && `${held}.` } : phase} successTitle={mode === 'mint' ? 'Shares minted' : 'Shares redeemed'} simulated={simulated} onBack={submit.reset} onClose={close} />
       ) : reviewing && amounts !== null ? (
         <>
-          <DialogHead mark="REVIEW" title={`${verb} ${amount} ${symbol}`} closeLabel="Close review" onClose={close} />
+          <DialogHead mark={simulated ? 'PREVIEW · NO ASSETS MOVED' : 'REVIEW'} title={`${verb} ${amount} ${symbol}`} closeLabel="Close review" onClose={close} />
           <DialogNote>
             {mode === 'mint' ? 'Supply' : 'Receive'} {amounts.map(({ token, amount: leg }) => `${qty(leg, token.decimals)} ${token.symbol}`).join(', ')}.
           </DialogNote>
           <DialogNote>
-            {simulated ? 'Demo data. Confirming simulates the operation; no assets move.' : `These are the basket's exact fixed-unit quantities. Your wallet ${mode === 'mint' ? 'approves each asset, then mints' : 'signs the redemption'}.`}
+            {simulated ? 'These are illustrative fixed-unit requirements. This preview does not check token balances, sign approvals or change your portfolio.' : `These are the basket's exact fixed-unit quantities. Your wallet ${mode === 'mint' ? 'approves each asset, then mints' : 'signs the redemption'}.`}
           </DialogNote>
-          <DialogActions back={{ label: 'Back to quantities', onClick: () => setReviewing(false) }} next={{ label: `Confirm ${mode}`, disabled: cta.disabled, onClick: send }} />
+          <DialogActions back={{ label: 'Back to quantities', onClick: () => setReviewing(false) }} next={{ label: simulated ? 'Close preview' : `Confirm ${mode}`, disabled: !simulated && cta.disabled, onClick: simulated ? close : send }} />
         </>
       ) : (
         <InKindForm
@@ -95,8 +95,8 @@ export function MintRedeemContainer({ open, mode, onMode, onClose, address, symb
           }
           invalid={!valid}
           value={navWad !== null && valid ? `$${formatAmount((shares * navWad) / ONE, 18, 2)}` : null}
-          reason={valid ? cta.reason : null}
-          disabled={cta.disabled}
+          reason={simulated || !valid ? null : cta.reason}
+          disabled={simulated ? !valid || amounts === null : cta.disabled}
           onReview={() => setReviewing(true)}
           onClose={close}
         />
