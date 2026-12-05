@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { formatUsd } from '../format';
 import type { RiskView } from '../../application/use-cases/riskView';
 import type { Address, Wad } from '../../domain/types';
 import { RangeTabs } from '../ui/molecules/RangeTabs';
@@ -23,6 +24,7 @@ export function TradePanelContainer({ address, symbol, navWad, risk, side: initi
     <>
       <TradeCard
         label={`Trade ${symbol}`}
+        price={{ label: `${symbol} value`, value: formatUsd(navWad) }}
         tabs={<RangeTabs ranges={SIDES} active={side === 'buy' ? 'Buy' : 'Sell'} onSelect={(value) => setSide(value === 'Buy' ? 'buy' : 'sell')} label="Trade direction" />}
         difficulty={<span>USDG</span>}
         footer={

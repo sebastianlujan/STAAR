@@ -2,7 +2,6 @@
 
 import type { GradeView } from '../../../domain/grade';
 import { Help } from '../atoms/Help';
-import { Odometer } from '../atoms/Odometer';
 import { type StatusState } from '../atoms/StatusPill';
 import { plateOf } from '../molecules/CollagePlate';
 import { PendingUpgradeNote, type PendingUpgradeNoteProps } from '../molecules/PendingUpgradeNote';
@@ -29,7 +28,7 @@ export function BasketHeader(props: BasketHeaderProps) {
   const { symbol, about, constituents, nav, change, changeLabel, direction, state, grade, fee, swapsOpen, ageSeconds, marketOpen, pending } = props;
   return (
     <header className={styles.banner}>
-      <img className={styles.art} src={plateOf(symbol)} alt="" aria-hidden="true" width={1200} height={675} loading="eager" fetchPriority="high" decoding="async" />
+      <div className={styles.art} style={{ backgroundImage: `url(${plateOf(symbol)})` }} aria-hidden="true" />
       <div className={styles.content}>
         <div className={styles.title}>
           <h1>{about?.name ?? symbol}</h1>
@@ -39,11 +38,11 @@ export function BasketHeader(props: BasketHeaderProps) {
         <dl className={styles.metrics}>
           <div className={styles.value}>
             <dt>
-              Value / share <Help topic="nav" />
+              Value / share
             </dt>
             <dd>
-              <span role="img" aria-label={`Value per share ${nav}`}>
-                <Odometer value={nav} direction={direction} />
+              <span role="img" data-direction={direction} aria-label={`Value per share ${nav}`}>
+                {nav}
               </span>
             </dd>
           </div>

@@ -28,7 +28,7 @@ describe('BasketHeader', () => {
     expect(html).toContain('Swaps available');
     expect(html).not.toContain('NAV');
     expect(html).not.toContain('aria-live');
-    expect(html).toContain('src="/art/baskets/tech.webp"');
+    expect(html).toContain('background-image:url(/art/baskets/tech.webp)');
   });
 
   it('prefers the constituents over the thesis, and falls back to the ticker without a display name', () => {
@@ -37,10 +37,10 @@ describe('BasketHeader', () => {
     expect(renderToStaticMarkup(<BasketHeader {...props} about={null} />)).toContain('<h1>TECH</h1>');
   });
 
-  it('keeps the risk grade and value per share explanations behind help buttons, not hover', () => {
+  it('keeps the risk-grade help in the restrained market banner', () => {
     const html = renderToStaticMarkup(<BasketHeader {...props} />);
     expect(html).toMatch(/<button[^>]*aria-label="About risk grade"[^>]*aria-expanded="false"/);
-    expect(html).toContain('aria-label="About value per share"');
+    expect(html).not.toContain('aria-label="About value per share"');
   });
 
   it('flags a pending upgrade', () => {

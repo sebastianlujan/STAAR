@@ -5,18 +5,16 @@
   overflow: hidden;
   border-top: 1px solid var(--line);
   border-bottom: 1px solid var(--line);
-  background: var(--bg);
+  background: #041d24;
 }
 
 .art {
   position: absolute;
-  top: 0;
-  right: 0;
+  inset: 0 0 0 30%;
   z-index: -2;
-  width: 70%;
-  height: 100%;
-  object-fit: cover;
-  object-position: 75% 47%;
+  background-repeat: no-repeat;
+  background-size: cover;
+  background-position: 75% 47%;
 }
 
 .banner::after {
@@ -150,15 +148,13 @@
   color: var(--red);
 }
 
-@media (max-width: 719px) {
+@media (max-width: 760px) {
   .banner {
     min-height: 284px;
   }
 
   .art {
-    width: 85%;
     opacity: 0.88;
-    object-position: 66% 24%;
   }
 
   .banner::after {
@@ -212,4 +208,32 @@
 .meta > span:not(.status, .change) {
   min-height: 0;
   padding-block: 1px;
+}
+
+@media (min-width: 761px) and (max-width: 1100px) {
+  .content { width: 70%; padding-left: 22px; padding-right: 16px; }
+  .metrics { grid-template-columns: minmax(150px, 1.4fr) minmax(75px, .7fr) minmax(102px, 1fr); gap: 12px; }
+  .title h1 { font-size: 32px; }
+  .art { left: 32%; background-position: 72% 47%; }
+}
+@media (max-width: 760px) {
+  .title { max-width: 260px; gap: 8px; }
+  .title h1 { line-height: 1.2; letter-spacing: -.7px; }
+  .ticker { font-size: 9px; }
+  .constituents { max-width: 250px; min-height: 34px; margin-top: 8px; }
+  .metrics dt { font-size: 9px; min-height: 28px; gap: 0; }
+  .metrics dd { margin-top: 3px; }
+  .meta { font-size: 9px; }
+}
+
+@media (min-width: 981px) { .metrics dt button { min-width: 24px; min-height: 24px; } }
+@media (max-width: 760px) {
+  .art { inset: 0 -36px 0 25%; background-size: auto 114%; background-position: 66% 24%; }
+  .banner::after { background: linear-gradient(0deg, var(--bg) 0%, color-mix(in srgb, var(--bg) 98%, transparent) 40%, color-mix(in srgb, var(--bg) 66%, transparent) 63%, color-mix(in srgb, var(--bg) 4%, transparent) 100%), linear-gradient(90deg, var(--bg) 0%, color-mix(in srgb, var(--bg) 98%, transparent) 26%, color-mix(in srgb, var(--bg) 54%, transparent) 60%, color-mix(in srgb, var(--bg) 4%, transparent) 100%); }
+}
+
+@media (min-width: 1600px) {
+  .banner { min-height: 250px; }
+  .content { padding-top: 27px; }
+  .art { background-position: 75% 46%; }
 }
