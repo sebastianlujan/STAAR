@@ -178,3 +178,32 @@
 .table tr[data-open='true']:hover td {
   background: var(--surface-2);
 }
+
+.titleButton { display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 6px 0; border: 0; background: none; color: var(--ink); font: inherit; letter-spacing: inherit; text-align: left; cursor: pointer; }
+.titleButton:hover { color: var(--ice); }
+.titleButton svg { color: var(--quiet); }
+.assetName { display: block; margin-top: 2px; color: var(--quiet); font-size: 10px; }
+.asset { min-height: 42px; }
+.table th { white-space: normal; }
+.table th > span { vertical-align: middle; }
+@media (max-width: 760px) {
+  .panel { margin-top: 28px; }
+  .head { align-items: flex-start; gap: 12px; }
+  .legend { flex-direction: column; align-items: flex-end; gap: 3px; }
+  .asset { gap: 8px; }
+  .assetName { font-size: 9px; }
+  .dot { width: 23px; height: 23px; flex-shrink: 0; }
+  .chevron { padding-right: 4px; }
+  .table th { font-size: 10px; }
+  .table .bar { padding-left: 9px; }
+}
+
+.panel[data-composition='true'] { margin-top: 0; }
+.panel[data-composition='true'] .head h2 { font-size: 14px; line-height: 1.5; }
+.panel[data-composition='true'] .head { margin-bottom: 20px; }
+.panel[data-composition='true'] .foot { margin: 15px 0; }
+.symbol { color: var(--muted); font-size: 12px; }
+.intro { margin: -10px 0 14px; font-size: 11px; line-height: 1.7; color: var(--muted); }
+
+@media (max-width: 980px), (pointer: coarse) { .asset, .titleButton { min-height: 44px; } }
+.panel[data-composition='true'] .asset { min-height: 42px; }

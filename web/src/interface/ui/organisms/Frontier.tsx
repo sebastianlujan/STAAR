@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react';
 import { clampMix, LAST_MIX, MODEL, peerOf, selectedPoint, type Selection } from '../../containers/basketModel';
 import styles from './Frontier.module.css';
+import { Help } from '../atoms/Help';
 
 const H = 310;
 const L = 38;
@@ -15,9 +16,9 @@ const YMAX = 0.17;
 const pct = (x: number) => `${(x * 100).toFixed(2)}%`;
 const diff = (x: number) => `${x > 0 ? '+' : ''}${(x * 100).toFixed(2)} pp`;
 
-export type FrontierProps = { symbol: string; selection: Selection; onSelect: (next: Selection) => void };
+export type FrontierProps = { symbol: string; selection: Selection; onSelect: (next: Selection) => void; demo?: boolean };
 
-export function Frontier({ symbol, selection, onSelect }: FrontierProps) {
+export function Frontier({ symbol, selection, onSelect, demo = false }: FrontierProps) {
   const box = useRef<HTMLDivElement>(null);
   const [w, setW] = useState(600);
   useEffect(() => {
@@ -65,8 +66,8 @@ export function Frontier({ symbol, selection, onSelect }: FrontierProps) {
       <div className={styles.grid}>
         <section aria-label="Efficient frontier">
           <div className={styles.top}>
-            <span>Expected annual return</span>
-            <span>Efficient frontier</span>
+            <span>Expected annual return <Help topic="expected" /></span>
+            <span>Efficient frontier <Help topic="frontier" /></span>
           </div>
           <div ref={box} className={styles.chart} tabIndex={0} role="img" aria-label="Synthetic efficient frontier. Arrow keys choose optimized mixes; peer buttons inspect single baskets." onKeyDown={key}>
             <svg viewBox={`0 0 ${w} ${H}`} onClick={pick} aria-hidden="true">
@@ -109,7 +110,7 @@ export function Frontier({ symbol, selection, onSelect }: FrontierProps) {
               <circle cx={x(p.volatility)} cy={y(p.expectedReturn)} r="2" fill="#b5e2ec" style={{ pointerEvents: 'none' }} />
             </svg>
           </div>
-          <div className={styles.axis}>Annual volatility</div>
+          <div className={styles.axis}>Annual volatility <Help topic="volatility" /></div>
           <div className={styles.legend}>
             <span>
               <i className={styles.swatch} />
@@ -156,7 +157,7 @@ export function Frontier({ symbol, selection, onSelect }: FrontierProps) {
           </div>
           <details className={styles.assumptions}>
             <summary>Model assumptions and mathematics</summary>
-            <p>Five whole baskets. Fully invested, long-only, no leverage; up to 100% in any basket. All expected returns and covariance assumptions are synthetic and separate from the illustrative history chart.</p>
+            <p>Five whole baskets. Fully invested, long-only, no leverage; up to 100% in any basket. All expected returns and covariance assumptions are synthetic and separate from the {demo ? 'illustrative ' : ''}history chart.</p>
             <p className={styles.formula}>Return = μᵀw · Volatility = √(wᵀΣw)</p>
             <p>For each target, minimize variance subject to weights summing to one, nonnegative weights and expected return meeting that target. The covariance is positive definite. The line joins 50 validated optima on the upper efficient branch; only solved points are selected.</p>
             <p>Matching a basket uses an additional exact optimization at its expected return, not the nearest chart point. BALLAST’s target is below the minimum-variance mix’s return, so that comparison can improve both dimensions. MOONSHOT is already the efficient endpoint in this model.</p>
@@ -164,15 +165,15 @@ export function Frontier({ symbol, selection, onSelect }: FrontierProps) {
           </details>
         </section>
         <aside className={styles.inspector} aria-live="polite">
-          <div className={styles.mode}>Synthetic assumptions · read-only</div>
+          <div className={styles.mode}>Synthetic assumptions</div>
           <h3>{heading}</h3>
           <dl>
             <div className={styles.metric}>
-              <dt>Expected annual return</dt>
+              <dt>Expected annual return <Help topic="expected" /></dt>
               <dd>{pct(p.expectedReturn)}</dd>
             </div>
             <div className={styles.metric}>
-              <dt>Annual volatility</dt>
+              <dt>Annual volatility <Help topic="volatility" /></dt>
               <dd>{pct(p.volatility)}</dd>
             </div>
           </dl>
@@ -189,7 +190,7 @@ export function Frontier({ symbol, selection, onSelect }: FrontierProps) {
             <p className={styles.foot}>{symbol} is not one of the modeled baskets, so no deltas are shown.</p>
           )}
           <div className={styles.weights}>
-            <div className={styles.small}>Basket allocation</div>
+            <div className={styles.small}>Basket allocation <Help topic="allocation" /></div>
             {MODEL.symbols.map((s, i) => {
               const weight = p.weights[i] ?? 0;
               return (
@@ -203,7 +204,7 @@ export function Frontier({ symbol, selection, onSelect }: FrontierProps) {
               );
             })}
           </div>
-          <p className={styles.note}>A model, not a recommendation. Expected return is not a promised yield. No trade or rebalance will be submitted.</p>
+          <p className={styles.note}>Expected return is not a promised yield. No trade or rebalance will be submitted.</p>
         </aside>
       </div>
     </>

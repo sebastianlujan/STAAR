@@ -298,3 +298,5 @@
     gap: 20px;
   }
 }
+
+.inspector h3 { font-family: var(--font-sans), sans-serif; font-weight: 600; font-size: 15px; }

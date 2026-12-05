@@ -40,13 +40,15 @@
 }
 
 .text {
-  min-height: 36px;
-  margin-top: 15px;
-  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  margin-top: 0;
+  padding: 10px 0;
   border: 0;
   background: none;
   color: var(--ice);
-  font: inherit;
-  font-size: 11px;
+  font: 600 12px/1.5 var(--font-sans), sans-serif;
   cursor: pointer;
 }

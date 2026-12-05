@@ -14,6 +14,11 @@ export const HELP = {
   earnings: ['Earnings', 'LP swap fees, LP rent and fee-right receipts are different income streams. Seat rent paid is an expense. Unrealized price gains and deposits are not earnings. There is no implied APY.'],
   cost: ['Acquisition cost', 'The amount paid for the remaining basket shares, including the trading cost. A sale removes a proportional share of cost using average cost.'],
   liquidity: ['Liquidity', 'A USDG-funded deposit buys basket shares, then adds a full-range position. A withdrawal removes liquidity and converts received shares. Position value uses current pool prices; it is not historical cost or earnings. Each stage must confirm. Unused or partially processed assets stay in your wallet.'],
+  allocation: ['Capital allocation', 'The share of this basket’s reference value held in each asset. Fixed token quantities stay constant; their capital weights move with prices.'],
+  riskShare: ['Risk share', 'Each asset’s contribution to modeled basket variance. It is different from capital allocation, and is unavailable when risk inputs cannot support a calculation.'],
+  volatility: ['Annualized volatility', 'A measure of variation in returns, annualized under the stated model. It describes variability, not the direction of future returns.'],
+  expected: ['Expected annual return', 'A synthetic model assumption used to compare portfolios. It is not a forecast, promised yield or observed performance.'],
+  frontier: ['Efficient frontier', 'The modeled mixes with the least variance for each target return, subject to long-only weights summing to one. This comparison never trades or rebalances.'],
 } as const;
 
 export type HelpTopic = keyof typeof HELP;

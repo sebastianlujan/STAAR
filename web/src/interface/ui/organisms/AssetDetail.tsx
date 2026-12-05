@@ -1,5 +1,7 @@
 import { ASSET_LABEL, assetStats } from '../../containers/basketModel';
 import styles from './AssetDetail.module.css';
+import { Help } from '../atoms/Help';
+import { ws } from './Workspace';
 
 const usd = (n: number) => n.toLocaleString('en-US', { style: 'currency', currency: 'USD' });
 
@@ -18,10 +20,10 @@ function tinyLine(values: readonly number[]) {
   );
 }
 
-export type AssetDetailProps = { symbol: string; basket: string; weight: number | null; backLabel: string; onBack: () => void };
+export type AssetDetailProps = { symbol: string; basket: string; weight: number | null; units?: string; demo?: boolean; backLabel: string; onBack: () => void };
 
 // illustrative data only: change and volatility come from the synthetic history; pool liquidity is never shown as asset liquidity
-export function AssetDetail({ symbol, basket, weight, backLabel, onBack }: AssetDetailProps) {
+export function AssetDetail({ symbol, basket, weight, units, demo = false, backLabel, onBack }: AssetDetailProps) {
   const data = assetStats(symbol);
   return (
     <div className={styles.asset}>
@@ -48,7 +50,7 @@ export function AssetDetail({ symbol, basket, weight, backLabel, onBack }: Asset
               </dd>
             </div>
             <div>
-              <dt>Annualized volatility</dt>
+              <dt>Annualized volatility <Help topic="volatility" /></dt>
               <dd>{(data.volatility * 100).toFixed(1)}%</dd>
             </div>
           </dl>
@@ -62,6 +64,7 @@ export function AssetDetail({ symbol, basket, weight, backLabel, onBack }: Asset
       ) : (
         <div className={styles.empty}>Price and history are not available for this asset in the example dataset.</div>
       )}
+      <div className={ws.flowLine} style={{ marginTop: 24 }}><span>{demo ? 'Example units' : 'Units'} in one {basket} share</span><strong>{units ?? 'Unavailable'} {units ? symbol : ''}</strong></div>
       <p className={styles.foot}>The linked token is an underlying asset. Buying {basket} gives the combined basket exposure, not this asset alone.</p>
       <button type="button" className={styles.back} onClick={onBack}>
         {backLabel}

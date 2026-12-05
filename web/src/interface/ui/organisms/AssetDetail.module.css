@@ -3,15 +3,15 @@
 }
 
 .mark {
-  color: var(--quiet);
-  font-size: 9px;
+  color: var(--copper);
+  font-size: 10px;
   letter-spacing: 0.12em;
   text-transform: uppercase;
 }
 
 .title {
   margin: 8px 0 4px;
-  font: 400 31px/1.2 'Noto Serif Display', serif;
+  font: 400 21px/1.35 var(--font-serif), Georgia, serif;
 }
 
 .name {
@@ -21,7 +21,7 @@
 
 .description {
   max-width: 430px;
-  margin: 15px 0 24px;
+  margin: 25px 0 24px;
   color: var(--muted);
   font-size: 12px;
   line-height: 1.8;
@@ -86,12 +86,11 @@
 }
 
 .back {
-  min-height: 36px;
-  padding: 0;
+  min-height: 40px;
+  padding: 10px 0;
   border: 0;
   background: none;
   color: var(--ice);
-  font: inherit;
-  font-size: 11px;
+  font: 600 12px/1.5 var(--font-sans), sans-serif;
   cursor: pointer;
 }
