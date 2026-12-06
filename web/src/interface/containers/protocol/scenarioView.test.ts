@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { initialScenario, stepScenario } from '../../domain/scenario';
+import { initialScenario, stepScenario } from '../../../domain/scenario';
 import { scenarioViewOf } from './scenarioView';
 
 describe('scenarioViewOf', () => {

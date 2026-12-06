@@ -1,4 +1,4 @@
-import { CopyButton } from '../molecules/CopyButton';
+import { CopyButton } from '../../../molecules/CopyButton';
 import styles from './IntegratorSnippet.module.css';
 
 export function IntegratorSnippet({ symbol, code }: { symbol: string; code: string | null }) {

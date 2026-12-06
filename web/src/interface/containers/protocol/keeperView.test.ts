@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { healthOf } from '../../domain/protocol';
+import { healthOf } from '../../../domain/protocol';
 import { keeperActionsOf } from './keeperView';
 
 const row = { address: '0x1' as const, symbol: 'TECH', health: healthOf({ now: 1_796_212_800, lastDay: 20_424, marketSamples: 30, legs: [] }, false), ladder: [] };

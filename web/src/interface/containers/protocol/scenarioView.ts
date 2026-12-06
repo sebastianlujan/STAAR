@@ -1,8 +1,8 @@
-import { calibratedFeeSchedule, feeOf, feeText } from '../../domain/fee';
-import { letterOf } from '../../domain/grade';
-import { SCENARIO_START, viewOf, type ScenarioState } from '../../domain/scenario';
-import type { ScenarioSimulatorProps } from '../ui/organisms/ScenarioSimulator';
-import { formatRemaining } from '../format';
+import { calibratedFeeSchedule, feeOf, feeText } from '../../../domain/fee';
+import { letterOf } from '../../../domain/grade';
+import { SCENARIO_START, viewOf, type ScenarioState } from '../../../domain/scenario';
+import type { ScenarioSimulatorProps } from '../../ui/organisms/protocol/ScenarioSimulator/ScenarioSimulator';
+import { formatRemaining } from '../../format';
 
 type View = Pick<ScenarioSimulatorProps, 'grade' | 'fee' | 'freeze' | 'pending' | 'elapsed'>;
 

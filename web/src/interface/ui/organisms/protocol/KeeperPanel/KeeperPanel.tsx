@@ -1,6 +1,6 @@
-import { Button } from '../atoms/Button';
-import { ComingSoon, type GateState } from '../atoms/ComingSoon';
-import { TxStatus, type TxStatusProps } from '../molecules/TxStatus';
+import { Button } from '../../../atoms/Button';
+import { ComingSoon, type GateState } from '../../../atoms/ComingSoon';
+import { TxStatus, type TxStatusProps } from '../../../molecules/TxStatus';
 import styles from './KeeperPanel.module.css';
 
 export type KeeperAction = { name: 'sample' | 'poke' | 'drip'; title: string; status: string; button: { label: string; onClick: () => void; disabled: boolean } | null; hint?: string };

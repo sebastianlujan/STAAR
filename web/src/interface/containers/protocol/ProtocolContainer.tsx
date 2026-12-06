@@ -1,22 +1,22 @@
 'use client';
 
 import { useState } from 'react';
-import { watchProtocol } from '../../application/use-cases/watchProtocol';
-import type { Address } from '../../domain/types';
-import { useServices } from '../ServicesProvider';
-import { Skeleton } from '../ui/atoms/Skeleton';
-import { ContractsList } from '../ui/organisms/ContractsList';
-import { FeeLadder } from '../ui/organisms/FeeLadder';
-import { OracleHealth } from '../ui/organisms/OracleHealth';
-import { IntegratorSnippet } from '../ui/organisms/IntegratorSnippet';
+import { watchProtocol } from '../../../application/use-cases/watchProtocol';
+import type { Address } from '../../../domain/types';
+import { useServices } from '../../ServicesProvider';
+import { Skeleton } from '../../ui/atoms/Skeleton';
+import { ContractsList } from '../../ui/organisms/protocol/ContractsList/ContractsList';
+import { FeeLadder } from '../../ui/organisms/protocol/FeeLadder/FeeLadder';
+import { OracleHealth } from '../../ui/organisms/protocol/OracleHealth/OracleHealth';
+import { IntegratorSnippet } from '../../ui/organisms/protocol/IntegratorSnippet/IntegratorSnippet';
 import { KeeperPanelContainer } from './KeeperPanelContainer';
 import { ScenarioSimulatorContainer } from './ScenarioSimulatorContainer';
-import { pickedRow, seatOptionsOf } from './curateView';
-import picker from './EarnContainer.module.css';
+import { pickedRow, seatOptionsOf } from '../curateView';
+import picker from '../EarnContainer.module.css';
 import styles from './ProtocolContainer.module.css';
 import { riskOfSnippet } from './integratorSnippet';
 import { healthPropsOf, rungsOf } from './protocolView';
-import { useWatched } from './useWatched';
+import { useWatched } from '../useWatched';
 
 export function ProtocolContainer() {
   const services = useServices();

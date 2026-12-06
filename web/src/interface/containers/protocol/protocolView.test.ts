@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { calibratedFeeSchedule } from '../../domain/fee';
-import { healthOf, ladderOf } from '../../domain/protocol';
+import { calibratedFeeSchedule } from '../../../domain/fee';
+import { healthOf, ladderOf } from '../../../domain/protocol';
 import { ageText, healthPropsOf, rungsOf } from './protocolView';
 
 const row = (storedFrozen: boolean) => ({
@@ -29,7 +29,7 @@ describe('protocolView', () => {
   });
 
   it('shows each StarrHook.feeByNotch fee from the _fees that Deploy._loadParams reads from sim/out/params.json', () => {
-    const params = JSON.parse(readFileSync(new URL('../../../../sim/out/params.json', import.meta.url), 'utf8')) as { hook: { feeByNotch: number[] } };
+    const params = JSON.parse(readFileSync(new URL('../../../../../sim/out/params.json', import.meta.url), 'utf8')) as { hook: { feeByNotch: number[] } };
     expect(calibratedFeeSchedule).toEqual(params.hook.feeByNotch);
     expect(rungsOf(row(false)).map((r) => r.fee)).toEqual(['0.01%', '0.01%', '0.01%', '0.01%', '0.0127%', '0.0173%', '0.0233%', '0.031%', '0.0398%', '0.0608%', '0.1004%', '0.15%']);
   });

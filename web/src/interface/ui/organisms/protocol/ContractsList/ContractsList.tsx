@@ -1,6 +1,6 @@
-import type { ContractEntry } from '../../composition';
-import { CopyButton } from '../molecules/CopyButton';
-import { Disclosure } from '../molecules/Disclosure';
+import type { ContractEntry } from '../../../../composition';
+import { CopyButton } from '../../../molecules/CopyButton';
+import { Disclosure } from '../../../molecules/Disclosure';
 import styles from './ContractsList.module.css';
 
 export function ContractsList({ contracts }: { contracts: readonly ContractEntry[] }) {

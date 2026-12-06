@@ -1,4 +1,4 @@
-import type { Address } from '../../domain/types';
+import type { Address } from '../../../domain/types';
 
 export const riskOfSnippet = (oracle: Address, basket: Address): string => `import { createPublicClient, http, parseAbi } from 'viem';
 

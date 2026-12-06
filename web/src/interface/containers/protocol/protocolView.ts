@@ -1,9 +1,9 @@
-import { feeText } from '../../domain/fee';
-import { reasonText } from '../../domain/freeze';
-import type { Seconds } from '../../domain/types';
-import type { ProtocolRow } from '../../application/use-cases/watchProtocol';
-import type { FeeRung } from '../ui/organisms/FeeLadder';
-import type { OracleHealthProps } from '../ui/organisms/OracleHealth';
+import { feeText } from '../../../domain/fee';
+import { reasonText } from '../../../domain/freeze';
+import type { Seconds } from '../../../domain/types';
+import type { ProtocolRow } from '../../../application/use-cases/watchProtocol';
+import type { FeeRung } from '../../ui/organisms/protocol/FeeLadder/FeeLadder';
+import type { OracleHealthProps } from '../../ui/organisms/protocol/OracleHealth/OracleHealth';
 
 export const ageText = (seconds: Seconds | null): string => {
   if (seconds === null) return 'no reading';

@@ -1,10 +1,10 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import type { ScenarioState } from '../../domain/scenario';
-import { useServices } from '../ServicesProvider';
-import { Skeleton } from '../ui/atoms/Skeleton';
-import { ScenarioSimulator } from '../ui/organisms/ScenarioSimulator';
+import type { ScenarioState } from '../../../domain/scenario';
+import { useServices } from '../../ServicesProvider';
+import { Skeleton } from '../../ui/atoms/Skeleton';
+import { ScenarioSimulator } from '../../ui/organisms/protocol/ScenarioSimulator/ScenarioSimulator';
 import { scenarioViewOf } from './scenarioView';
 
 export function ScenarioSimulatorContainer() {

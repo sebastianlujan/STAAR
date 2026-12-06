@@ -1,5 +1,5 @@
-import { Badge } from '../atoms/Badge';
-import { StatTile } from '../molecules/StatTile';
+import { Badge } from '../../../atoms/Badge';
+import { StatTile } from '../../../molecules/StatTile';
 import styles from './OracleHealth.module.css';
 
 export type OracleHealthProps = {

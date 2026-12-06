@@ -1,8 +1,8 @@
-import { Button } from '../atoms/Button';
-import { Label } from '../atoms/Label';
-import { StatusPill, type StatusState } from '../atoms/StatusPill';
-import { Disclosure } from '../molecules/Disclosure';
-import { PendingUpgradeNote, type PendingUpgradeNoteProps } from '../molecules/PendingUpgradeNote';
+import { Button } from '../../../atoms/Button';
+import { Label } from '../../../atoms/Label';
+import { StatusPill, type StatusState } from '../../../atoms/StatusPill';
+import { Disclosure } from '../../../molecules/Disclosure';
+import { PendingUpgradeNote, type PendingUpgradeNoteProps } from '../../../molecules/PendingUpgradeNote';
 import styles from './ScenarioSimulator.module.css';
 
 export type ScenarioSimulatorProps = {
