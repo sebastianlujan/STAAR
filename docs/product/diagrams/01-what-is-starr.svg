@@ -1,0 +1,130 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="30 -2 1440 1092" width="1440" height="1092" role="img" aria-label="What is STARR: system context">
+<title>What is STARR: system context</title>
+<defs>
+<marker id="ah1e1e1e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1e1e1e"/></marker>
+<marker id="ahf08c00" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#f08c00"/></marker>
+</defs>
+<rect x="30" y="-2" width="1440" height="1092" fill="#ffffff"/>
+<rect x="300" y="536" width="700" height="150" rx="14" fill="#f8f9fa" stroke="#adb5bd" stroke-width="1.5" stroke-dasharray="8 6"/>
+<rect x="60" y="190" width="200" height="64" rx="10" fill="#a5d8ff" stroke="#1971c2" stroke-width="2"/>
+<text x="160.0" y="222.0" font-family="Helvetica, Arial, sans-serif" font-size="16" fill="#1e1e1e" text-anchor="middle" dominant-baseline="central">Investor / holder</text>
+<rect x="320" y="190" width="200" height="64" rx="10" fill="#a5d8ff" stroke="#1971c2" stroke-width="2"/>
+<text x="420.0" y="212.6" font-family="Helvetica, Arial, sans-serif" font-size="15" fill="#1e1e1e" text-anchor="middle" dominant-baseline="central">LP</text>
+<text x="420.0" y="231.4" font-family="Helvetica, Arial, sans-serif" font-size="15" fill="#1e1e1e" text-anchor="middle" dominant-baseline="central">(liquidity provider)</text>
+<rect x="580" y="190" width="200" height="64" rx="10" fill="#a5d8ff" stroke="#1971c2" stroke-width="2"/>
+<text x="680.0" y="222.0" font-family="Helvetica, Arial, sans-serif" font-size="16" fill="#1e1e1e" text-anchor="middle" dominant-baseline="central">Arbitrageur</text>
+<rect x="60" y="360" width="200" height="84" rx="10" fill="#ffec99" stroke="#f08c00" stroke-width="2" stroke-dasharray="9 6"/>
+<text x="160.0" y="392.0" font-family="Helvetica, Arial, sans-serif" font-size="16" fill="#1e1e1e" text-anchor="middle" dominant-baseline="central">Basket app</text>
+<text x="160.0" y="412.0" font-family="Helvetica, Arial, sans-serif" font-size="16" fill="#1e1e1e" text-anchor="middle" dominant-baseline="central">browse and buy</text>
+<rect x="320" y="360" width="420" height="84" rx="10" fill="#e9ecef" stroke="#868e96" stroke-width="2"/>
+<text x="530.0" y="392.0" font-family="Helvetica, Arial, sans-serif" font-size="16" fill="#1e1e1e" text-anchor="middle" dominant-baseline="central">Uniswap v4 PoolManager</text>
+<text x="530.0" y="412.0" font-family="Helvetica, Arial, sans-serif" font-size="16" fill="#1e1e1e" text-anchor="middle" dominant-baseline="central">+ router</text>
+<rect x="860" y="360" width="240" height="84" rx="10" fill="#ffec99" stroke="#f08c00" stroke-width="2" stroke-dasharray="9 6"/>
+<text x="980.0" y="383.2" font-family="Helvetica, Arial, sans-serif" font-size="15" fill="#1e1e1e" text-anchor="middle" dominant-baseline="central">Basket Vault</text>
+<text x="980.0" y="402.0" font-family="Helvetica, Arial, sans-serif" font-size="15" fill="#1e1e1e" text-anchor="middle" dominant-baseline="central">mint / redeem the</text>
+<text x="980.0" y="420.8" font-family="Helvetica, Arial, sans-serif" font-size="15" fill="#1e1e1e" text-anchor="middle" dominant-baseline="central">basket token in-kind</text>
+<rect x="1200" y="360" width="240" height="84" rx="10" fill="#e9ecef" stroke="#868e96" stroke-width="2"/>
+<text x="1320.0" y="392.6" font-family="Helvetica, Arial, sans-serif" font-size="15" fill="#1e1e1e" text-anchor="middle" dominant-baseline="central">Robinhood stock tokens</text>
+<text x="1320.0" y="411.4" font-family="Helvetica, Arial, sans-serif" font-size="15" fill="#1e1e1e" text-anchor="middle" dominant-baseline="central">(QQQ, NVDA, TSLA, ...)</text>
+<rect x="320" y="570" width="260" height="90" rx="10" fill="#b2f2bb" stroke="#2f9e44" stroke-width="2"/>
+<text x="450.0" y="596.2" font-family="Helvetica, Arial, sans-serif" font-size="15" fill="#1e1e1e" text-anchor="middle" dominant-baseline="central">Pool + StarrHook</text>
+<text x="450.0" y="615.0" font-family="Helvetica, Arial, sans-serif" font-size="15" fill="#1e1e1e" text-anchor="middle" dominant-baseline="central">fee by grade,</text>
+<text x="450.0" y="633.8" font-family="Helvetica, Arial, sans-serif" font-size="15" fill="#1e1e1e" text-anchor="middle" dominant-baseline="central">halts if frozen</text>
+<rect x="720" y="570" width="260" height="90" rx="10" fill="#b2f2bb" stroke="#2f9e44" stroke-width="2"/>
+<text x="850.0" y="605.6" font-family="Helvetica, Arial, sans-serif" font-size="15" fill="#1e1e1e" text-anchor="middle" dominant-baseline="central">StarrSeatAuction</text>
+<text x="850.0" y="624.4" font-family="Helvetica, Arial, sans-serif" font-size="15" fill="#1e1e1e" text-anchor="middle" dominant-baseline="central">1-day manager seat</text>
+<rect x="1160" y="583" width="220" height="64" rx="10" fill="#a5d8ff" stroke="#1971c2" stroke-width="2"/>
+<text x="1270.0" y="615.0" font-family="Helvetica, Arial, sans-serif" font-size="16" fill="#1e1e1e" text-anchor="middle" dominant-baseline="central">Curator / manager</text>
+<rect x="60" y="780" width="220" height="90" rx="10" fill="#b2f2bb" stroke="#2f9e44" stroke-width="2"/>
+<text x="170.0" y="815.6" font-family="Helvetica, Arial, sans-serif" font-size="15" fill="#1e1e1e" text-anchor="middle" dominant-baseline="central">Grade card page</text>
+<text x="170.0" y="834.4" font-family="Helvetica, Arial, sans-serif" font-size="15" fill="#1e1e1e" text-anchor="middle" dominant-baseline="central">(static, reads chain)</text>
+<rect x="480" y="780" width="320" height="90" rx="10" fill="#b2f2bb" stroke="#2f9e44" stroke-width="2"/>
+<text x="640.0" y="806.2" font-family="Helvetica, Arial, sans-serif" font-size="15" fill="#1e1e1e" text-anchor="middle" dominant-baseline="central">StarrRiskOracle</text>
+<text x="640.0" y="825.0" font-family="Helvetica, Arial, sans-serif" font-size="15" fill="#1e1e1e" text-anchor="middle" dominant-baseline="central">shared by all baskets,</text>
+<text x="640.0" y="843.8" font-family="Helvetica, Arial, sans-serif" font-size="15" fill="#1e1e1e" text-anchor="middle" dominant-baseline="central">grades A+ to D-</text>
+<rect x="960" y="793" width="200" height="64" rx="10" fill="#a5d8ff" stroke="#1971c2" stroke-width="2"/>
+<text x="1060.0" y="825.0" font-family="Helvetica, Arial, sans-serif" font-size="16" fill="#1e1e1e" text-anchor="middle" dominant-baseline="central">Keeper (anyone)</text>
+<rect x="60" y="988" width="220" height="64" rx="10" fill="#a5d8ff" stroke="#1971c2" stroke-width="2"/>
+<text x="170.0" y="1010.6" font-family="Helvetica, Arial, sans-serif" font-size="15" fill="#1e1e1e" text-anchor="middle" dominant-baseline="central">Integrator</text>
+<text x="170.0" y="1029.4" font-family="Helvetica, Arial, sans-serif" font-size="15" fill="#1e1e1e" text-anchor="middle" dominant-baseline="central">(wallets, basket apps)</text>
+<rect x="480" y="980" width="320" height="80" rx="10" fill="#e9ecef" stroke="#868e96" stroke-width="2"/>
+<text x="640.0" y="1010.6" font-family="Helvetica, Arial, sans-serif" font-size="15" fill="#1e1e1e" text-anchor="middle" dominant-baseline="central">Chainlink stock feeds</text>
+<text x="640.0" y="1029.4" font-family="Helvetica, Arial, sans-serif" font-size="15" fill="#1e1e1e" text-anchor="middle" dominant-baseline="central">(SPY market factor + legs)</text>
+<rect x="60" y="112" width="260" height="36" rx="10" fill="#b2f2bb" stroke="#2f9e44" stroke-width="2"/>
+<text x="190.0" y="130.0" font-family="Helvetica, Arial, sans-serif" font-size="14" fill="#1e1e1e" text-anchor="middle" dominant-baseline="central">Built (fork-tested)</text>
+<rect x="336" y="112" width="260" height="36" rx="10" fill="#ffec99" stroke="#f08c00" stroke-width="2" stroke-dasharray="9 6"/>
+<text x="466.0" y="130.0" font-family="Helvetica, Arial, sans-serif" font-size="14" fill="#1e1e1e" text-anchor="middle" dominant-baseline="central">Planned, not built</text>
+<rect x="612" y="112" width="260" height="36" rx="10" fill="#e9ecef" stroke="#868e96" stroke-width="2"/>
+<text x="742.0" y="130.0" font-family="Helvetica, Arial, sans-serif" font-size="14" fill="#1e1e1e" text-anchor="middle" dominant-baseline="central">External (deployed by others)</text>
+<rect x="888" y="112" width="260" height="36" rx="10" fill="#a5d8ff" stroke="#1971c2" stroke-width="2"/>
+<text x="1018.0" y="130.0" font-family="Helvetica, Arial, sans-serif" font-size="14" fill="#1e1e1e" text-anchor="middle" dominant-baseline="central">Person / user role</text>
+<polyline points="160.0,258.0 160.0,356.0" fill="none" stroke="#f08c00" stroke-width="2" stroke-dasharray="8 6" marker-end="url(#ahf08c00)"/>
+<polyline points="264.0,402.0 316.0,402.0" fill="none" stroke="#f08c00" stroke-width="2" stroke-dasharray="8 6" marker-end="url(#ahf08c00)"/>
+<polyline points="420.0,258.0 420.0,356.0" fill="none" stroke="#1e1e1e" stroke-width="2" marker-end="url(#ah1e1e1e)"/>
+<polyline points="640.0,258.0 640.0,356.0" fill="none" stroke="#f08c00" stroke-width="2" stroke-dasharray="8 6" marker-end="url(#ahf08c00)"/>
+<polyline points="760.0,258.0 900.0,356.0" fill="none" stroke="#f08c00" stroke-width="2" stroke-dasharray="8 6" marker-end="url(#ahf08c00)"/>
+<polyline points="1104.0,402.0 1196.0,402.0" fill="none" stroke="#f08c00" stroke-width="2" stroke-dasharray="8 6" marker-end="url(#ahf08c00)"/>
+<polyline points="1156.0,615.0 984.0,615.0" fill="none" stroke="#1e1e1e" stroke-width="2" marker-end="url(#ah1e1e1e)"/>
+<polyline points="1220.0,579.0 1060.0,448.0" fill="none" stroke="#f08c00" stroke-width="2" stroke-dasharray="8 6" marker-end="url(#ahf08c00)"/>
+<polyline points="450.0,448.0 450.0,566.0" fill="none" stroke="#1e1e1e" stroke-width="2" marker-end="url(#ah1e1e1e)"/>
+<polyline points="760.0,566.0 700.0,448.0" fill="none" stroke="#1e1e1e" stroke-width="2" marker-end="url(#ah1e1e1e)"/>
+<polyline points="584.0,615.0 716.0,615.0" fill="none" stroke="#1e1e1e" stroke-width="2" marker-end="url(#ah1e1e1e)"/>
+<polyline points="450.0,664.0 560.0,776.0" fill="none" stroke="#1e1e1e" stroke-width="2" marker-end="url(#ah1e1e1e)"/>
+<polyline points="800.0,664.0 720.0,776.0" fill="none" stroke="#1e1e1e" stroke-width="2" marker-end="url(#ah1e1e1e)"/>
+<polyline points="956.0,825.0 804.0,825.0" fill="none" stroke="#1e1e1e" stroke-width="2" marker-end="url(#ah1e1e1e)"/>
+<polyline points="1040.0,789.0 940.0,664.0" fill="none" stroke="#1e1e1e" stroke-width="2" marker-end="url(#ah1e1e1e)"/>
+<polyline points="240.0,776.0 360.0,664.0" fill="none" stroke="#1e1e1e" stroke-width="2" marker-end="url(#ah1e1e1e)"/>
+<polyline points="284.0,1020.0 528.0,874.0" fill="none" stroke="#1e1e1e" stroke-width="2" marker-end="url(#ah1e1e1e)"/>
+<polyline points="640.0,874.0 640.0,976.0" fill="none" stroke="#1e1e1e" stroke-width="2" marker-end="url(#ah1e1e1e)"/>
+<polyline points="160.0,448.0 160.0,776.0" fill="none" stroke="#f08c00" stroke-width="2" stroke-dasharray="8 6" marker-end="url(#ahf08c00)"/>
+<rect x="104.0" y="288.8" width="111.9" height="36.5" rx="4" fill="#ffffff" fill-opacity="0.92"/>
+<text x="160.0" y="298.9" font-family="Helvetica, Arial, sans-serif" font-size="13" fill="#343a40" text-anchor="middle" dominant-baseline="central">browse grades,</text>
+<text x="160.0" y="315.1" font-family="Helvetica, Arial, sans-serif" font-size="13" fill="#343a40" text-anchor="middle" dominant-baseline="central">buy / sell</text>
+<rect x="270.4" y="391.9" width="39.1" height="20.2" rx="4" fill="#ffffff" fill-opacity="0.92"/>
+<text x="290.0" y="402.0" font-family="Helvetica, Arial, sans-serif" font-size="13" fill="#343a40" text-anchor="middle" dominant-baseline="central">swap</text>
+<rect x="371.3" y="288.8" width="97.4" height="36.5" rx="4" fill="#ffffff" fill-opacity="0.92"/>
+<text x="420.0" y="298.9" font-family="Helvetica, Arial, sans-serif" font-size="13" fill="#343a40" text-anchor="middle" dominant-baseline="central">add / remove</text>
+<text x="420.0" y="315.1" font-family="Helvetica, Arial, sans-serif" font-size="13" fill="#343a40" text-anchor="middle" dominant-baseline="central">liquidity</text>
+<rect x="598.6" y="288.8" width="82.8" height="36.5" rx="4" fill="#ffffff" fill-opacity="0.92"/>
+<text x="640.0" y="298.9" font-family="Helvetica, Arial, sans-serif" font-size="13" fill="#343a40" text-anchor="middle" dominant-baseline="central">buy / sell</text>
+<text x="640.0" y="315.1" font-family="Helvetica, Arial, sans-serif" font-size="13" fill="#343a40" text-anchor="middle" dominant-baseline="central">vs NAV</text>
+<rect x="777.7" y="296.9" width="104.6" height="20.2" rx="4" fill="#ffffff" fill-opacity="0.92"/>
+<text x="830.0" y="307.0" font-family="Helvetica, Arial, sans-serif" font-size="13" fill="#343a40" text-anchor="middle" dominant-baseline="central">mint / redeem</text>
+<rect x="1108.6" y="391.9" width="82.8" height="20.2" rx="4" fill="#ffffff" fill-opacity="0.92"/>
+<text x="1150.0" y="402.0" font-family="Helvetica, Arial, sans-serif" font-size="13" fill="#343a40" text-anchor="middle" dominant-baseline="central">holds legs</text>
+<rect x="1003.1" y="604.9" width="133.8" height="20.2" rx="4" fill="#ffffff" fill-opacity="0.92"/>
+<text x="1070.0" y="615.0" font-family="Helvetica, Arial, sans-serif" font-size="13" fill="#343a40" text-anchor="middle" dominant-baseline="central">bid rent, setRate</text>
+<rect x="1087.7" y="503.4" width="104.6" height="20.2" rx="4" fill="#ffffff" fill-opacity="0.92"/>
+<text x="1140.0" y="513.5" font-family="Helvetica, Arial, sans-serif" font-size="13" fill="#343a40" text-anchor="middle" dominant-baseline="central">design basket</text>
+<rect x="401.3" y="488.8" width="97.4" height="36.5" rx="4" fill="#ffffff" fill-opacity="0.92"/>
+<text x="450.0" y="498.9" font-family="Helvetica, Arial, sans-serif" font-size="13" fill="#343a40" text-anchor="middle" dominant-baseline="central">beforeSwap /</text>
+<text x="450.0" y="515.1" font-family="Helvetica, Arial, sans-serif" font-size="13" fill="#343a40" text-anchor="middle" dominant-baseline="central">afterSwap</text>
+<rect x="681.3" y="488.8" width="97.4" height="36.5" rx="4" fill="#ffffff" fill-opacity="0.92"/>
+<text x="730.0" y="498.9" font-family="Helvetica, Arial, sans-serif" font-size="13" fill="#343a40" text-anchor="middle" dominant-baseline="central">drip: donate</text>
+<text x="730.0" y="515.1" font-family="Helvetica, Arial, sans-serif" font-size="13" fill="#343a40" text-anchor="middle" dominant-baseline="central">to LPs</text>
+<rect x="608.6" y="604.9" width="82.8" height="20.2" rx="4" fill="#ffffff" fill-opacity="0.92"/>
+<text x="650.0" y="615.0" font-family="Helvetica, Arial, sans-serif" font-size="13" fill="#343a40" text-anchor="middle" dominant-baseline="central">fee claims</text>
+<rect x="456.3" y="701.8" width="97.4" height="36.5" rx="4" fill="#ffffff" fill-opacity="0.92"/>
+<text x="505.0" y="711.9" font-family="Helvetica, Arial, sans-serif" font-size="13" fill="#343a40" text-anchor="middle" dominant-baseline="central">riskOf: fee,</text>
+<text x="505.0" y="728.1" font-family="Helvetica, Arial, sans-serif" font-size="13" fill="#343a40" text-anchor="middle" dominant-baseline="central">freeze</text>
+<rect x="718.6" y="701.8" width="82.8" height="36.5" rx="4" fill="#ffffff" fill-opacity="0.92"/>
+<text x="760.0" y="711.9" font-family="Helvetica, Arial, sans-serif" font-size="13" fill="#343a40" text-anchor="middle" dominant-baseline="central">riskOf:</text>
+<text x="760.0" y="728.1" font-family="Helvetica, Arial, sans-serif" font-size="13" fill="#343a40" text-anchor="middle" dominant-baseline="central">rent floor</text>
+<rect x="831.3" y="814.9" width="97.4" height="20.2" rx="4" fill="#ffffff" fill-opacity="0.92"/>
+<text x="880.0" y="825.0" font-family="Helvetica, Arial, sans-serif" font-size="13" fill="#343a40" text-anchor="middle" dominant-baseline="central">sample, poke</text>
+<rect x="937.7" y="716.4" width="104.6" height="20.2" rx="4" fill="#ffffff" fill-opacity="0.92"/>
+<text x="990.0" y="726.5" font-family="Helvetica, Arial, sans-serif" font-size="13" fill="#343a40" text-anchor="middle" dominant-baseline="central">drip (hourly)</text>
+<rect x="251.3" y="701.8" width="97.4" height="36.5" rx="4" fill="#ffffff" fill-opacity="0.92"/>
+<text x="300.0" y="711.9" font-family="Helvetica, Arial, sans-serif" font-size="13" fill="#343a40" text-anchor="middle" dominant-baseline="central">reads grade,</text>
+<text x="300.0" y="728.1" font-family="Helvetica, Arial, sans-serif" font-size="13" fill="#343a40" text-anchor="middle" dominant-baseline="central">fees</text>
+<rect x="361.0" y="936.9" width="90.1" height="20.2" rx="4" fill="#ffffff" fill-opacity="0.92"/>
+<text x="406.0" y="947.0" font-family="Helvetica, Arial, sans-serif" font-size="13" fill="#343a40" text-anchor="middle" dominant-baseline="central">read riskOf</text>
+<rect x="584.0" y="906.8" width="111.9" height="36.5" rx="4" fill="#ffffff" fill-opacity="0.92"/>
+<text x="640.0" y="916.9" font-family="Helvetica, Arial, sans-serif" font-size="13" fill="#343a40" text-anchor="middle" dominant-baseline="central">read rounds,</text>
+<text x="640.0" y="933.1" font-family="Helvetica, Arial, sans-serif" font-size="13" fill="#343a40" text-anchor="middle" dominant-baseline="central">hints verified</text>
+<rect x="111.3" y="601.9" width="97.4" height="20.2" rx="4" fill="#ffffff" fill-opacity="0.92"/>
+<text x="160.0" y="612.0" font-family="Helvetica, Arial, sans-serif" font-size="13" fill="#343a40" text-anchor="middle" dominant-baseline="central">shows grades</text>
+<text x="846.0" y="554.1" font-family="Helvetica, Arial, sans-serif" font-size="13" fill="#495057" text-anchor="start" dominant-baseline="central">One set per basket</text>
+<text x="60.0" y="45.5" font-family="Helvetica, Arial, sans-serif" font-size="28" fill="#1e1e1e" text-anchor="start" dominant-baseline="central" font-weight="700">What is STARR: system context</text>
+<text x="60.0" y="84.0" font-family="Helvetica, Arial, sans-serif" font-size="16" fill="#495057" text-anchor="start" dominant-baseline="central">Who uses STARR and which part each person touches. Nothing is live: it all runs on a Robinhood Chain mainnet fork.</text>
+</svg>

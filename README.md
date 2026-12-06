@@ -144,6 +144,7 @@ ROBINHOOD_RPC=https://rpc.mainnet.chain.robinhood.com forge test --match-contrac
 ## Read more
 
 - [Architecture](docs/architecture.md)
+- [Product map: personas, flows and economics](docs/product/README.md)
 - [Risk oracle: formulas, units, errors](docs/risk-oracle.md)
 - [Architecture decision records](docs/adr/README.md)
 

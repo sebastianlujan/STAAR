@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="30 -2 1405 1002" width="1405" height="1002" role="img" aria-label="STARR money flows">
+<title>STARR money flows</title>
+<defs>
+<marker id="ah1e1e1e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1e1e1e"/></marker>
+<marker id="ahf08c00" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#f08c00"/></marker>
+</defs>
+<rect x="30" y="-2" width="1405" height="1002" fill="#ffffff"/>
+<rect x="60" y="200" width="240" height="70" rx="10" fill="#ffec99" stroke="#f08c00" stroke-width="2" stroke-dasharray="9 6"/>
+<text x="180.0" y="225.6" font-family="Helvetica, Arial, sans-serif" font-size="15" fill="#1e1e1e" text-anchor="middle" dominant-baseline="central">App / front-end operator</text>
+<text x="180.0" y="244.4" font-family="Helvetica, Arial, sans-serif" font-size="15" fill="#1e1e1e" text-anchor="middle" dominant-baseline="central">(option)</text>
+<rect x="60" y="400" width="240" height="70" rx="10" fill="#a5d8ff" stroke="#1971c2" stroke-width="2"/>
+<text x="180.0" y="425.6" font-family="Helvetica, Arial, sans-serif" font-size="15" fill="#1e1e1e" text-anchor="middle" dominant-baseline="central">Trader / investor</text>
+<text x="180.0" y="444.4" font-family="Helvetica, Arial, sans-serif" font-size="15" fill="#1e1e1e" text-anchor="middle" dominant-baseline="central">buys or sells the basket</text>
+<rect x="60" y="700" width="240" height="70" rx="10" fill="#a5d8ff" stroke="#1971c2" stroke-width="2"/>
+<text x="180.0" y="725.6" font-family="Helvetica, Arial, sans-serif" font-size="15" fill="#1e1e1e" text-anchor="middle" dominant-baseline="central">Manager</text>
+<text x="180.0" y="744.4" font-family="Helvetica, Arial, sans-serif" font-size="15" fill="#1e1e1e" text-anchor="middle" dominant-baseline="central">(seat holder)</text>
+<rect x="480" y="380" width="300" height="110" rx="10" fill="#b2f2bb" stroke="#2f9e44" stroke-width="2"/>
+<text x="630.0" y="416.2" font-family="Helvetica, Arial, sans-serif" font-size="15" fill="#1e1e1e" text-anchor="middle" dominant-baseline="central">BASKET/USDG pool + StarrHook</text>
+<text x="630.0" y="435.0" font-family="Helvetica, Arial, sans-serif" font-size="15" fill="#1e1e1e" text-anchor="middle" dominant-baseline="central">LP fee by notch,</text>
+<text x="630.0" y="453.8" font-family="Helvetica, Arial, sans-serif" font-size="15" fill="#1e1e1e" text-anchor="middle" dominant-baseline="central">manager fee &lt;= 5 bps</text>
+<rect x="480" y="690" width="300" height="90" rx="10" fill="#b2f2bb" stroke="#2f9e44" stroke-width="2"/>
+<text x="630.0" y="716.2" font-family="Helvetica, Arial, sans-serif" font-size="15" fill="#1e1e1e" text-anchor="middle" dominant-baseline="central">StarrSeatAuction escrow</text>
+<text x="630.0" y="735.0" font-family="Helvetica, Arial, sans-serif" font-size="15" fill="#1e1e1e" text-anchor="middle" dominant-baseline="central">rent vests over</text>
+<text x="630.0" y="753.8" font-family="Helvetica, Arial, sans-serif" font-size="15" fill="#1e1e1e" text-anchor="middle" dominant-baseline="central">the 1-day term</text>
+<rect x="960" y="390" width="240" height="90" rx="10" fill="#a5d8ff" stroke="#1971c2" stroke-width="2"/>
+<text x="1080.0" y="435.0" font-family="Helvetica, Arial, sans-serif" font-size="16" fill="#1e1e1e" text-anchor="middle" dominant-baseline="central">LPs in range</text>
+<rect x="960" y="700" width="240" height="80" rx="10" fill="#ffec99" stroke="#f08c00" stroke-width="2" stroke-dasharray="9 6"/>
+<text x="1080.0" y="721.2" font-family="Helvetica, Arial, sans-serif" font-size="15" fill="#1e1e1e" text-anchor="middle" dominant-baseline="central">Protocol or operator</text>
+<text x="1080.0" y="740.0" font-family="Helvetica, Arial, sans-serif" font-size="15" fill="#1e1e1e" text-anchor="middle" dominant-baseline="central">treasury (option;</text>
+<text x="1080.0" y="758.8" font-family="Helvetica, Arial, sans-serif" font-size="15" fill="#1e1e1e" text-anchor="middle" dominant-baseline="central">none today)</text>
+<rect x="960" y="900" width="240" height="70" rx="10" fill="#a5d8ff" stroke="#1971c2" stroke-width="2"/>
+<text x="1080.0" y="925.6" font-family="Helvetica, Arial, sans-serif" font-size="15" fill="#1e1e1e" text-anchor="middle" dominant-baseline="central">Integrators</text>
+<text x="1080.0" y="944.4" font-family="Helvetica, Arial, sans-serif" font-size="15" fill="#1e1e1e" text-anchor="middle" dominant-baseline="central">(wallets, basket apps)</text>
+<rect x="60" y="112" width="260" height="36" rx="10" fill="#b2f2bb" stroke="#2f9e44" stroke-width="2"/>
+<text x="190.0" y="130.0" font-family="Helvetica, Arial, sans-serif" font-size="14" fill="#1e1e1e" text-anchor="middle" dominant-baseline="central">Built (fork-tested)</text>
+<rect x="336" y="112" width="260" height="36" rx="10" fill="#ffec99" stroke="#f08c00" stroke-width="2" stroke-dasharray="9 6"/>
+<text x="466.0" y="130.0" font-family="Helvetica, Arial, sans-serif" font-size="14" fill="#1e1e1e" text-anchor="middle" dominant-baseline="central">Planned, not built</text>
+<rect x="612" y="112" width="260" height="36" rx="10" fill="#e9ecef" stroke="#868e96" stroke-width="2"/>
+<text x="742.0" y="130.0" font-family="Helvetica, Arial, sans-serif" font-size="14" fill="#1e1e1e" text-anchor="middle" dominant-baseline="central">External (deployed by others)</text>
+<rect x="888" y="112" width="260" height="36" rx="10" fill="#a5d8ff" stroke="#1971c2" stroke-width="2"/>
+<text x="1018.0" y="130.0" font-family="Helvetica, Arial, sans-serif" font-size="14" fill="#1e1e1e" text-anchor="middle" dominant-baseline="central">Person / user role</text>
+<polyline points="304.0,435.0 476.0,435.0" fill="none" stroke="#1e1e1e" stroke-width="2" marker-end="url(#ah1e1e1e)"/>
+<polyline points="784.0,435.0 956.0,435.0" fill="none" stroke="#1e1e1e" stroke-width="2" marker-end="url(#ah1e1e1e)"/>
+<polyline points="530.0,494.0 250.0,696.0" fill="none" stroke="#1e1e1e" stroke-width="2" marker-end="url(#ah1e1e1e)"/>
+<polyline points="680.0,494.0 680.0,686.0" fill="none" stroke="#1e1e1e" stroke-width="2" marker-end="url(#ah1e1e1e)"/>
+<polyline points="304.0,735.0 476.0,735.0" fill="none" stroke="#1e1e1e" stroke-width="2" marker-end="url(#ah1e1e1e)"/>
+<polyline points="750.0,686.0 1000.0,484.0" fill="none" stroke="#1e1e1e" stroke-width="2" marker-end="url(#ah1e1e1e)"/>
+<polyline points="180.0,396.0 180.0,274.0" fill="none" stroke="#f08c00" stroke-width="2" stroke-dasharray="8 6" marker-end="url(#ahf08c00)"/>
+<polyline points="784.0,735.0 956.0,740.0" fill="none" stroke="#f08c00" stroke-width="2" stroke-dasharray="8 6" marker-end="url(#ahf08c00)"/>
+<polyline points="1080.0,896.0 1080.0,784.0" fill="none" stroke="#f08c00" stroke-width="2" stroke-dasharray="8 6" marker-end="url(#ahf08c00)"/>
+<rect x="337.7" y="416.8" width="104.6" height="36.5" rx="4" fill="#ffffff" fill-opacity="0.92"/>
+<text x="390.0" y="426.9" font-family="Helvetica, Arial, sans-serif" font-size="13" fill="#343a40" text-anchor="middle" dominant-baseline="central">pays LP fee</text>
+<text x="390.0" y="443.1" font-family="Helvetica, Arial, sans-serif" font-size="13" fill="#343a40" text-anchor="middle" dominant-baseline="central">+ manager fee</text>
+<rect x="799.5" y="416.8" width="141.0" height="36.5" rx="4" fill="#ffffff" fill-opacity="0.92"/>
+<text x="870.0" y="426.9" font-family="Helvetica, Arial, sans-serif" font-size="13" fill="#343a40" text-anchor="middle" dominant-baseline="central">LP fee 0.05%-0.60%</text>
+<text x="870.0" y="443.1" font-family="Helvetica, Arial, sans-serif" font-size="13" fill="#343a40" text-anchor="middle" dominant-baseline="central">by notch</text>
+<rect x="330.4" y="576.8" width="119.2" height="36.5" rx="4" fill="#ffffff" fill-opacity="0.92"/>
+<text x="390.0" y="586.9" font-family="Helvetica, Arial, sans-serif" font-size="13" fill="#343a40" text-anchor="middle" dominant-baseline="central">&lt;= 5 bps claims</text>
+<text x="390.0" y="603.1" font-family="Helvetica, Arial, sans-serif" font-size="13" fill="#343a40" text-anchor="middle" dominant-baseline="central">(seated)</text>
+<rect x="638.6" y="571.8" width="82.8" height="36.5" rx="4" fill="#ffffff" fill-opacity="0.92"/>
+<text x="680.0" y="581.9" font-family="Helvetica, Arial, sans-serif" font-size="13" fill="#343a40" text-anchor="middle" dominant-baseline="central">5 bps fee</text>
+<text x="680.0" y="598.1" font-family="Helvetica, Arial, sans-serif" font-size="13" fill="#343a40" text-anchor="middle" dominant-baseline="central">(unseated)</text>
+<rect x="330.4" y="716.8" width="119.2" height="36.5" rx="4" fill="#ffffff" fill-opacity="0.92"/>
+<text x="390.0" y="726.9" font-family="Helvetica, Arial, sans-serif" font-size="13" fill="#343a40" text-anchor="middle" dominant-baseline="central">rent &gt;= floor</text>
+<text x="390.0" y="743.1" font-family="Helvetica, Arial, sans-serif" font-size="13" fill="#343a40" text-anchor="middle" dominant-baseline="central">10-120 USDG/day</text>
+<rect x="800.8" y="566.8" width="148.3" height="36.5" rx="4" fill="#ffffff" fill-opacity="0.92"/>
+<text x="875.0" y="576.9" font-family="Helvetica, Arial, sans-serif" font-size="13" fill="#343a40" text-anchor="middle" dominant-baseline="central">drip(): vested rent</text>
+<text x="875.0" y="593.1" font-family="Helvetica, Arial, sans-serif" font-size="13" fill="#343a40" text-anchor="middle" dominant-baseline="central">+ escrowed fees</text>
+<rect x="127.7" y="316.8" width="104.6" height="36.5" rx="4" fill="#ffffff" fill-opacity="0.92"/>
+<text x="180.0" y="326.9" font-family="Helvetica, Arial, sans-serif" font-size="13" fill="#343a40" text-anchor="middle" dominant-baseline="central">app fee ~0.2%</text>
+<text x="180.0" y="343.1" font-family="Helvetica, Arial, sans-serif" font-size="13" fill="#343a40" text-anchor="middle" dominant-baseline="central">(option)</text>
+<rect x="792.2" y="719.2" width="155.6" height="36.5" rx="4" fill="#ffffff" fill-opacity="0.92"/>
+<text x="870.0" y="729.4" font-family="Helvetica, Arial, sans-serif" font-size="13" fill="#343a40" text-anchor="middle" dominant-baseline="central">cut of rent (option;</text>
+<text x="870.0" y="745.6" font-family="Helvetica, Arial, sans-serif" font-size="13" fill="#343a40" text-anchor="middle" dominant-baseline="central">takes from LPs)</text>
+<rect x="1020.4" y="821.8" width="119.2" height="36.5" rx="4" fill="#ffffff" fill-opacity="0.92"/>
+<text x="1080.0" y="831.9" font-family="Helvetica, Arial, sans-serif" font-size="13" fill="#343a40" text-anchor="middle" dominant-baseline="central">badge / API fee</text>
+<text x="1080.0" y="848.1" font-family="Helvetica, Arial, sans-serif" font-size="13" fill="#343a40" text-anchor="middle" dominant-baseline="central">(option)</text>
+<text x="60.0" y="45.5" font-family="Helvetica, Arial, sans-serif" font-size="28" fill="#1e1e1e" text-anchor="start" dominant-baseline="central" font-weight="700">STARR money flows</text>
+<text x="60.0" y="84.0" font-family="Helvetica, Arial, sans-serif" font-size="16" fill="#495057" text-anchor="start" dominant-baseline="central">Who pays whom. Numbers are placeholder parameters until the LVR study calibrates them. Dashed amber = business option, not built.</text>
+<text x="960.0" y="198.8" font-family="Helvetica, Arial, sans-serif" font-size="14" fill="#495057" text-anchor="start" dominant-baseline="central">Manager break-even (placeholder parameters):</text>
+<text x="960.0" y="216.2" font-family="Helvetica, Arial, sans-serif" font-size="14" fill="#495057" text-anchor="start" dominant-baseline="central">rent R per day at 5 bps needs R / 0.0005 daily volume</text>
+<text x="960.0" y="233.8" font-family="Helvetica, Arial, sans-serif" font-size="14" fill="#495057" text-anchor="start" dominant-baseline="central">40 USDG/day -&gt; 80,000 USDG/day of volume</text>
+<text x="960.0" y="251.2" font-family="Helvetica, Arial, sans-serif" font-size="14" fill="#495057" text-anchor="start" dominant-baseline="central">120 USDG/day -&gt; 240,000 USDG/day of volume</text>
+<text x="60.0" y="818.8" font-family="Helvetica, Arial, sans-serif" font-size="14" fill="#495057" text-anchor="start" dominant-baseline="central">Protocol take today: none. No owner after deploy;</text>
+<text x="60.0" y="836.2" font-family="Helvetica, Arial, sans-serif" font-size="14" fill="#495057" text-anchor="start" dominant-baseline="central">every fee and all rent go to LPs or the manager.</text>
+</svg>
