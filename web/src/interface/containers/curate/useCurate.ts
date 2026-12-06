@@ -1,10 +1,10 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { watchAccount, watchCurate } from '../../application/use-cases/listCurate';
-import type { Address } from '../../domain/types';
-import { useServices } from '../ServicesProvider';
-import { useWatched } from './useWatched';
+import { watchAccount, watchCurate } from '../../../application/use-cases/listCurate';
+import type { Address } from '../../../domain/types';
+import { useServices } from '../../ServicesProvider';
+import { useWatched } from '../useWatched';
 
 export const useCurate = () => useWatched((ports) => watchCurate(ports), 'curate');
 

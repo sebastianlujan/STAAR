@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { USDG, BASKET, samplePool } from '../../application/testing/fakes';
-import type { CurateRow } from '../../application/use-cases/listCurate';
+import { USDG, BASKET, samplePool } from '../../../application/testing/fakes';
+import type { CurateRow } from '../../../application/use-cases/listCurate';
 import { bidViewOf, breakEvenOf, initialBidAmount } from './bidView';
 
 const unit = 10n ** 6n;

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { ListedAsset } from '../../domain/create';
-import { WAD } from '../../domain/wad';
+import type { ListedAsset } from '../../../domain/create';
+import { WAD } from '../../../domain/wad';
 import { createViewOf, type CreateInput } from './createView';
 
 const QQQ = '0x0000000000000000000000000000000000000a01';

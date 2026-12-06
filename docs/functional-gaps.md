@@ -176,7 +176,7 @@ There is also a stale test comment at `C/test/unit/oracle/Registry.t.sol:145` ("
 | [architecture.md:91-93](architecture.md) | "No `web/` API exists yet"; a planned API | The app reads the chain directly. `W/app/api` does not exist, and ADR 0005:7,40 still describes the route. |
 | [product/flows.md:17](product/flows.md) | Claiming owed legs is "Adapter only, no screen". | Portfolio claims them: `W/interface/containers/portfolio/PortfolioContainer.tsx:50`. |
 | [product/flows.md:240-242](product/flows.md) | The Trade card, `?side=sell` and Portfolio are "Planned". | `W/app/app/portfolio/page.tsx`, `W/interface/containers/TradePanelContainer.tsx` |
-| [product/flows.md:223](product/flows.md) | Settle is in the keeper panel. | Settle is on the seat card only: `W/interface/containers/CurateContainer.tsx:29`. |
+| [product/flows.md:223](product/flows.md) | Settle is in the keeper panel. | Settle is on the seat card only: `W/interface/containers/curate/CurateContainer.tsx:29`. |
 | [frontend.md:197](frontend.md), [product/flows.md:144](product/flows.md) | The fork's vault lacked `claim` on 2026-12-02, so the app reports claim as unavailable. | The app now hard-codes `claimDeployed: true` (`W/infrastructure/fork/index.ts:62`) and the vault has `claim` (`C/src/contracts/StarrBasketVault.sol:79`). Whether the running fork has it is **To verify**. |
 | [live.md:44](live.md) | 36 feeds, from 35 assets | `Deploy.sol` registers 34 assets, so there are 35 feeds. |
 | Curator | Basket creator in [architecture.md:5](architecture.md) | The seat bidder in the app and in [frontend.md:18](frontend.md) and [pitch.md:37](pitch.md) (open question 7). |

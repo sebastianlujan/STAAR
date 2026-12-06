@@ -1,9 +1,9 @@
 'use client';
 
 import { useState } from 'react';
-import { Icon } from '../atoms/Icon';
-import { TxStatus, type TxStatusProps } from '../molecules/TxStatus';
-import { DialogActions, DialogHead, DialogNote } from './TradeTicketDialog';
+import { Icon } from '../../../atoms/Icon';
+import { TxStatus, type TxStatusProps } from '../../../molecules/TxStatus';
+import { DialogActions, DialogHead, DialogNote } from '../../TradeTicketDialog';
 import styles from './CreateBasketForm.module.css';
 
 type Option = { address: string; symbol: string; name: string; price: string };

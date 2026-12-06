@@ -1,15 +1,15 @@
 'use client';
 
 import { useState } from 'react';
-import type { CurateRow } from '../../application/use-cases/listCurate';
-import { useServices } from '../ServicesProvider';
-import { BreakEven } from '../ui/molecules/BreakEven';
-import { BidForm } from '../ui/organisms/BidForm';
+import type { CurateRow } from '../../../application/use-cases/listCurate';
+import { useServices } from '../../ServicesProvider';
+import { BreakEven } from '../../ui/molecules/BreakEven';
+import { BidForm } from '../../ui/organisms/curate/BidForm/BidForm';
 import { bidViewOf, breakEvenOf, initialBidAmount } from './bidView';
-import { useBalance } from './useHoldings';
-import { useGateOf } from './useGateOf';
-import { useTxFlow } from './useTxFlow';
-import { useWalletState } from './useWalletState';
+import { useBalance } from '../useHoldings';
+import { useGateOf } from '../useGateOf';
+import { useTxFlow } from '../useTxFlow';
+import { useWalletState } from '../useWalletState';
 import styles from './BidContainer.module.css';
 
 export function BidContainer({ row }: { row: CurateRow }) {

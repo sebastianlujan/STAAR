@@ -1,17 +1,17 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { createBasket } from '../../application/use-cases/createBasket';
-import type { ListedAsset } from '../../domain/create';
-import type { Address } from '../../domain/types';
-import { useServices } from '../ServicesProvider';
-import { Button } from '../ui/atoms/Button';
-import { Skeleton } from '../ui/atoms/Skeleton';
-import { CreateBasketForm } from '../ui/organisms/CreateBasketForm';
-import { TradeTicketDialog } from '../ui/organisms/TradeTicketDialog';
+import { createBasket } from '../../../application/use-cases/createBasket';
+import type { ListedAsset } from '../../../domain/create';
+import type { Address } from '../../../domain/types';
+import { useServices } from '../../ServicesProvider';
+import { Button } from '../../ui/atoms/Button';
+import { Skeleton } from '../../ui/atoms/Skeleton';
+import { CreateBasketForm } from '../../ui/organisms/curate/CreateBasketForm/CreateBasketForm';
+import { TradeTicketDialog } from '../../ui/organisms/TradeTicketDialog';
 import { createViewOf, type PickedLeg } from './createView';
-import { useGateOf } from './useGateOf';
-import { useTxFlow } from './useTxFlow';
+import { useGateOf } from '../useGateOf';
+import { useTxFlow } from '../useTxFlow';
 
 function CreateSheet({ assets, onClose }: { assets: readonly ListedAsset[]; onClose: () => void }) {
   const services = useServices();
