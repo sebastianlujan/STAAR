@@ -38,7 +38,7 @@ const signedOr = (value: number | null, unit: string) => (value === null ? 'n/a'
 export function benchmarkKeys(symbol: string, basket: readonly (number | null)[], spy: readonly (number | null)[]) {
   const [b, s] = [rangeChange(basket), rangeChange(spy)];
   return [
-    { symbol: `${symbol} · NAV ${signedOr(b, '%')}`, token: '--ice' },
+    { symbol: `${symbol} value ${signedOr(b, '%')}`, token: '--ice' },
     { symbol: `SPY · S&P 500 ETF ${signedOr(s, '%')}`, token: '--copper' },
     { symbol: `Spread ${signedOr(spreadOf(b, s), ' pts')}` },
   ];

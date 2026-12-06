@@ -2,7 +2,7 @@
   width: 100%;
   height: clamp(220px, 40vh, 360px);
   color: var(--muted);
-  font-family: var(--font-mono);
+  font-size: var(--text-xs);
 }
 
 .chart[data-tall='true'] {

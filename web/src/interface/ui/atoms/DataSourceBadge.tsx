@@ -4,10 +4,10 @@ export type BadgeStatus = 'checking' | 'fork-live' | 'fork-offline' | 'demo';
 export type DataSourceBadgeProps = { status: BadgeStatus; detail?: string };
 
 const LABELS: Record<BadgeStatus, string> = {
-  checking: 'CHECKING',
-  'fork-live': 'FORK LIVE',
-  'fork-offline': 'FORK OFFLINE',
-  demo: 'DEMO DATA',
+  checking: 'Checking',
+  'fork-live': 'Fork live',
+  'fork-offline': 'Fork offline',
+  demo: 'Demo data',
 };
 
 export function DataSourceBadge({ status, detail }: DataSourceBadgeProps) {

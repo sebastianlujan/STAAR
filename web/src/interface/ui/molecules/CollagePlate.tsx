@@ -29,7 +29,7 @@ export function CollagePlate({ symbol, name, priority = false }: CollagePlatePro
       />
       <figcaption className={styles.caption}>
         <span className={styles.stamp}>
-          PLATE No. {plateNoOf(symbol)} · {symbol.toUpperCase()}
+          Plate {plateNoOf(symbol)} · {symbol.toUpperCase()}
         </span>
         <span className={styles.name}>{name}</span>
       </figcaption>

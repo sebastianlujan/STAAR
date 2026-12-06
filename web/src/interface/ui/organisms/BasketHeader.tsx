@@ -37,7 +37,7 @@ export function BasketHeader({ symbol, about, nav, change, changeLabel, directio
           <strong>{about.name}.</strong> {about.thesis}
         </p>
       ) : null}
-      <div className={styles.nav} role="img" aria-label={`NAV ${nav}`}>
+      <div className={styles.nav} role="img" aria-label={`Basket value ${nav}`}>
         <Odometer value={nav} direction={direction} />
       </div>
       <p className={styles.meta}>

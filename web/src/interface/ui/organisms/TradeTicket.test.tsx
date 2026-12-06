@@ -7,7 +7,8 @@ const props: TradeTicketProps = {
   payToken: 'USDG',
   amount: '100',
   onAmount: () => undefined,
-  rows: { receive: '0.08 TECH', fee: { letter: 'C', percent: '0.031%', amount: '0.031 USDG', recipient: 'lps' }, priceImpact: '0.10%', minReceived: '0.079 TECH' },
+  receiveToken: 'TECH',
+  rows: { receive: '0.08', fee: { letter: 'C', percent: '0.031%', amount: '0.031 USDG', recipient: 'lps' }, priceImpact: '0.10%', minReceived: '0.079 TECH' },
   quoteNote: null,
   frozen: null,
   pending: null,
@@ -48,8 +49,20 @@ describe('TradeTicket', () => {
     expect(html).toContain('Trade in kind instead');
   });
 
-  it('offers Half and Max only when a balance can fill the input', () => {
-    expect(renderToStaticMarkup(<TradeTicket {...props} fill={{ half: () => undefined, max: () => undefined }} />)).toMatch(/>Half<\/button>.*>Max<\/button>/);
+  it('maps what you pay onto what you receive', () => {
+    const html = renderToStaticMarkup(<TradeTicket {...props} />);
+    expect(html).toMatch(/You pay.*USDG.*You receive.*value="0.08".*TECH/);
+    expect(html).toMatch(/You receive<\/span><span[^>]*><input[^>]*readOnly=""/);
+  });
+
+  it('names a blocked action on the button instead of a note under it', () => {
+    const html = renderToStaticMarkup(<TradeTicket {...props} cta={{ label: 'Buy', reason: 'Enter an amount', disabled: true, busy: false, onClick: () => undefined }} />);
+    expect(html).toMatch(/disabled=""[^>]*>Enter an amount<\/button>/);
+    expect(html).not.toContain('<p class="note">Enter an amount');
+  });
+
+  it('offers 50% and Max only when a balance can fill the input', () => {
+    expect(renderToStaticMarkup(<TradeTicket {...props} fill={{ half: () => undefined, max: () => undefined }} />)).toMatch(/>50%<\/button>.*>Max<\/button>/);
     expect(renderToStaticMarkup(<TradeTicket {...props} />)).not.toContain('>Max<');
   });
 

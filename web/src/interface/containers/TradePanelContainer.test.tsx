@@ -13,18 +13,19 @@ const render = (side?: 'buy' | 'sell') =>
   );
 
 describe('TradePanelContainer', () => {
-  it('opens on the Long position with the Buy / Sell tabs and the in-kind link', () => {
+  it('opens on Buy in one Buy / Sell / Short control, with the in-kind link', () => {
     const html = render();
-    expect(html).toMatch(/aria-label="Position".*aria-pressed="true"[^>]*>Long<.*aria-pressed="false"[^>]*>Short</);
-    expect(html).toContain('aria-label="Trade side"');
+    expect(html).toMatch(/aria-label="Trade side".*aria-pressed="true"[^>]*>Buy<.*aria-pressed="false"[^>]*>Sell<.*aria-pressed="false"[^>]*>Short</);
+    expect(html).not.toContain('aria-label="Position"');
     expect(html).toContain('aria-label="Buy TECH ticket"');
-    expect(html).toContain('Trade in kind (mint / redeem)');
+    expect(html).toContain('Trade in kind (mint / redeem) <span>Advanced</span>');
+    expect(html).not.toContain('Difficulty');
   });
 
-  it('lands a ?side= deep link on Long with that side and the sheet open', () => {
+  it('lands a ?side= deep link on that verb with the sheet open', () => {
     const html = render('sell');
     expect(html).toContain('aria-label="Sell TECH ticket"');
     expect(html).toContain('data-open="true"');
-    expect(html).toMatch(/aria-pressed="true"[^>]*>Long</);
+    expect(html).toMatch(/aria-pressed="true"[^>]*>Sell</);
   });
 });

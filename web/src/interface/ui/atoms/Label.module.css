@@ -3,12 +3,17 @@
   padding: var(--space-1) var(--space-2);
   border-radius: var(--radius-sm);
   background: var(--surface-2);
-  color: var(--copper);
-  font: 600 0.6875rem/1 var(--font-mono);
-  letter-spacing: 0.08em;
+  color: var(--muted);
+  font: 500 var(--text-xs)/1 var(--font-sans), system-ui, sans-serif;
 }
 
 .label[data-kind='estimate'],
 .label[data-kind='simulation'] {
   color: var(--ice);
+}
+
+/* demo and placeholder figures keep a warm tint so they never pass for live data */
+.label[data-kind='DEMO DATA'],
+.label[data-kind='Placeholder'] {
+  color: var(--copper);
 }

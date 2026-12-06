@@ -4,8 +4,7 @@
   border: 1px solid currentColor;
   border-radius: var(--radius-lg);
   color: var(--muted);
-  font: 600 0.75rem/1 var(--font-sans), system-ui, sans-serif;
-  letter-spacing: 0.04em;
+  font: 500 var(--text-xs)/1 var(--font-sans), system-ui, sans-serif;
 }
 
 .badge[data-tone='up'] { color: var(--green); }

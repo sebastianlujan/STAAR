@@ -1,42 +1,38 @@
 import type { ExplainerView } from '../../../domain/explain';
-import { TickerOrb } from '../atoms/TickerOrb';
+import { AllocationRing, sliceColor } from '../molecules/AllocationRing';
 import styles from './BasketExplainers.module.css';
 
 const pct = (x: number) => `${(x * 100).toFixed(1)}%`;
-const width = (x: number | null) => `${Math.min(Math.max(x ?? 0, 0), 1) * 100}%`;
 
 export type BasketExplainersProps = { legs: ExplainerView['legs']; symbols: Readonly<Record<string, string>> };
 
 export function BasketExplainers({ legs, symbols }: BasketExplainersProps) {
+  const rows = legs.map((leg, i) => {
+    const symbol = symbols[leg.token.toLowerCase()] ?? leg.token.slice(0, 8);
+    return { ...leg, symbol, color: sliceColor(i) };
+  });
   return (
-    <section className={styles.panel} aria-labelledby="inside-basket">
-      <h2 id="inside-basket">Inside the basket</h2>
-      <p className={styles.legend}>
-        <span data-kind="weight">Capital</span>
-        <span data-kind="risk">Risk share</span>
-      </p>
-      <ul className={styles.rows}>
-        {legs.map(({ token, weight, share }) => {
-          const symbol = symbols[token.toLowerCase()] ?? token.slice(0, 8);
-          return (
+    <section className={styles.panel} aria-labelledby="allocation">
+      <div className={styles.head}>
+        <h2 id="allocation">Allocation</h2>
+        <p className={styles.hint}>Share of capital, with each leg&apos;s share of price risk</p>
+      </div>
+      <div className={styles.body}>
+        <AllocationRing size={152} slices={rows.map(({ token, weight, color }) => ({ key: token, value: weight, color }))}>
+          <span className={styles.count}>{rows.length}</span>
+          <span className={styles.countLabel}>{rows.length === 1 ? 'leg' : 'legs'}</span>
+        </AllocationRing>
+        <ul className={styles.legend}>
+          {rows.map(({ token, symbol, weight, share, color }) => (
             <li key={token}>
-              <span className={styles.leg}>
-                <span aria-hidden="true">
-                  <TickerOrb symbol={symbol} size={28} />
-                </span>
-                {symbol}
-              </span>
-              <span className={styles.bars} aria-hidden="true">
-                <i data-kind="weight" style={{ width: width(weight) }} />
-                <i data-kind="risk" style={{ width: width(share) }} />
-              </span>
-              <span className={styles.num}>
-                {pct(weight)} capital · {share === null ? 'risk n/a' : `${pct(share)} risk`}
-              </span>
+              <i className={styles.swatch} style={{ background: color }} aria-hidden="true" />
+              <span className={styles.symbol}>{symbol}</span>
+              <span className={styles.weight}>{pct(weight)}</span>
+              <span className={styles.risk}>{share === null ? 'risk n/a' : `${pct(share)} risk`}</span>
             </li>
-          );
-        })}
-      </ul>
+          ))}
+        </ul>
+      </div>
     </section>
   );
 }

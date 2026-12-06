@@ -9,32 +9,91 @@
   filter: saturate(0.5);
 }
 
+/* the segmented control and the button already name the action; the heading stays for screen readers */
 .title {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin: 0;
-  font-size: 1rem;
-  color: var(--ice);
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.gate {
+  justify-self: start;
 }
 
 .form {
   display: grid;
-  gap: var(--space-4);
+  gap: var(--space-2);
   transition: opacity var(--dur-ui) var(--ease-out-expo);
 }
 
-.fill {
+.boxes {
+  position: relative;
+  display: grid;
+  gap: var(--space-1);
+}
+
+.arrow {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 4px solid var(--surface);
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+  color: var(--muted);
+  font-size: var(--text-md);
+  line-height: 1;
+  transform: translate(-50%, -50%);
+}
+
+.balance {
   display: flex;
-  justify-content: flex-end;
-  gap: var(--space-2);
-  margin-top: calc(-1 * var(--space-2));
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.fill {
+  display: inline-flex;
+  gap: var(--space-1);
+}
+
+.fill button {
+  min-width: 44px;
+  min-height: 32px;
+  padding: 0 var(--space-2);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--ink);
+  font: 600 var(--text-sm)/1 var(--font-sans), system-ui, sans-serif;
+  cursor: pointer;
+}
+
+.fill button:hover {
+  background: var(--surface);
+}
+
+.fill button:focus-visible {
+  outline: 2px solid var(--ice);
+  outline-offset: 1px;
 }
 
 .note {
   margin: 0;
+  padding: var(--space-3) 0;
   color: var(--muted);
-  font-size: 0.8125rem;
+  font-size: var(--text-sm);
 }
 
 .inKind {
@@ -42,8 +101,8 @@
   padding: 0;
   border: 0;
   background: transparent;
-  color: var(--ice);
-  font: 600 0.875rem/1 var(--font-sans), system-ui, sans-serif;
+  color: var(--ink);
+  font: 600 var(--text-md)/1 var(--font-sans), system-ui, sans-serif;
   text-decoration: underline;
   text-underline-offset: 3px;
   cursor: pointer;
@@ -51,8 +110,8 @@
 
 .result {
   margin: 0;
-  color: var(--ice);
-  font-size: 0.875rem;
+  color: var(--ink);
+  font-size: var(--text-md);
 }
 
 .result a {

@@ -16,7 +16,8 @@
   align-items: center;
   color: var(--ink);
   min-height: 44px;
-  font: 400 1.25rem/1 var(--font-serif), Georgia, serif;
+  font: 600 var(--text-lg)/1 var(--font-sans), system-ui, sans-serif;
+  letter-spacing: var(--tracking-tight);
   text-decoration: none;
 }
 

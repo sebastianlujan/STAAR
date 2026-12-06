@@ -9,7 +9,8 @@
   border-radius: var(--radius-md);
   color: var(--muted);
   white-space: nowrap;
-  font: 400 1.25rem/1 var(--font-serif), Georgia, serif;
+  font: 600 var(--text-lg)/1 var(--font-sans), system-ui, sans-serif;
+  letter-spacing: var(--tracking-tight);
 }
 
 .badge[data-band='A'] { border-color: var(--grade-a); color: var(--grade-a); }

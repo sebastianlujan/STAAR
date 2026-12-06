@@ -20,7 +20,8 @@
 .summary::after {
   content: '+';
   color: var(--ice);
-  font-family: var(--font-mono);
+  font-size: var(--text-lg);
+  line-height: 1;
 }
 
 .details[open] > .summary::after {

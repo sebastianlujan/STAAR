@@ -30,6 +30,6 @@ describe('createViewOf', () => {
     expect(createViewOf({ ...input, simulated: true }).cta.label).toBe('Simulate create');
     expect(createViewOf({ ...input, gate: 'connect', name: '' }).cta.reason).toBe('Connect a wallet on the fork to create');
     expect(createViewOf({ ...input, picked: [{ token: QQQ, units: 'abc' }] }).cta).toMatchObject({ disabled: true, reason: 'Every leg needs units above zero' });
-    expect(createViewOf({ ...input, picked: [] })).toMatchObject({ nav: 'Add legs with prices to see NAV', cta: { reason: 'Add at least one leg' } });
+    expect(createViewOf({ ...input, picked: [] })).toMatchObject({ nav: 'Add legs with prices to see the basket value', cta: { reason: 'Add at least one leg' } });
   });
 });

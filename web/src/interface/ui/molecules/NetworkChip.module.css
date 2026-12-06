@@ -1,0 +1,50 @@
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 32px;
+  padding: 0 var(--space-3) 0 var(--space-2);
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--ink);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dot {
+  --tone: var(--faint);
+  position: relative;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--tone);
+}
+
+.chip[data-state='live'] .dot { --tone: var(--green); }
+.chip[data-state='offline'] .dot { --tone: var(--red); }
+.chip[data-state='demo'] .dot { --tone: var(--copper); }
+
+.chip[data-state='live'] .dot::after,
+.chip[data-state='checking'] .dot::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: var(--tone);
+  animation: ping 2.4s var(--ease-out-expo) infinite;
+}
+
+@keyframes ping {
+  from { opacity: 0.7; transform: scale(1); }
+  to { opacity: 0; transform: scale(2.8); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dot::after { animation: none; }
+}

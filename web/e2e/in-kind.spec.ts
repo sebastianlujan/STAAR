@@ -14,9 +14,9 @@ test.describe('F5 In kind', () => {
     await expect(card.getByRole('heading', { name: 'Mint TECH' })).toBeVisible();
     await card.getByLabel('Shares to mint').fill('2');
     for (const leg of LEGS) await expect(card.getByRole('term').filter({ hasText: `${leg} you deposit` })).toBeVisible();
-    await expect(card.getByRole('definition').filter({ hasText: 'In kind, at NAV' })).toBeVisible();
-    // demo data cannot mint, and says so
-    await expect(card.getByRole('paragraph').filter({ hasText: 'Demo data · connect to the fork to do this for real' })).toBeVisible();
+    await expect(card.getByRole('definition').filter({ hasText: 'In kind, at basket value' })).toBeVisible();
+    // demo data cannot mint, and the button says so
+    await expect(card.getByRole('button', { name: 'Demo data · connect to the fork to do this for real' })).toBeDisabled();
 
     await kinds.getByRole('button', { name: 'Redeem' }).click();
     await expect(card.getByRole('heading', { name: 'Redeem TECH' })).toBeVisible();

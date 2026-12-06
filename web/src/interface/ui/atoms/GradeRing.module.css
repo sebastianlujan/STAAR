@@ -26,6 +26,7 @@
 .segment[data-band='D'] { stroke: var(--grade-d); }
 
 .letter {
-  font: 400 2rem/1 var(--font-serif), Georgia, serif;
+  font: 600 var(--text-xl)/1 var(--font-sans), system-ui, sans-serif;
+  letter-spacing: var(--tracking-tight);
   color: var(--ink);
 }

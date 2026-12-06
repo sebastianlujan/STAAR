@@ -7,6 +7,7 @@
     "build": "next build",
     "check:budget": "node scripts/check-landing-budget.ts",
     "dev": "next dev",
+    "logos:sync": "node --env-file-if-exists=../.env scripts/sync-logos.mjs",
     "start": "next start",
     "test": "vitest run --passWithNoTests",
     "test:e2e": "playwright test",

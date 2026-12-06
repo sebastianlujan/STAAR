@@ -1,17 +1,27 @@
 .orb {
   display: inline-grid;
+  flex: none;
   place-items: center;
+  overflow: hidden;
   border-radius: 50%;
-  background: radial-gradient(circle at 32% 28%, var(--surface-2), var(--bg) 78%);
-  box-shadow: inset -4px -6px 10px rgba(0, 0, 0, 0.45), inset 0 0 0 1px var(--line);
+  background: var(--surface-2);
+  box-shadow: inset 0 0 0 1px var(--line);
   color: var(--ink);
 }
 
+/* most logos are drawn for a light page; transparent ones (e.g. Invesco's navy QQQ mark) vanish on --bg without it */
+.orb:has(.logo) {
+  background: var(--ink);
+}
+
 .logo {
-  filter: brightness(0) invert(0.95);
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 
 .monogram {
-  font: 600 0.75rem/1 var(--font-sans), system-ui, sans-serif;
-  letter-spacing: 0.04em;
+  font-size: 0.625rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
 }

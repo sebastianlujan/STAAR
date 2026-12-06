@@ -32,10 +32,9 @@ test.describe('Basket page explainers', () => {
     await expect(answer).toBeHidden();
   });
 
-  test('the trade card rates its difficulty', async ({ page }, info) => {
+  test('the trade card keeps mint / redeem as an advanced link', async ({ page }, info) => {
     await gotoBasket(page, 'TECH');
     const ticket = await openTicket(page, info, 'Buy');
-    await expect(ticket.getByText('Difficulty: Easy')).toBeVisible();
     await expect(ticket.getByRole('button', { name: /Trade in kind.*Advanced$/ })).toBeVisible();
   });
 

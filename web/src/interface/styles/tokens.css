@@ -2,7 +2,7 @@
   --bg: #051e25;
   --surface: #092b33;
   --surface-2: #0c323b;
-  --panel: #0a2a32;
+  --panel: var(--surface); /* one card surface across the app */
   --ink: #f2efe6;
   --muted: #a1bbc1;
   --faint: #76959f;
@@ -20,7 +20,31 @@
   --grade-c: #e5c69d;
   --grade-d: #e7a084;
 
-  --font-mono: ui-monospace, SFMono-Regular, Consolas, monospace;
+  /* categorical series (allocation ring, legends), drawn only from the page palette above,
+     alternating cool and warm so neighbouring slices never blur together */
+  --cat-1: var(--ice);
+  --cat-2: var(--copper);
+  --cat-3: var(--green);
+  --cat-4: var(--logo-copper);
+  --cat-5: var(--grade-c);
+  --cat-6: color-mix(in srgb, var(--ice) 55%, var(--bg));
+  --cat-7: var(--red);
+  --cat-8: var(--muted);
+
+  /* --font-sans (Geist) and --font-mono (Geist Mono) come from next/font in app/layout.tsx */
+  --text-xs: 0.75rem;
+  --text-sm: 0.8125rem;
+  --text-md: 0.875rem;
+  --text-base: 1rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.5rem;
+  --text-2xl: 2.25rem;
+  --text-3xl: clamp(2.5rem, 6vw, 3.5rem);
+  --leading-tight: 1.15;
+  --leading-snug: 1.35;
+  --leading-body: 1.5;
+  --tracking-tight: -0.02em;
+  --tracking-display: -0.035em;
 
   --container: 1456px;
   --nav-h: 72px;
@@ -28,6 +52,7 @@
   --radius-sm: 7px;
   --radius-md: 8px;
   --radius-lg: 20px;
+  --radius-card: 12px;
 
   --space-1: 4px;
   --space-2: 8px;

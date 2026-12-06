@@ -55,6 +55,9 @@ export function TradeTicketContainer({ side, address, symbol, navWad, risk, onIn
     liquidityShort: isLiquidityShort(state),
   });
   const quoteNote = quoteNoteOf(amountIn, state);
+  const rows = quote && !frozen ? quoteRowsOf(quote, minOut, risk.grade) : null;
+  // a ready button names the outcome: what a buy receives, what a sell gives up
+  const outcome = side === 'buy' ? rows && `${rows.receive} ${symbol}` : amountIn !== null && `${formatAmount(amountIn, decimals)} ${symbol}`;
 
   const change = (value: string) => {
     submit.reset();
@@ -71,11 +74,12 @@ export function TradeTicketContainer({ side, address, symbol, navWad, risk, onIn
     <TradeTicket
       title={`${side === 'buy' ? 'Buy' : 'Sell'} ${symbol}`}
       payToken={payToken}
+      receiveToken={side === 'buy' ? symbol : 'USDG'}
       balance={holdings !== null ? `Balance ${formatAmount(holdings, decimals)} ${payToken}` : undefined}
       amount={amount}
       onAmount={change}
       fill={holdings !== null && holdings > 0n ? { half: () => change(fillOf(holdings, 2n, decimals)), max: () => change(fillOf(holdings, 1n, decimals)) } : null}
-      rows={quote && !frozen ? { ...quoteRowsOf(quote, minOut, risk.grade), vsNav: vsNavOf(quote, side, navWad) } : null}
+      rows={rows && quote ? { ...rows, vsBasket: vsNavOf(quote, side, navWad) } : null}
       quoteNote={frozen ? 'Quotes resume when swaps reopen' : quoteNote}
       frozen={
         frozen
@@ -88,7 +92,7 @@ export function TradeTicketContainer({ side, address, symbol, navWad, risk, onIn
       }
       pending={risk.pending && { letter: risk.pending.letter, percent: feeText(risk.pending.feePips), remaining: formatRemaining(risk.pending.remaining), estimate: risk.pending.estimate }}
       capability={gateStateOf(ready.ports.trade.capability('long'), wallet, ready.source)}
-      cta={{ ...cta, busy: submit.busy, onClick: send }}
+      cta={{ ...cta, label: !cta.disabled && outcome ? `${cta.label} ${outcome}` : cta.label, busy: submit.busy, onClick: send }}
       status={submit.status}
       result={
         held !== null && amountIn !== null

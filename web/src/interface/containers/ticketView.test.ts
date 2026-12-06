@@ -64,7 +64,7 @@ describe('quoteNoteOf', () => {
 describe('quoteRowsOf', () => {
   it('formats the four rows with the calibrated fee and the seat recipient', () => {
     const rows = quoteRowsOf(ok('lps'), 79n * 10n ** 15n, { kind: 'graded', notch: 7, letter: 'C' });
-    expect(rows.receive).toBe('0.08 TECH');
+    expect(rows.receive).toBe('0.08');
     expect(rows.fee).toEqual({ letter: 'C', percent: '0.031%', amount: '0.031 USDG', recipient: 'lps' });
     expect(rows.priceImpact).toBe('1.23% · thin liquidity');
     expect(rows.minReceived).toBe('0.079 TECH');
@@ -79,14 +79,14 @@ describe('vsNavOf', () => {
     quote: { ...ok('lps').quote, amountIn: 80n * 10n ** 15n, amountOut: 100_000_000n, tokenIn: tech, tokenOut: usdg },
   };
 
-  it('shows a premium or a discount of the trade price per share against NAV, on either side', () => {
-    expect(vsNavOf(ok('lps'), 'buy', nav(1245))).toBe('+0.4% vs NAV');
-    expect(vsNavOf(ok('lps'), 'buy', nav(1255))).toBe('−0.4% vs NAV');
-    expect(vsNavOf(sell, 'sell', nav(1255))).toBe('−0.4% vs NAV');
-    expect(vsNavOf(sell, 'sell', nav(1250))).toBe('0.0% vs NAV');
+  it('shows a premium or a discount of the trade price per share against the basket value, on either side', () => {
+    expect(vsNavOf(ok('lps'), 'buy', nav(1245))).toBe('0.4% above basket value');
+    expect(vsNavOf(ok('lps'), 'buy', nav(1255))).toBe('0.4% below basket value');
+    expect(vsNavOf(sell, 'sell', nav(1255))).toBe('0.4% below basket value');
+    expect(vsNavOf(sell, 'sell', nav(1250))).toBe('At basket value');
   });
 
-  it('hides when NAV is unknown or zero', () => {
+  it('hides when the basket value is unknown or zero', () => {
     expect(vsNavOf(ok('lps'), 'buy', null)).toBeNull();
     expect(vsNavOf(sell, 'sell', 0n)).toBeNull();
   });

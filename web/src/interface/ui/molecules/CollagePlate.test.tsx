@@ -23,13 +23,13 @@ describe('CollagePlate', () => {
   it('renders decorative, lazy art with the stamp and the basket name', () => {
     const html = renderToStaticMarkup(<CollagePlate symbol="tech" name="Tech" />);
     expect(html).toMatch(/<img[^>]*alt=""[^>]*aria-hidden="true"[^>]*loading="lazy"/);
-    expect(html).toContain('PLATE No. 01 · TECH');
+    expect(html).toContain('Plate 01 · TECH');
     expect(html).toContain('Tech');
   });
 
   it('loads eagerly as the page hero and numbers unknown baskets 00', () => {
     const html = renderToStaticMarkup(<CollagePlate symbol="MOONSHOT" name="MOONSHOT" priority />);
     expect(html).toContain('loading="eager"');
-    expect(html).toContain('PLATE No. 00 · MOONSHOT');
+    expect(html).toContain('Plate 00 · MOONSHOT');
   });
 });

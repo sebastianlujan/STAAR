@@ -1,0 +1,23 @@
+.ring {
+  position: relative;
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+}
+
+.ring svg {
+  position: absolute;
+  inset: 0;
+}
+
+.slice {
+  fill: none;
+  stroke-width: 9;
+}
+
+.center {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  text-align: center;
+}

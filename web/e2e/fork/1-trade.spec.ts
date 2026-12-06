@@ -13,8 +13,8 @@ test('F1 / F2: buy TECH with USDG through the approvals, see it in Portfolio, th
   await page.goto('/app/b/TECH');
   const buy = page.getByRole('complementary', { name: 'Buy TECH ticket' });
   await buy.getByLabel('You pay').fill('10');
-  await expect(buy.getByText(/You'll receive ≈/)).toContainText('TECH');
-  await buy.getByRole('button', { name: 'Buy', exact: true }).last().click();
+  await expect(buy.getByRole('textbox', { name: /^You receive.*TECH$/ })).toHaveValue(/\d/);
+  await buy.getByRole('button', { name: /^Buy [\d.,]+ TECH$/ }).click();
 
   await expect.poll(() => tokenBalance(vault, fork.address), { timeout: 90_000 }).toBeGreaterThan(techBefore);
   expect(await tokenBalance(usdg, fork.address)).toBe(usdgBefore - parseUnits('10', 6));
@@ -30,8 +30,8 @@ test('F1 / F2: buy TECH with USDG through the approvals, see it in Portfolio, th
   const held = await tokenBalance(vault, fork.address);
   await holding.getByRole('link', { name: 'Sell TECH' }).click();
   const sell = page.getByRole('complementary', { name: 'Sell TECH ticket' });
-  await sell.getByRole('button', { name: 'Half' }).click();
-  await sell.getByRole('button', { name: 'Sell', exact: true }).last().click();
+  await sell.getByRole('button', { name: '50%' }).click();
+  await sell.getByRole('button', { name: /^Sell [\d.,]+ TECH$/ }).click();
   await expect.poll(() => tokenBalance(vault, fork.address), { timeout: 90_000 }).toBeLessThan(held);
   expect(await tokenBalance(usdg, fork.address)).toBeGreaterThan(usdgBefore - parseUnits('10', 6));
 });

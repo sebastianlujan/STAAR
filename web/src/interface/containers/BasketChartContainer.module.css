@@ -35,6 +35,11 @@
   cursor: pointer;
 }
 
+.more:hover,
+.expand:hover {
+  border-color: var(--ice);
+}
+
 .more[aria-expanded='true'] {
   border-color: var(--copper);
 }

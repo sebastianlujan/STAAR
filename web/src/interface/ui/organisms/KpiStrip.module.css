@@ -1,24 +1,68 @@
+/* one panel split by hairlines, so the figures read as a single summary rather than a row of cards */
 .strip {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-2);
   margin: 0 0 var(--space-5);
   padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--surface);
   list-style: none;
   font-variant-numeric: tabular-nums;
 }
 
+.strip li {
+  min-width: 0;
+  border: 0 solid var(--line);
+}
+
+/* 2 x 2 on phones: a divider between the columns and between the rows */
+.strip li:nth-child(odd) { border-right-width: 1px; }
+.strip li:nth-child(-n + 2) { border-bottom-width: 1px; }
+
 .strip li > dl {
   height: 100%;
-  padding: var(--space-3);
+  align-content: start;
+  padding: var(--space-4);
+  border: 0;
+  border-radius: 0;
+  background: none;
 }
 
-.strip li:last-child dd:first-of-type {
-  color: var(--muted);
+.strip li > dl > dt {
+  color: var(--faint);
+  font-size: var(--text-xs);
 }
 
-@media (min-width: 720px) {
-  .strip {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+.strip li > dl > dd:first-of-type {
+  font-size: var(--text-lg);
+}
+
+@media (min-width: 900px) {
+  .strip li > dl > dd:first-of-type {
+    font-size: var(--text-xl);
+    white-space: nowrap;
   }
+}
+
+.strip li > dl > dd + dd {
+  overflow: hidden;
+  color: var(--faint);
+  font-size: var(--text-xs);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (min-width: 900px) {
+  .strip {
+    grid-template-columns: none;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+  }
+
+  .strip li { border-width: 0; }
+  .strip li + li { border-left-width: 1px; }
+
+  .strip li > dl { padding: var(--space-4) var(--space-5); }
 }

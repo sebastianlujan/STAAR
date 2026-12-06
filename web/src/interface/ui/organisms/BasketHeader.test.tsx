@@ -20,7 +20,7 @@ describe('BasketHeader', () => {
   it('shows symbol, grade letter, status, NAV, change and age', () => {
     const html = renderToStaticMarkup(<BasketHeader {...props} />);
     expect(html).toContain('<h1>TECH</h1>');
-    expect(html).toContain('aria-label="NAV $900.00"');
+    expect(html).toContain('aria-label="Basket value $900.00"');
     expect(html).toContain('+1.25%');
     expect(html).toContain('Updated 12 min ago');
     expect(html).toContain('Live');

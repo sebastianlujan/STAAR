@@ -4,19 +4,17 @@ import type { ReactNode } from 'react';
 import '@/interface/styles/tokens.css';
 import '@/interface/styles/globals.css';
 
-const serif = localFont({
-  src: '../interface/fonts/NotoSerifDisplay-Regular.woff',
-  weight: '400',
-  display: 'swap',
-  variable: '--font-serif',
-});
 const sans = localFont({
-  src: [
-    { path: '../interface/fonts/OpenSans-Regular.woff', weight: '400' },
-    { path: '../interface/fonts/OpenSans-Semibold.woff', weight: '600' },
-  ],
+  src: '../interface/fonts/Geist-Variable.woff2',
+  weight: '100 900',
   display: 'swap',
   variable: '--font-sans',
+});
+const mono = localFont({
+  src: '../interface/fonts/GeistMono-Regular.woff2',
+  weight: '400',
+  display: 'swap',
+  variable: '--font-mono',
 });
 
 export const metadata: Metadata = {
@@ -30,7 +28,7 @@ export const viewport: Viewport = { viewportFit: 'cover' };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" className={`${serif.variable} ${sans.variable}`}>
+    <html lang="en" className={`${sans.variable} ${mono.variable}`}>
       <body>{children}</body>
     </html>
   );

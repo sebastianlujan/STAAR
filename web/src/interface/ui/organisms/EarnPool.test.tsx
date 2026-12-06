@@ -10,7 +10,7 @@ const props: EarnPoolProps = {
   seated: true,
   metrics: [{ label: 'Fee now', value: 'B · 0.127%' }],
   legs: ['QQQ', 'NVDA'],
-  details: [{ label: 'Pool vs NAV', value: '+0.50%' }],
+  details: [{ label: 'Pool vs basket value', value: '+0.50%' }],
   tab: null,
   onTab: () => undefined,
 };

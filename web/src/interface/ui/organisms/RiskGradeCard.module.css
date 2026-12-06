@@ -2,10 +2,10 @@
   display: flex;
   gap: var(--space-4);
   align-items: center;
-  padding: var(--space-4) var(--space-5);
+  padding: var(--space-5);
   border: 1px solid var(--line);
-  border-radius: var(--radius-md);
-  background: var(--panel);
+  border-radius: var(--radius-card);
+  background: var(--surface);
   font-variant-numeric: tabular-nums;
 }
 
@@ -20,7 +20,7 @@
   gap: var(--space-2);
   align-items: center;
   margin: 0;
-  font-size: 1rem;
+  font-size: var(--text-base);
 }
 
 .facts {
@@ -28,7 +28,7 @@
   flex-wrap: wrap;
   gap: var(--space-1) var(--space-4);
   margin: 0;
-  font-size: 0.8125rem;
+  font-size: var(--text-sm);
 }
 
 .facts div {
@@ -42,7 +42,7 @@
 
 .facts dd {
   margin: 0;
-  font-family: var(--font-mono);
+  font-weight: 500;
 }
 
 .note {

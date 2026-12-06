@@ -1,7 +1,7 @@
 import { Button } from '../atoms/Button';
 import { Label } from '../atoms/Label';
-import { AmountField } from '../molecules/AmountField';
 import { RowList } from '../molecules/RowList';
+import { TokenField } from '../molecules/TokenField';
 import styles from './ShortPreview.module.css';
 
 export type ShortPreviewProps = {
@@ -22,8 +22,10 @@ export function ShortPreview({ symbol, collateral, size, onCollateral, onSize, r
       <span className={styles.tag}>
         <Label kind="Illustrative" />
       </span>
-      <AmountField label="Collateral" unit="USDG" value={collateral} onChange={onCollateral} />
-      <AmountField label="Short size" unit={symbol} value={size} onChange={onSize} />
+      <div className={styles.boxes}>
+        <TokenField label="Collateral" token="USDG" value={collateral} onChange={onCollateral} />
+        <TokenField label="Short size" token={symbol} value={size} onChange={onSize} />
+      </div>
       {rows ? <RowList rows={rows} /> : <p className={styles.note}>{quoteNote}</p>}
       <Button disabled={cta.disabled} onClick={cta.onClick}>
         {cta.label}

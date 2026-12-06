@@ -15,7 +15,8 @@
   align-items: center;
   color: var(--ink);
   min-height: 44px;
-  font: 400 1.125rem/1 var(--font-serif), Georgia, serif;
+  font: 600 var(--text-lg)/1 var(--font-sans), system-ui, sans-serif;
+  letter-spacing: var(--tracking-tight);
   text-decoration: none;
 }
 
@@ -31,7 +32,8 @@
   padding: 0 var(--space-3);
   border-radius: var(--radius-sm);
   color: var(--muted);
-  font: 600 0.9375rem/1 var(--font-sans), system-ui, sans-serif;
+  font: 500 var(--text-md)/1 var(--font-sans), system-ui, sans-serif;
+  transition: color var(--dur-ui) var(--ease-out-expo);
   text-decoration: none;
 }
 
@@ -41,7 +43,7 @@
 }
 
 .link[aria-current='page'] {
-  box-shadow: inset 0 -2px var(--ice);
+  font-weight: 600;
 }
 
 .status {

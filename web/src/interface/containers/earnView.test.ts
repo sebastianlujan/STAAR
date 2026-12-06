@@ -46,13 +46,13 @@ describe('earnPoolOf', () => {
   it('compares the pool price with NAV and gives the narrow add range', () => {
     const props = earnPoolOf({ ...row, navWad: 8n * 10n ** 17n }, 1_000);
     expect(detail(props, 'Pool price')).toBe('1 USDG');
-    expect(detail(props, 'NAV')).toBe('0.80 USD');
-    expect(detail(props, 'Pool vs NAV')).toBe('+25.00%');
+    expect(detail(props, 'Basket value')).toBe('0.80 USD');
+    expect(detail(props, 'Pool vs basket value')).toBe('+25.00%');
     expect(detail(props, 'Tick range (narrow add)')).toBe('-276960 to -275700');
   });
 
   it('says n/a when NAV is unknown', () => {
     const props = earnPoolOf({ ...row, navWad: null }, 1_000);
-    expect([detail(props, 'NAV'), detail(props, 'Pool vs NAV')]).toEqual(['n/a', 'n/a']);
+    expect([detail(props, 'Basket value'), detail(props, 'Pool vs basket value')]).toEqual(['n/a', 'n/a']);
   });
 });

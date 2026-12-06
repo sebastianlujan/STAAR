@@ -18,8 +18,13 @@
   border-radius: var(--radius-sm);
   background: transparent;
   color: var(--muted);
-  font: 600 0.8125rem/1 var(--font-sans), system-ui, sans-serif;
+  font: 500 var(--text-sm)/1 var(--font-sans), system-ui, sans-serif;
   cursor: pointer;
+  transition: color var(--dur-ui) var(--ease-out-expo);
+}
+
+.tab:hover {
+  color: var(--ink);
 }
 
 .tab[aria-pressed='true'] {

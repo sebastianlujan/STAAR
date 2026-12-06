@@ -21,7 +21,8 @@
 }
 
 .nav {
-  font: 400 clamp(2.5rem, 9vw, 4.5rem) / 1 var(--font-mono);
+  font: 600 clamp(2.5rem, 8vw, 4rem) / 1 var(--font-sans), system-ui, sans-serif;
+  letter-spacing: var(--tracking-display);
 }
 
 .meta {
@@ -34,7 +35,7 @@
 }
 
 .change {
-  font-family: var(--font-mono);
+  font-weight: 500;
 }
 
 .change[data-direction='up'] {

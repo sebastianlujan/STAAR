@@ -36,8 +36,8 @@ export function earnPoolOf(row: EarnRow, now: Seconds): Omit<EarnPoolProps, 'tab
     legs: row.legs,
     details: [
       { label: 'Pool price', value: usdg(price) },
-      { label: 'NAV', value: row.navWad === null ? 'n/a' : `${navText(row.navWad)} USD` },
-      { label: 'Pool vs NAV', value: gap === null ? 'n/a' : changeText(gap).text },
+      { label: 'Basket value', value: row.navWad === null ? 'n/a' : `${navText(row.navWad)} USD` },
+      { label: 'Pool vs basket value', value: gap === null ? 'n/a' : changeText(gap).text },
       { label: 'Current tick', value: String(row.pool.tick) },
       { label: 'Tick range (narrow add)', value: `${tickLower} to ${tickUpper}` },
     ],

@@ -6,8 +6,8 @@ import { formatUsd } from '../format';
 export const shortRowsOf = (quote: ShortQuote): [string, string][] => [
   ['Max LTV', `${(quote.maxLtv * 100).toFixed(0)}%`],
   ['Borrow rate', `${(quote.borrowRateApr * 100).toFixed(1)}% APR`],
-  ['Entry NAV', formatUsd(quote.entryNav)],
-  ['Liquidation NAV', formatUsd(quote.liquidationNav)],
+  ['Entry basket value', formatUsd(quote.entryNav)],
+  ['Liquidation basket value', formatUsd(quote.liquidationNav)],
   ['Grade fee', feeText(quote.gradeFee)],
 ];
 

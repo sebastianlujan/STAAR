@@ -11,12 +11,12 @@ describe('DataSourceBadge', () => {
     const labels = (['checking', 'fork-live', 'fork-offline', 'demo'] as BadgeStatus[]).map((status) =>
       renderToStaticMarkup(<DataSourceBadge status={status} />).replace(/<[^>]+>/g, ''),
     );
-    expect(labels).toEqual(['CHECKING', 'FORK LIVE', 'FORK OFFLINE', 'DEMO DATA']);
+    expect(labels).toEqual(['Checking', 'Fork live', 'Fork offline', 'Demo data']);
   });
 
   it('is visible while the source is still being detected', () => {
     const html = renderToStaticMarkup(<ServicesProvider><DataSourceBadgeContainer /></ServicesProvider>);
-    expect(html).toContain('CHECKING');
+    expect(html).toContain('Checking');
   });
 });
 

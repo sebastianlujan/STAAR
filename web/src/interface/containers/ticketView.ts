@@ -80,7 +80,7 @@ export function quoteRowsOf(quote: Extract<SwapQuote, { status: 'ok' }>, minOut:
   const { tokenOut } = quote.quote;
   const impact = `${(Number(quote.impactBps) / 100).toFixed(2)}%${quote.thinLiquidity ? ' · thin liquidity' : ''}`;
   return {
-    receive: `${formatAmount(quote.quote.amountOut, tokenOut.decimals)} ${tokenOut.symbol}`,
+    receive: formatAmount(quote.quote.amountOut, tokenOut.decimals),
     fee: {
       letter: grade.kind === 'graded' ? grade.letter : null,
       percent: feeText(quote.feePips),
@@ -92,14 +92,14 @@ export function quoteRowsOf(quote: Extract<SwapQuote, { status: 'ok' }>, minOut:
   };
 }
 
-// the receive line's "+0.4% vs NAV": USDG is the pay side on a buy and the receive side on a sell
+// the details' "0.4% above basket value": USDG is the pay side on a buy and the receive side on a sell
 export function vsNavOf({ quote }: Extract<SwapQuote, { status: 'ok' }>, side: 'buy' | 'sell', navWad: Wad | null): string | null {
   const [usd, shares] = side === 'buy' ? [quote.tokenIn, quote.tokenOut] : [quote.tokenOut, quote.tokenIn];
   const [usdAmount, shareAmount] = side === 'buy' ? [quote.amountIn, quote.amountOut] : [quote.amountOut, quote.amountIn];
   const bps = vsNavBps(priceToWad(usdAmount, usd.decimals), priceToWad(shareAmount, shares.decimals), navWad);
   if (bps === null) return null;
   const pct = Math.round(bps / 10) / 10;
-  return `${pct > 0 ? '+' : pct < 0 ? '−' : ''}${Math.abs(pct).toFixed(1)}% vs NAV`;
+  return pct === 0 ? 'At basket value' : `${Math.abs(pct).toFixed(1)}% ${pct > 0 ? 'above' : 'below'} basket value`;
 }
 
 export function swapStatusOf(swapping: Swapping): TxStatusProps | null {

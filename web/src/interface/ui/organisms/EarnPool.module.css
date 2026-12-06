@@ -3,8 +3,8 @@
   gap: var(--space-3);
   padding: var(--space-5);
   border: 1px solid var(--line);
-  border-radius: var(--radius-md);
-  background: var(--panel);
+  border-radius: var(--radius-card);
+  background: var(--surface);
   font-variant-numeric: tabular-nums;
 }
 
@@ -34,7 +34,7 @@
 .thesis {
   margin: 0;
   color: var(--muted);
-  font: italic 400 1rem/1.4 var(--font-serif), Georgia, serif;
+  font: 400 var(--text-md)/var(--leading-body) var(--font-sans), system-ui, sans-serif;
 }
 
 .row {
@@ -51,8 +51,8 @@
 
 .row dd {
   margin: 0;
-  font-family: var(--font-mono);
-  font-size: 0.875rem;
+  font-size: var(--text-md);
+  font-weight: 500;
   overflow-wrap: anywhere;
 }
 
@@ -80,7 +80,7 @@
   border: 1px solid var(--line);
   border-radius: var(--radius-lg);
   color: var(--ice);
-  font: 400 0.75rem/1.4 var(--font-mono);
+  font: 500 var(--text-xs)/1.4 var(--font-sans), system-ui, sans-serif;
 }
 
 .details summary {
@@ -105,7 +105,6 @@
 .details summary::after {
   content: '+';
   color: var(--ice);
-  font-family: var(--font-mono);
 }
 
 .details[open] summary::after {
@@ -131,7 +130,7 @@
 
 .details dd {
   margin: 0;
-  font-family: var(--font-mono);
+  font-weight: 500;
   text-align: right;
 }
 

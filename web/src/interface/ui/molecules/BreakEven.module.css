@@ -17,8 +17,7 @@
 .note b,
 .pnl b {
   color: var(--ink);
-  font-family: var(--font-mono);
-  font-weight: 400;
+  font-weight: 500;
 }
 
 .slider {

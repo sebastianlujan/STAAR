@@ -26,6 +26,7 @@ test.describe('Screens', () => {
   test('trade ticket open', async ({ page }, info) => {
     await page.goto(basketPath('TECH'));
     const ticket = await openTicket(page, info, 'Buy');
+    await ticket.getByText(/^Fee .* · Price impact/).click();
     await expect(ticket.getByRole('term').filter({ hasText: 'Min received' })).toBeVisible();
     await page.screenshot({ path: `e2e/screenshots/${info.project.name}-ticket.png`, animations: 'disabled' });
     await ticket.getByRole('button', { name: /^Trade in kind \(mint \/ redeem\)/ }).click();

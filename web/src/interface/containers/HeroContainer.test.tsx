@@ -29,7 +29,7 @@ describe('hero container', () => {
     const data = await loadHeroCard();
     if (data === null) throw new Error('seeded hero card missing');
     const html = renderToStaticMarkup(<HeroCard {...heroCardPropsOf(data, 'live')} />);
-    expect(html).toContain('FORK LIVE');
+    expect(html).toContain('Fork live');
     expect(html).not.toContain('DEMO DATA');
     expect(html).toContain('Live');
   });

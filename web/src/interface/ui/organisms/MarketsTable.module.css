@@ -6,25 +6,72 @@
 .tools {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-4);
+  align-items: center;
+  gap: var(--space-2);
 }
 
 .field {
-  display: grid;
-  gap: var(--space-1);
-  color: var(--muted);
-  font: 600 0.75rem/1 var(--font-sans), system-ui, sans-serif;
+  position: relative;
+  display: flex;
+}
+
+.field:first-child {
+  flex: 1 1 240px;
+  max-width: 360px;
+}
+
+/* the placeholder and the option text carry the meaning on screen; the label stays for assistive tech */
+.field > span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 .field input,
 .field select {
-  min-height: 44px;
+  width: 100%;
+  min-height: 40px;
   padding: 0 var(--space-3);
   border: 1px solid var(--line);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-md);
   background: var(--surface);
   color: var(--ink);
-  font: 400 0.9375rem/1 var(--font-sans), system-ui, sans-serif;
+  font: 400 var(--text-md)/1 var(--font-sans), system-ui, sans-serif;
+  transition: border-color var(--dur-ui) var(--ease-out-expo);
+}
+
+.field input {
+  padding-left: 36px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%2376959f' stroke-width='1.6' stroke-linecap='round'%3E%3Ccircle cx='7' cy='7' r='5'/%3E%3Cpath d='m11 11 3.5 3.5'/%3E%3C/svg%3E");
+  background-position: 12px center;
+  background-repeat: no-repeat;
+}
+
+.field select {
+  padding-right: 36px;
+  appearance: none;
+  cursor: pointer;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='none' stroke='%2376959f' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m3 4.5 3 3 3-3'/%3E%3C/svg%3E");
+  background-position: right 12px center;
+  background-repeat: no-repeat;
+}
+
+.field input::placeholder {
+  color: var(--faint);
+}
+
+.field input:hover,
+.field select:hover {
+  border-color: color-mix(in srgb, var(--ice) 35%, transparent);
+}
+
+.field input:focus-visible,
+.field select:focus-visible {
+  border-color: var(--ice);
+  outline: none;
 }
 
 .table {
@@ -43,9 +90,7 @@
 
 .table thead th {
   color: var(--muted);
-  font: 600 0.75rem/1 var(--font-sans), system-ui, sans-serif;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font: 500 var(--text-sm)/1.2 var(--font-sans), system-ui, sans-serif;
 }
 
 .sort {
@@ -90,7 +135,7 @@ a.symbol {
 }
 
 .num {
-  font-family: var(--font-mono);
+  font-weight: 500;
 }
 
 .empty {

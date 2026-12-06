@@ -4,7 +4,7 @@
   aspect-ratio: 16 / 9;
   overflow: hidden;
   border: 1px solid var(--line);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-card);
   background: var(--surface);
 }
 
@@ -36,19 +36,17 @@
 
 .stamp {
   padding: var(--space-1) var(--space-2);
-  border: 1px solid var(--copper);
   border-radius: var(--radius-sm);
   background: var(--bg);
-  color: var(--copper);
-  font: 600 0.75rem/1 var(--font-mono);
-  letter-spacing: 0.08em;
-  transform: rotate(-2deg);
+  color: var(--muted);
+  font: 500 var(--text-xs)/1 var(--font-sans), system-ui, sans-serif;
 }
 
 .name {
   padding: var(--space-1) var(--space-2);
   background: var(--bg);
   color: var(--ink);
-  font-family: var(--font-serif), Georgia, serif;
-  font-size: 1.25rem;
+  border-radius: var(--radius-sm);
+  font: 600 var(--text-lg)/var(--leading-tight) var(--font-sans), system-ui, sans-serif;
+  letter-spacing: var(--tracking-tight);
 }
