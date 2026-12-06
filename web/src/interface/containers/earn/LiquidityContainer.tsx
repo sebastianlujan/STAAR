@@ -1,21 +1,21 @@
 'use client';
 
 import { useState } from 'react';
-import type { TxResult } from '../../application/ports/capability';
-import type { EarnRow } from '../../application/use-cases/listEarn';
-import { formatAmount } from '../../domain/amount';
-import { MAX_UINT128 } from '../../domain/liquidity';
-import type { Hex } from '../../domain/types';
-import { useServices } from '../ServicesProvider';
-import { LiquidityExitContainer, type LiquidityExit } from './LiquidityExitContainer';
-import { LiquidityForm } from '../ui/organisms/LiquidityForm';
-import { positionItemOf } from './positionView';
+import type { TxResult } from '../../../application/ports/capability';
+import type { EarnRow } from '../../../application/use-cases/listEarn';
+import { formatAmount } from '../../../domain/amount';
+import { MAX_UINT128 } from '../../../domain/liquidity';
+import type { Hex } from '../../../domain/types';
+import { useServices } from '../../ServicesProvider';
+import { LiquidityExitContainer, type LiquidityExit } from '../LiquidityExitContainer';
+import { LiquidityForm } from '../../ui/organisms/earn/LiquidityForm/LiquidityForm';
+import { positionItemOf } from '../positionView';
 import { usePositions } from './usePositions';
 import { RANGES, addOrderOf, addPreviewOf, positionIdOf, rangeNoteOf, type LiquidityDraft } from './liquidityView';
-import { fillOf } from './ticketView';
-import { useGateOf } from './useGateOf';
+import { fillOf } from '../ticketView';
+import { useGateOf } from '../useGateOf';
 import { useLpBalances } from './useLpBalances';
-import { useTxFlow } from './useTxFlow';
+import { useTxFlow } from '../useTxFlow';
 
 async function settled(send: Promise<TxResult>, after: (hash: Hex) => unknown): Promise<TxResult> {
   const result = await send;

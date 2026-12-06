@@ -1,17 +1,17 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import type { EarnRow } from '../../application/use-cases/listEarn';
-import { marketOrder } from '../../domain/basketInfo';
-import { Skeleton } from '../ui/atoms/Skeleton';
-import { EarnPool, type PoolTab } from '../ui/organisms/EarnPool';
-import { TradeTicketDialog } from '../ui/organisms/TradeTicketDialog';
-import { useServices } from '../ServicesProvider';
+import type { EarnRow } from '../../../application/use-cases/listEarn';
+import { marketOrder } from '../../../domain/basketInfo';
+import { Skeleton } from '../../ui/atoms/Skeleton';
+import { EarnPool, type PoolTab } from '../../ui/organisms/earn/EarnPool/EarnPool';
+import { TradeTicketDialog } from '../../ui/organisms/TradeTicketDialog';
+import { useServices } from '../../ServicesProvider';
 import { LiquidityActionContainer } from './LiquidityActionContainer';
 import { LiquidityContainer } from './LiquidityContainer';
 import { earnPoolOf } from './earnView';
-import styles from './EarnContainer.module.css';
-import { useAdvancing, useEarn } from './useEarn';
+import styles from '../EarnContainer.module.css';
+import { useAdvancing, useEarn } from '../useEarn';
 import { usePositions } from './usePositions';
 
 function EarnPoolContainer({ row, focused }: { row: EarnRow; focused: boolean }) {

@@ -1,8 +1,8 @@
-import { formatAmount } from '../../domain/amount';
-import type { PoolSnapshot } from '../../application/ports/pool';
-import { parseAmount } from '../../domain/amount';
-import { isInRange, rangeAround } from '../../domain/liquidity';
-import type { RangeOption } from '../ui/organisms/LiquidityForm';
+import { formatAmount } from '../../../domain/amount';
+import type { PoolSnapshot } from '../../../application/ports/pool';
+import { parseAmount } from '../../../domain/amount';
+import { isInRange, rangeAround } from '../../../domain/liquidity';
+import type { RangeOption } from '../../ui/organisms/earn/LiquidityForm/LiquidityForm';
 
 export const RANGES: readonly (RangeOption & { width: number | null })[] = [
   { value: 'narrow', label: 'Narrow (10 ticks of spacing)', width: 10 },

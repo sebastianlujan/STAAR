@@ -1,9 +1,9 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import type { Address } from '../../domain/types';
-import { useServices } from '../ServicesProvider';
-import { useWalletState } from './useWalletState';
+import type { Address } from '../../../domain/types';
+import { useServices } from '../../ServicesProvider';
+import { useWalletState } from '../useWalletState';
 
 const DEMO_OWNER: Address = '0x0000000000000000000000000000000000000000';
 const NONE = [null, null] as const;

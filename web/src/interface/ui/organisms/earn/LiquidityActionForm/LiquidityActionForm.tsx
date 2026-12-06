@@ -1,8 +1,8 @@
 'use client';
 
 import { useId } from 'react';
-import { Help } from '../atoms/Help';
-import { Button } from '../atoms/Button';
+import { Help } from '../../../atoms/Help';
+import { Button } from '../../../atoms/Button';
 import styles from './LiquidityActionForm.module.css';
 
 export type LiquidityActionFormProps = {

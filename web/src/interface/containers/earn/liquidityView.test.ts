@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { samplePool } from '../../application/testing/fakes';
+import { samplePool } from '../../../application/testing/fakes';
 import { addOrderOf, addPreviewOf, positionIdOf, rangeNoteOf } from './liquidityView';
 
 describe('liquidityView', () => {

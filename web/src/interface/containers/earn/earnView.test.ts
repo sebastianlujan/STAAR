@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { EarnRow } from '../../application/use-cases/listEarn';
+import type { EarnRow } from '../../../application/use-cases/listEarn';
 import { earnPoolOf } from './earnView';
 
 const Q96 = 2n ** 96n;

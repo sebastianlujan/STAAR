@@ -1,10 +1,10 @@
-import type { EarnRow } from '../../application/use-cases/listEarn';
-import { formatAmount } from '../../domain/amount';
-import { feeText } from '../../domain/fee';
-import { rentVested } from '../../domain/seat';
-import type { Seconds } from '../../domain/types';
-import { formatClock } from '../format';
-import type { EarnPoolProps } from '../ui/organisms/EarnPool';
+import type { EarnRow } from '../../../application/use-cases/listEarn';
+import { formatAmount } from '../../../domain/amount';
+import { feeText } from '../../../domain/fee';
+import { rentVested } from '../../../domain/seat';
+import type { Seconds } from '../../../domain/types';
+import { formatClock } from '../../format';
+import type { EarnPoolProps } from '../../ui/organisms/earn/EarnPool/EarnPool';
 
 export function earnPoolOf(row: EarnRow, now: Seconds): Omit<EarnPoolProps, 'onTab' | 'children'> {
   const quote = row.pool.currencies[1];
