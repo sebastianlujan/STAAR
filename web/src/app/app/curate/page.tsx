@@ -1,5 +1,5 @@
-import { CreateBasketContainer } from '@/interface/containers/CreateBasketContainer';
-import { CurateContainer } from '@/interface/containers/CurateContainer';
+import { CreateBasketContainer } from '@/interface/containers/curate/CreateBasketContainer';
+import { CurateContainer } from '@/interface/containers/curate/CurateContainer';
 import { LocalNav, PageHead, SectionTitle, TextLink, ws } from '@/interface/ui/organisms/Workspace';
 
 type CuratePageProps = { searchParams: Promise<{ [key: string]: string | string[] | undefined }> };

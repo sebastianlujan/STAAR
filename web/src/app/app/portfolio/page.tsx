@@ -1,4 +1,4 @@
-import { PortfolioContainer } from '@/interface/containers/PortfolioContainer';
+import { PortfolioContainer } from '@/interface/containers/portfolio/PortfolioContainer';
 
 export default function PortfolioPage() {
   return <PortfolioContainer />;
