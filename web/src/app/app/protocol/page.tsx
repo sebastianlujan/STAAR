@@ -1,7 +1,7 @@
 import { Fragment } from 'react';
-import { ProtocolContainer } from '@/interface/containers/ProtocolContainer';
+import { ProtocolContainer } from '@/interface/containers/protocol/ProtocolContainer';
 import { PageHead, SectionTitle, TextLink, ws } from '@/interface/ui/organisms/Workspace';
-import styles from '@/interface/containers/ProtocolContainer.module.css';
+import styles from '@/interface/containers/protocol/ProtocolContainer.module.css';
 
 const LINES = [
   ['Risk grades', 'Grades describe modeled volatility, not credit quality or expected return. The implemented model can reach eight notches: A, A−, B, B−, C, C−, D and D−.'],

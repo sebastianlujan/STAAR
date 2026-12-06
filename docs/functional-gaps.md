@@ -96,7 +96,7 @@ Tasks 11 to 14 can run in parallel once task 9 lands. After task 9, a user can d
 4. Who seeds the initial liquidity, with how much and over what range, on testnet and on mainnet?
 5. Where should the app, the gateway and the keeper run, and which archive RPC provider is in budget?
 6. Can the testnet gateway allow a range-capped `eth_getLogs`, or should STARR build the indexer from [ADR 0009:59](adr/0009-web-frontend.md)?
-7. "Curator" means the basket creator in [architecture.md:5](architecture.md) but the seat bidder in the app (`W/app/app/curate/page.tsx:7`, `W/interface/ui/organisms/actionItems.ts:41`) and in [pitch.md:37](pitch.md). [flows.md:36](product/flows.md) admits the split. Which name wins: "Creator" for the factory caller, or "Seat holder" in the app?
+7. "Curator" means the basket creator in [architecture.md:5](architecture.md) but the seat bidder in the app (`W/app/app/curate/page.tsx:7`, `W/interface/ui/organisms/landing/actionItems.ts:41`) and in [pitch.md:37](pitch.md). [flows.md:36](product/flows.md) admits the split. Which name wins: "Creator" for the factory caller, or "Seat holder" in the app?
 8. Should #390 (DEFN and HBETA on the fork) be closed? PR #382 already deploys five fork baskets (TECH, MEGA, CHIPS, BALLAST, MOONSHOT), and the web no longer lists DEFN or HBETA.
 9. Should the mainnet keeper reuse `infra/keeper` or keep the forge crontab?
 10. Are Short (#111) and the Token Jar fee ETF (#100) out of scope for "functional"? This report assumes yes.
@@ -125,7 +125,7 @@ Evidence prefixes: `C/` is `contracts/`, `K/` is `infra/keeper/`, `F/` is `ops/f
 | G14 | Contract | The fundamentals reporter and the DD notch are declared but not implemented. | `C/src/interfaces/IStarrRiskOracle.sol:11`, `C/src/contracts/StarrRiskOracle.sol:18`, #19 | minor |
 | G15 | Contract | By design there is no pause, admin or upgrade. A broken feed stops sampling, and the only fix is a redeploy. | [SECURITY.md:9,42](../SECURITY.md), `C/test/unit/Deploy.t.sol:123` | decide |
 | G16 | Contract | Legs are assumed to have 18 decimals, and a feed above 18 decimals panics. Testnet stand-ins copy the mainnet decimals. | `C/src/libraries/NavLib.sol:20`, `C/src/contracts/StarrRiskOracle.sol:135`, `C/script/Testnet.s.sol:130` | minor |
-| G17 | Web | There is no create-basket flow. The factory needs a mined salt; then the pool needs initializing, a poke and liquidity. | `W/interface/ui/organisms/actionItems.ts:43`, `C/src/contracts/StarrBasketFactory.sol:55` | major |
+| G17 | Web | There is no create-basket flow. The factory needs a mined salt; then the pool needs initializing, a poke and liquidity. | `W/interface/ui/organisms/landing/actionItems.ts:43`, `C/src/contracts/StarrBasketFactory.sol:55` | major |
 | G18 | Web | Approvals and the swap run behind one button, with no step list. A mid-plan revert shows only "reverted". | `W/interface/containers/TradeTicketContainer.tsx:59`, `W/infrastructure/fork/sendPlan.ts:14-22` | minor |
 | G19 | Web, ops | There is no history: `eth_getLogs` is blocked and there is no indexer. LP token ids live in `localStorage`, and the grade history is empty. | `F/policy.mjs:7-12`, `F/README.md:91`, `W/infrastructure/browser/positionStore.ts:4`, `W/infrastructure/fork/risk.ts:41` | major |
 | G20 | Web | The "ago" label shows the oldest feed's age, not the last poke. Staleness is a yes/no flag. | `W/application/use-cases/watchBasketNav.ts:17`, `W/application/use-cases/riskView.ts:19` | minor |
