@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import type { StatTileProps } from '../../../molecules/StatTile';
-import { Arrow, ws } from '../../Workspace';
+import { Arrow, ws } from '../../shared/Workspace/Workspace';
 
 export type PoolTab = 'Add' | 'Remove';
 

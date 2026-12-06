@@ -8,7 +8,7 @@ import { useServices } from '../../ServicesProvider';
 import { Button } from '../../ui/atoms/Button';
 import { Skeleton } from '../../ui/atoms/Skeleton';
 import { CreateBasketForm } from '../../ui/organisms/curate/CreateBasketForm/CreateBasketForm';
-import { TradeTicketDialog } from '../../ui/organisms/TradeTicketDialog';
+import { TradeTicketDialog } from '../../ui/organisms/shared/TradeTicketDialog/TradeTicketDialog';
 import { createViewOf, type PickedLeg } from './createView';
 import { useGateOf } from '../shared/useGateOf';
 import { useTxFlow } from '../shared/useTxFlow';

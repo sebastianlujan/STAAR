@@ -3,7 +3,7 @@ import type { Collectable, Holding, Portfolio } from '../../../application/use-c
 import { formatAmount } from '../../../domain/amount';
 import type { Address } from '../../../domain/types';
 import type { DataSource } from '../../composition';
-import type { HoldingRow } from '../../ui/organisms/Portfolio';
+import type { HoldingRow } from '../../ui/organisms/shared/Portfolio/Portfolio';
 
 // demo adapters ignore the owner, so any address reads the demo book
 const DEMO_VIEWER: Address = '0x0000000000000000000000000000000000000000';

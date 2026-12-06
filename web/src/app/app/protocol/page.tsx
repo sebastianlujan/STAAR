@@ -1,6 +1,6 @@
 import { Fragment } from 'react';
 import { ProtocolContainer } from '@/interface/containers/protocol/ProtocolContainer';
-import { PageHead, SectionTitle, TextLink, ws } from '@/interface/ui/organisms/Workspace';
+import { PageHead, SectionTitle, TextLink, ws } from '@/interface/ui/organisms/shared/Workspace/Workspace';
 import styles from '@/interface/containers/protocol/ProtocolContainer.module.css';
 
 const LINES = [

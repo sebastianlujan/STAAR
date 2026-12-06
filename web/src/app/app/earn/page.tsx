@@ -1,5 +1,5 @@
 import { EarnContainer } from '@/interface/containers/earn/EarnContainer';
-import { PageHead, SectionTitle, TextLink, ws } from '@/interface/ui/organisms/Workspace';
+import { PageHead, SectionTitle, TextLink, ws } from '@/interface/ui/organisms/shared/Workspace/Workspace';
 
 type EarnPageProps = { searchParams: Promise<{ [key: string]: string | string[] | undefined }> };
 

@@ -9,7 +9,7 @@ import { useServices } from '../../ServicesProvider';
 import { AssetDetail } from '../../ui/organisms/basket/AssetDetail/AssetDetail';
 import { BasketExplainers } from '../../ui/organisms/basket/BasketExplainers/BasketExplainers';
 import { AnalyticsDialog, type AnalyticsTab } from '../../ui/organisms/basket/AnalyticsDialog/AnalyticsDialog';
-import { ChartDialog } from '../../ui/organisms/ChartDialog';
+import { ChartDialog } from '../../ui/organisms/shared/ChartDialog/ChartDialog';
 import { liveAssetHistory, type AssetHistory } from '../shared/basketModel';
 import { useBasketLegs } from './useBasketLegs';
 import { useLegHistory } from './useLegHistory';

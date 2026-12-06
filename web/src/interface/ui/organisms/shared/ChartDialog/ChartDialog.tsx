@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
-import { Icon } from '../atoms/Icon';
+import { Icon } from '../../../atoms/Icon';
 import styles from './ChartDialog.module.css';
 
 export type ChartDialogProps = { open: boolean; title: string; note: string; eyebrow?: string; onClose: () => void; closeLabel?: string; narrow?: boolean; dismissible?: boolean; review?: boolean; variant?: 'chart' | 'analytics' | 'asset' | 'create' | 'kind' | 'action'; children: ReactNode };

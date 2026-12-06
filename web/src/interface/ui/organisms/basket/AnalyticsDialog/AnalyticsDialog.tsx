@@ -5,9 +5,9 @@ import type { ExplainerView } from '../../../../../domain/explain';
 import { nearestMix, type AssetHistory, type Selection } from '../../../../containers/shared/basketModel';
 import { AssetDetail } from '../AssetDetail/AssetDetail';
 import { BasketExplainers } from '../BasketExplainers/BasketExplainers';
-import { ChartDialog } from '../../ChartDialog';
+import { ChartDialog } from '../../shared/ChartDialog/ChartDialog';
 import { Frontier } from '../Frontier/Frontier';
-import { Arrow } from '../../Workspace';
+import { Arrow } from '../../shared/Workspace/Workspace';
 import styles from './AnalyticsDialog.module.css';
 
 export type AnalyticsTab = 'compare' | 'composition';

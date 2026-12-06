@@ -2,13 +2,13 @@
 
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
-import { Help } from '../atoms/Help';
-import type { GateState } from '../atoms/ComingSoon';
-import { CapabilityGate } from '../molecules/CapabilityGate';
-import { PositionItem, type PositionItemProps } from '../molecules/PositionItem';
-import { TxStatus, type TxStatusProps } from '../molecules/TxStatus';
-import { CollectList, type CollectItem } from './CollectList';
-import { Arrow, ws } from './Workspace';
+import { Help } from '../../../atoms/Help';
+import type { GateState } from '../../../atoms/ComingSoon';
+import { CapabilityGate } from '../../../molecules/CapabilityGate';
+import { PositionItem, type PositionItemProps } from '../../../molecules/PositionItem';
+import { TxStatus, type TxStatusProps } from '../../../molecules/TxStatus';
+import { CollectList, type CollectItem } from '../CollectList/CollectList';
+import { Arrow, ws } from '../Workspace/Workspace';
 import styles from './Portfolio.module.css';
 
 export type HoldingRow = { key: string; symbol: string; balance: string; value: string; href: string };

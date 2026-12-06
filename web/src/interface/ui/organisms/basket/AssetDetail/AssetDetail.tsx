@@ -1,7 +1,7 @@
 import { ASSET_LABEL, assetStats, type AssetHistory } from '../../../../containers/shared/basketModel';
 import styles from './AssetDetail.module.css';
 import { Help } from '../../../atoms/Help';
-import { ws } from '../../Workspace';
+import { ws } from '../../shared/Workspace/Workspace';
 
 const usd = (n: number) => n.toLocaleString('en-US', { style: 'currency', currency: 'USD' });
 
