@@ -1,9 +1,9 @@
 import type { ReactNode } from 'react';
-import { Badge } from '../atoms/Badge';
-import { Difficulty } from '../atoms/Difficulty';
-import { Button } from '../atoms/Button';
-import { StatTile } from '../molecules/StatTile';
-import { TxStatus, type TxStatusProps } from '../molecules/TxStatus';
+import { Badge } from '../../../atoms/Badge';
+import { Difficulty } from '../../../atoms/Difficulty';
+import { Button } from '../../../atoms/Button';
+import { StatTile } from '../../../molecules/StatTile';
+import { TxStatus, type TxStatusProps } from '../../../molecules/TxStatus';
 import styles from './SeatCard.module.css';
 
 export type SeatAction = { label: string; onClick: () => void };

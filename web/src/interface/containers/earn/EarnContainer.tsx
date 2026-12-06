@@ -5,7 +5,7 @@ import type { EarnRow } from '../../../application/use-cases/listEarn';
 import { marketOrder } from '../../../domain/basketInfo';
 import { Skeleton } from '../../ui/atoms/Skeleton';
 import { EarnPool, type PoolTab } from '../../ui/organisms/earn/EarnPool/EarnPool';
-import { TradeTicketDialog } from '../../ui/organisms/TradeTicketDialog';
+import { TradeTicketDialog } from '../../ui/organisms/shared/TradeTicketDialog/TradeTicketDialog';
 import { useServices } from '../../ServicesProvider';
 import { LiquidityActionContainer } from './LiquidityActionContainer';
 import { LiquidityContainer } from './LiquidityContainer';

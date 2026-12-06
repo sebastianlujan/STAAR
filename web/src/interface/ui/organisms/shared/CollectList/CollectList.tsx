@@ -1,7 +1,7 @@
-import { Button } from '../atoms/Button';
-import type { GateState } from '../atoms/ComingSoon';
-import { CapabilityGate } from '../molecules/CapabilityGate';
-import styles from './Portfolio.module.css';
+import { Button } from '../../../atoms/Button';
+import type { GateState } from '../../../atoms/ComingSoon';
+import { CapabilityGate } from '../../../molecules/CapabilityGate';
+import styles from '../Portfolio/Portfolio.module.css';
 
 export type CollectKind = 'owed' | 'refund' | 'fee';
 export type CollectItem = { key: string; kind: CollectKind; action: string; detail: string; gate: GateState; onClick: () => void };

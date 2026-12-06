@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
-import { APP_ROUTES, type AppRoute } from './appRoutes';
+import { APP_ROUTES, type AppRoute } from '../appRoutes';
 import styles from './AppTopBar.module.css';
 
 export type AppTopBarProps = {

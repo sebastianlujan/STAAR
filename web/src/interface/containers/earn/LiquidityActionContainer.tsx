@@ -11,9 +11,9 @@ import { depositEstimate, principalInQuote, splitDepositBudget, withdrawalPlan }
 import { readDeposit, writeDeposit } from '../../../infrastructure/browser/liquidityDepositStore';
 import { readWithdrawal, writeWithdrawal } from '../../../infrastructure/browser/liquidityWithdrawalStore';
 import { useServices } from '../../ServicesProvider';
-import { ChartDialog } from '../../ui/organisms/ChartDialog';
+import { ChartDialog } from '../../ui/organisms/shared/ChartDialog/ChartDialog';
 import { LiquidityActionForm } from '../../ui/organisms/earn/LiquidityActionForm/LiquidityActionForm';
-import { WalletHelp } from '../../ui/organisms/WalletHelp';
+import { WalletHelp } from '../../ui/organisms/shared/WalletHelp/WalletHelp';
 import { useWalletState } from '../shared/useWalletState';
 import { useBalance } from '../shared/useHoldings';
 import { useQuote } from '../shared/useQuote';

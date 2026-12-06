@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { Button } from '../../../atoms/Button';
 import { AmountField } from '../../../molecules/AmountField';
 import { TxStatus, type TxStatusProps } from '../../../molecules/TxStatus';
-import { ChartDialog } from '../../ChartDialog';
+import { ChartDialog } from '../../shared/ChartDialog/ChartDialog';
 import styles from './BidForm.module.css';
 
 export type BidFormProps = {

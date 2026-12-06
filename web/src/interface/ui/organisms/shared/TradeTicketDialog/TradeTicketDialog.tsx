@@ -2,8 +2,8 @@
 
 import Link from 'next/link';
 import { useEffect, useRef, type ReactNode } from 'react';
-import { Button } from '../atoms/Button';
-import { Icon } from '../atoms/Icon';
+import { Button } from '../../../atoms/Button';
+import { Icon } from '../../../atoms/Icon';
 import styles from './TradeTicketDialog.module.css';
 
 export type TxPhase = { kind: 'review' } | { kind: 'pending'; text: string } | { kind: 'success'; text: string | null } | { kind: 'error'; text: string };

@@ -1,7 +1,7 @@
 'use client';
 
-import { ChartDialog } from './ChartDialog';
-import { ws } from './Workspace';
+import { ChartDialog } from '../ChartDialog/ChartDialog';
+import { ws } from '../Workspace/Workspace';
 
 export function WalletHelp({ open, onClose }: { open: boolean; onClose: () => void }) {
   return <ChartDialog open={open} onClose={onClose} title="Connect your account" closeLabel="Close wallet help" narrow note="Your wallet controls every approval and transaction.">

@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { APP_ROUTES, type AppRoute } from './appRoutes';
+import { APP_ROUTES, type AppRoute } from '../appRoutes';
 import styles from './BottomTabs.module.css';
 
 export function BottomTabs({ active }: { active: AppRoute['key'] | null }) {

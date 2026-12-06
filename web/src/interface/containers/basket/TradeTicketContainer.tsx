@@ -8,9 +8,9 @@ import { BASKET_DECIMALS, SLIPPAGE_BPS, formatAmount, parseAmount } from '../../
 import { minOutOf } from '../../../domain/pool';
 import type { Address, Wad } from '../../../domain/types';
 import { useServices } from '../../ServicesProvider';
-import { WalletHelp } from '../../ui/organisms/WalletHelp';
+import { WalletHelp } from '../../ui/organisms/shared/WalletHelp/WalletHelp';
 import { TradeTicket } from '../../ui/organisms/basket/TradeTicket/TradeTicket';
-import { TradeReview, TradeTicketDialog, TxOutcome, type TxPhase } from '../../ui/organisms/TradeTicketDialog';
+import { TradeReview, TradeTicketDialog, TxOutcome, type TxPhase } from '../../ui/organisms/shared/TradeTicketDialog/TradeTicketDialog';
 import { ctaOf, fillOf, freezeReasonOf, heldTextOf, isFrozen, isLiquidityShort, quoteNoteOf, quoteRowsOf, refreshable, vsNavOf } from '../shared/ticketView';
 import { viewerOf } from '../shared/portfolioView';
 import { useBalance, useUsdg } from '../shared/useHoldings';

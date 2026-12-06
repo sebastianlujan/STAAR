@@ -5,7 +5,7 @@ import { BASKET_DECIMALS, formatAmount, parseAmount } from '../../../domain/amou
 import { legAmounts } from '../../../domain/mint';
 import type { Address, Wad } from '../../../domain/types';
 import { useServices } from '../../ServicesProvider';
-import { DialogActions, DialogHead, DialogNote, InKindForm, TradeTicketDialog, TxOutcome } from '../../ui/organisms/TradeTicketDialog';
+import { DialogActions, DialogHead, DialogNote, InKindForm, TradeTicketDialog, TxOutcome } from '../../ui/organisms/shared/TradeTicketDialog/TradeTicketDialog';
 import { ctaOf, heldTextOf } from '../shared/ticketView';
 import { phaseOf } from './TradeTicketContainer';
 import { useBasketLegs } from './useBasketLegs';

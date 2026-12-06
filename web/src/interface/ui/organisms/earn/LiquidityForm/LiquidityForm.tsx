@@ -3,7 +3,7 @@ import { AmountField } from '../../../molecules/AmountField';
 import { CapabilityGate } from '../../../molecules/CapabilityGate';
 import { PositionItem, type PositionItemProps } from '../../../molecules/PositionItem';
 import { TxStatus, type TxStatusProps } from '../../../molecules/TxStatus';
-import { DialogActions, DialogError, DialogHead, DialogNote } from '../../TradeTicketDialog';
+import { DialogActions, DialogError, DialogHead, DialogNote } from '../../shared/TradeTicketDialog/TradeTicketDialog';
 import styles from './LiquidityForm.module.css';
 
 export type RangeOption = { value: string; label: string };

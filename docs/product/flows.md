@@ -231,7 +231,7 @@ flowchart TD
 
 ## IA
 
-Top bar: **Starr** wordmark · Baskets · Portfolio · Earn · Curate · Protocol · network pill · wallet. Mobile bottom tabs mirror it (`web/src/interface/ui/organisms/appRoutes.ts`). The theme is visual only and never names a route or product.
+Top bar: **Starr** wordmark · Baskets · Portfolio · Earn · Curate · Protocol · network pill · wallet. Mobile bottom tabs mirror it (`web/src/interface/ui/organisms/shared/appRoutes.ts`). The theme is visual only and never names a route or product.
 
 | Route | Screen | Status |
 | --- | --- | --- |

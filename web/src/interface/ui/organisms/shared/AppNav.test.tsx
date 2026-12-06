@@ -1,8 +1,8 @@
 import type { ComponentProps } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
-import { AppTopBar } from './AppTopBar';
-import { BottomTabs } from './BottomTabs';
+import { AppTopBar } from './AppTopBar/AppTopBar';
+import { BottomTabs } from './BottomTabs/BottomTabs';
 
 // marks every next/link anchor, so a test can tell client navigation from a plain page load
 vi.mock('next/link', () => ({ default: ({ prefetch: _prefetch, ...props }: ComponentProps<'a'> & { prefetch?: boolean }) => <a data-next-link="" {...props} /> }));
