@@ -10,8 +10,8 @@ import { Skeleton } from '../../ui/atoms/Skeleton';
 import { CreateBasketForm } from '../../ui/organisms/curate/CreateBasketForm/CreateBasketForm';
 import { TradeTicketDialog } from '../../ui/organisms/TradeTicketDialog';
 import { createViewOf, type PickedLeg } from './createView';
-import { useGateOf } from '../useGateOf';
-import { useTxFlow } from '../useTxFlow';
+import { useGateOf } from '../shared/useGateOf';
+import { useTxFlow } from '../shared/useTxFlow';
 
 function CreateSheet({ assets, onClose }: { assets: readonly ListedAsset[]; onClose: () => void }) {
   const services = useServices();

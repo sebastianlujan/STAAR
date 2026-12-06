@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { BASKET, USDG } from '../../application/testing/fakes';
-import { WAD } from '../../domain/wad';
-import type { DataSource } from '../composition';
-import type { Portfolio } from '../../application/use-cases/listPortfolio';
+import { BASKET, USDG } from '../../../application/testing/fakes';
+import { WAD } from '../../../domain/wad';
+import type { DataSource } from '../../composition';
+import type { Portfolio } from '../../../application/use-cases/listPortfolio';
 import { capitalOf, collectRowsOf, holdingRowOf, maskFigures, viewerOf } from './portfolioView';
 
 const SPY = { address: '0x0000000000000000000000000000000000000a01', symbol: 'SPY', decimals: 18 } as const;

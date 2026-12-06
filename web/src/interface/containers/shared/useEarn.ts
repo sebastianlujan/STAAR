@@ -1,8 +1,8 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { watchEarn } from '../../application/use-cases/listEarn';
-import type { Seconds } from '../../domain/types';
+import { watchEarn } from '../../../application/use-cases/listEarn';
+import type { Seconds } from '../../../domain/types';
 import { useWatched } from './useWatched';
 
 export const useEarn = () => useWatched((ports) => watchEarn(ports), 'earn');

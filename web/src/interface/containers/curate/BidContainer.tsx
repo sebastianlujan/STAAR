@@ -6,10 +6,10 @@ import { useServices } from '../../ServicesProvider';
 import { BreakEven } from '../../ui/molecules/BreakEven';
 import { BidForm } from '../../ui/organisms/curate/BidForm/BidForm';
 import { bidViewOf, breakEvenOf, initialBidAmount } from './bidView';
-import { useBalance } from '../useHoldings';
-import { useGateOf } from '../useGateOf';
-import { useTxFlow } from '../useTxFlow';
-import { useWalletState } from '../useWalletState';
+import { useBalance } from '../shared/useHoldings';
+import { useGateOf } from '../shared/useGateOf';
+import { useTxFlow } from '../shared/useTxFlow';
+import { useWalletState } from '../shared/useWalletState';
 import styles from './BidContainer.module.css';
 
 export function BidContainer({ row }: { row: CurateRow }) {

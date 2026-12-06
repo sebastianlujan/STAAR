@@ -4,8 +4,8 @@ import type { ProtocolRow } from '../../../application/use-cases/watchProtocol';
 import { useServices } from '../../ServicesProvider';
 import { KeeperPanel } from '../../ui/organisms/protocol/KeeperPanel/KeeperPanel';
 import { keeperActionsOf } from './keeperView';
-import { useGateOf } from '../useGateOf';
-import { useTxFlow } from '../useTxFlow';
+import { useGateOf } from '../shared/useGateOf';
+import { useTxFlow } from '../shared/useTxFlow';
 
 export function KeeperPanelContainer({ row }: { row: ProtocolRow }) {
   const services = useServices();

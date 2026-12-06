@@ -10,8 +10,8 @@ import { useServices } from '../../ServicesProvider';
 import { LiquidityActionContainer } from './LiquidityActionContainer';
 import { LiquidityContainer } from './LiquidityContainer';
 import { earnPoolOf } from './earnView';
-import styles from '../EarnContainer.module.css';
-import { useAdvancing, useEarn } from '../useEarn';
+import styles from '../shared/EarnContainer.module.css';
+import { useAdvancing, useEarn } from '../shared/useEarn';
 import { usePositions } from './usePositions';
 
 function EarnPoolContainer({ row, focused }: { row: EarnRow; focused: boolean }) {

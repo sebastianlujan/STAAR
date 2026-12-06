@@ -6,12 +6,12 @@ import { legAmounts } from '../../../domain/mint';
 import type { Address, Wad } from '../../../domain/types';
 import { useServices } from '../../ServicesProvider';
 import { DialogActions, DialogHead, DialogNote, InKindForm, TradeTicketDialog, TxOutcome } from '../../ui/organisms/TradeTicketDialog';
-import { ctaOf, heldTextOf } from '../ticketView';
+import { ctaOf, heldTextOf } from '../shared/ticketView';
 import { phaseOf } from './TradeTicketContainer';
 import { useBasketLegs } from './useBasketLegs';
-import { useHoldings } from '../useHoldings';
+import { useHoldings } from '../shared/useHoldings';
 import { useSubmit } from './useSubmit';
-import { useWalletState } from '../useWalletState';
+import { useWalletState } from '../shared/useWalletState';
 
 export type InKindMode = 'mint' | 'redeem';
 export type MintRedeemContainerProps = { open: boolean; mode: InKindMode; onMode: (mode: InKindMode) => void; onClose: () => void; address: Address; symbol: string; navWad: Wad | null };

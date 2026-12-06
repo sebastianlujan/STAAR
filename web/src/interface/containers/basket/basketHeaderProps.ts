@@ -5,7 +5,7 @@ import { basketInfoOf } from '../../../domain/basketInfo';
 import { feeText } from '../../../domain/fee';
 import { directionOf, formatChange, formatRemaining, formatUsd } from '../../format';
 import type { BasketHeaderProps } from '../../ui/organisms/basket/BasketHeader/BasketHeader';
-import { isFrozen } from '../ticketView';
+import { isFrozen } from '../shared/ticketView';
 
 export type Scrub = { point: ChartPoint; range: string };
 

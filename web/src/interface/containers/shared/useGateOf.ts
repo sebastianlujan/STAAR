@@ -1,8 +1,8 @@
 'use client';
 
-import type { Capability } from '../../application/ports/capability';
-import { useServices } from '../ServicesProvider';
-import type { GateState } from '../ui/atoms/ComingSoon';
+import type { Capability } from '../../../application/ports/capability';
+import { useServices } from '../../ServicesProvider';
+import type { GateState } from '../../ui/atoms/ComingSoon';
 import { gateStateOf } from './gateState';
 import { useWalletState } from './useWalletState';
 

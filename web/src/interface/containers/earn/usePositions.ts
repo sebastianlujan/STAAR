@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import type { Position } from '../../../application/ports/pool';
 import type { Address, Hex } from '../../../domain/types';
 import { useServices } from '../../ServicesProvider';
-import { useWalletState } from '../useWalletState';
+import { useWalletState } from '../shared/useWalletState';
 
 export function usePositions(basket: Address) {
   const services = useServices();

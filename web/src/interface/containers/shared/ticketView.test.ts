@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import type { WalletState } from '../../application/ports/wallet';
-import type { SwapQuote } from '../../application/use-cases/quoteSwap';
-import { parseAmount } from '../../domain/amount';
+import type { WalletState } from '../../../application/ports/wallet';
+import type { SwapQuote } from '../../../application/use-cases/quoteSwap';
+import { parseAmount } from '../../../domain/amount';
 import { ctaOf, fillOf, freezeReasonOf, heldTextOf, isFrozen, quoteNoteOf, quoteRowsOf, refreshable, sideOf, swapStatusOf, vsNavOf, type CtaInput } from './ticketView';
 
 const connected: WalletState = { kind: 'connected', address: '0x0000000000000000000000000000000000000001', onForkChain: true };

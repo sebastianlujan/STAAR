@@ -11,13 +11,13 @@ import { useServices } from '../../ServicesProvider';
 import { WalletHelp } from '../../ui/organisms/WalletHelp';
 import { TradeTicket } from '../../ui/organisms/basket/TradeTicket/TradeTicket';
 import { TradeReview, TradeTicketDialog, TxOutcome, type TxPhase } from '../../ui/organisms/TradeTicketDialog';
-import { ctaOf, fillOf, freezeReasonOf, heldTextOf, isFrozen, isLiquidityShort, quoteNoteOf, quoteRowsOf, refreshable, vsNavOf } from '../ticketView';
-import { viewerOf } from '../portfolioView';
-import { useBalance, useUsdg } from '../useHoldings';
-import { useQuote } from '../useQuote';
+import { ctaOf, fillOf, freezeReasonOf, heldTextOf, isFrozen, isLiquidityShort, quoteNoteOf, quoteRowsOf, refreshable, vsNavOf } from '../shared/ticketView';
+import { viewerOf } from '../shared/portfolioView';
+import { useBalance, useUsdg } from '../shared/useHoldings';
+import { useQuote } from '../shared/useQuote';
 import { useSubmit, type Submit } from './useSubmit';
-import { gateStateOf } from '../gateState';
-import { useWalletState } from '../useWalletState';
+import { gateStateOf } from '../shared/gateState';
+import { useWalletState } from '../shared/useWalletState';
 
 const USDG_DECIMALS = 6;
 

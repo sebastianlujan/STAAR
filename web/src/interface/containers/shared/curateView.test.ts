@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { listCurate } from '../../application/use-cases/listCurate';
-import { createFakePorts } from '../../application/testing/fakes';
+import { listCurate } from '../../../application/use-cases/listCurate';
+import { createFakePorts } from '../../../application/testing/fakes';
 import { pickedRow, seatOptionsOf } from './curateView';
 
 describe('basket selector', () => {

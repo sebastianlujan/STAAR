@@ -1,9 +1,9 @@
 'use client';
 
 import { useState } from 'react';
-import type { TxResult } from '../../application/ports/capability';
-import type { TxProgress } from '../../application/ports/wallet';
-import type { TxStatusProps } from '../ui/molecules/TxStatus';
+import type { TxResult } from '../../../application/ports/capability';
+import type { TxProgress } from '../../../application/ports/wallet';
+import type { TxStatusProps } from '../../ui/molecules/TxStatus';
 import { swapStatusOf } from './ticketView';
 import { txStatusOf } from './txView';
 

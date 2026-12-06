@@ -2,7 +2,7 @@ import { BASKET_DECIMALS, formatAmount, parseAmount } from '../../../domain/amou
 import { draftIssues, navPreview, type BasketDraft, type DraftIssue, type ListedAsset } from '../../../domain/create';
 import type { Address } from '../../../domain/types';
 import type { GateState } from '../../ui/atoms/ComingSoon';
-import { assetStats } from '../basketModel';
+import { assetStats } from '../shared/basketModel';
 
 export type PickedLeg = { token: Address; units: string };
 export type CreateInput = { assets: readonly ListedAsset[]; query: string; picked: readonly PickedLeg[]; name: string; symbol: string; gate: GateState; simulated: boolean };

@@ -1,8 +1,8 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import type { WalletState } from '../../application/ports/wallet';
-import { useServices } from '../ServicesProvider';
+import type { WalletState } from '../../../application/ports/wallet';
+import { useServices } from '../../ServicesProvider';
 
 export function useWalletState(): WalletState {
   const services = useServices();

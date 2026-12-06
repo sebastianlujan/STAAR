@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { ServicesProvider } from '../ServicesProvider';
+import { ServicesProvider } from '../../ServicesProvider';
 import { NetworkPillContainer, networkOf } from './NetworkPillContainer';
 
 describe('networkOf', () => {

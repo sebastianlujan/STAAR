@@ -1,12 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { createDemoAdapters } from '../../infrastructure/demo';
-import { createFakePorts } from '../../application/testing/fakes';
-import { watchBasketRisk } from '../../application/use-cases/watchBasketRisk';
+import { createDemoAdapters } from '../../../infrastructure/demo';
+import { createFakePorts } from '../../../application/testing/fakes';
+import { watchBasketRisk } from '../../../application/use-cases/watchBasketRisk';
 import { useWatched } from './useWatched';
 
 const state = vi.hoisted(() => ({ value: {} as unknown, services: {} as unknown, effect: null as (() => unknown) | null }));
 vi.mock('react', async (original) => ({ ...await original<typeof import('react')>(), useState: (initial: unknown) => { state.value = initial; return [initial, (update: unknown) => { state.value = typeof update === 'function' ? update(state.value) : update; }]; }, useEffect: (effect: () => unknown) => { state.effect = effect; } }));
-vi.mock('../ServicesProvider', () => ({ useServices: () => state.services }));
+vi.mock('../../ServicesProvider', () => ({ useServices: () => state.services }));
 
 describe('watch subscription failure', () => {
   beforeEach(() => { state.effect = null; });

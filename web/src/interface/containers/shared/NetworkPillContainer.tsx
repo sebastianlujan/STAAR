@@ -1,9 +1,9 @@
 'use client';
 
 import type { ReactNode } from 'react';
-import type { DataSource } from '../composition';
-import { useServices } from '../ServicesProvider';
-import { Badge } from '../ui/atoms/Badge';
+import type { DataSource } from '../../composition';
+import { useServices } from '../../ServicesProvider';
+import { Badge } from '../../ui/atoms/Badge';
 
 export function networkOf(source: DataSource | null): string | null {
   if (source === null) return null;

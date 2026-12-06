@@ -1,9 +1,9 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import type { WalletState } from '../../application/ports/wallet';
-import type { Address } from '../../domain/types';
-import { useServices } from '../ServicesProvider';
+import type { WalletState } from '../../../application/ports/wallet';
+import type { Address } from '../../../domain/types';
+import { useServices } from '../../ServicesProvider';
 
 export function useHoldings(token: Address | null, wallet: WalletState, refresh: number): bigint | null {
   return useBalance(token, wallet.kind === 'connected' && wallet.onForkChain ? wallet.address : null, refresh);

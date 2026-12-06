@@ -4,7 +4,7 @@ import { useState } from 'react';
 import type { TxResult } from '../../../application/ports/capability';
 import type { TxProgress, TxState } from '../../../application/ports/wallet';
 import type { TxStatusProps } from '../../ui/molecules/TxStatus';
-import { submitStatusOf, type Swapping } from '../ticketView';
+import { submitStatusOf, type Swapping } from '../shared/ticketView';
 
 // done: the write simulated or confirmed, so a post-trade balance can be shown
 export type Submit = { status: TxStatusProps | null; busy: boolean; done: boolean; settled: number; run: (send: (onState: TxProgress) => Promise<TxResult>) => void; reset: () => void };

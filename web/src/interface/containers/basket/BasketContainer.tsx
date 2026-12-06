@@ -16,9 +16,9 @@ import { BasketChartContainer } from './BasketChartContainer';
 import { basketHeaderProps } from './basketHeaderProps';
 import { BasketExplainersContainer } from './BasketExplainersContainer';
 import { TradePanelContainer } from './TradePanelContainer';
-import { isFrozen } from '../ticketView';
+import { isFrozen } from '../shared/ticketView';
 import { useNav, useRisk } from './useBasket';
-import { useWatched } from '../useWatched';
+import { useWatched } from '../shared/useWatched';
 import styles from './BasketContainer.module.css';
 
 // band text per grade letter, read from the domain thresholds (sigma as a WAD)

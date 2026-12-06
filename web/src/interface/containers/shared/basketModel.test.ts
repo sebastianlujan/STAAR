@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import frontierData from '../../infrastructure/model/frontier-data.json';
+import frontierData from '../../../infrastructure/model/frontier-data.json';
 import { assetStats, liveAssetHistory, MODEL, nearestMix, selectedPoint } from './basketModel';
 
 describe('basket comparison model', () => {

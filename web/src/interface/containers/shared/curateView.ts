@@ -1,12 +1,12 @@
-import type { SeatAccount } from '../../application/ports/seat';
-import type { CurateRow } from '../../application/use-cases/listCurate';
-import { formatAmount } from '../../domain/amount';
-import { basketInfoOf } from '../../domain/basketInfo';
-import { feeText } from '../../domain/fee';
-import { AUCTION_SECONDS, EXTENSION_SECONDS, TERM_SECONDS } from '../../domain/seat';
-import type { Address, Seconds } from '../../domain/types';
-import { formatClock } from '../format';
-import type { SeatCardProps } from '../ui/organisms/SeatCard';
+import type { SeatAccount } from '../../../application/ports/seat';
+import type { CurateRow } from '../../../application/use-cases/listCurate';
+import { formatAmount } from '../../../domain/amount';
+import { basketInfoOf } from '../../../domain/basketInfo';
+import { feeText } from '../../../domain/fee';
+import { AUCTION_SECONDS, EXTENSION_SECONDS, TERM_SECONDS } from '../../../domain/seat';
+import type { Address, Seconds } from '../../../domain/types';
+import { formatClock } from '../../format';
+import type { SeatCardProps } from '../../ui/organisms/SeatCard';
 import { shorten } from './walletView';
 
 const RULE = `Bids run ${AUCTION_SECONDS / 60} minutes. A bid in the last ${EXTENSION_SECONDS / 60} minutes extends the auction to ${EXTENSION_SECONDS / 60} minutes after it. Each bid must beat the high bid by 5%.`;

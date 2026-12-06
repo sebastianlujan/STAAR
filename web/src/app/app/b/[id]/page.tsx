@@ -2,7 +2,7 @@ import { notFound } from 'next/navigation';
 import { BasketBySymbolContainer } from '@/interface/containers/basket/BasketBySymbolContainer';
 import { BasketContainer } from '@/interface/containers/basket/BasketContainer';
 import { basketInfoOf } from '@/domain/basketInfo';
-import { sideOf } from '@/interface/containers/ticketView';
+import { sideOf } from '@/interface/containers/shared/ticketView';
 import type { Address } from '@/domain/types';
 
 const isAddress = (value: string): value is Address => /^0x[0-9a-fA-F]{40}$/.test(value);

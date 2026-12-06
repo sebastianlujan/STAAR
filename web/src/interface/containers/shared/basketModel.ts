@@ -1,5 +1,5 @@
-import frontierData from '../../infrastructure/model/frontier-data.json';
-import assetData from '../../infrastructure/model/asset-history.json';
+import frontierData from '../../../infrastructure/model/frontier-data.json';
+import assetData from '../../../infrastructure/model/asset-history.json';
 
 export type ModelPoint = { weights: readonly number[]; expectedReturn: number; volatility: number };
 export type Peer = ModelPoint & { symbol: string };
