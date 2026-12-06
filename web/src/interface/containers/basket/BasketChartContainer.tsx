@@ -17,7 +17,7 @@ import { formatOf, seriesOf, summaryOf } from './chartData';
 import { useAssetHistory, useLegSymbols, useLegUnits } from './BasketExplainersContainer';
 import { useBenchmark } from './useBenchmark';
 import { useHistory } from './useHistory';
-import { useWatched } from '../useWatched';
+import { useWatched } from '../shared/useWatched';
 import styles from './BasketChartContainer.module.css';
 
 const PriceChart = dynamic(() => import('../../ui/organisms/basket/PriceChart/PriceChart').then((m) => m.PriceChart), {

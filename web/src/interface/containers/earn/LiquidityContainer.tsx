@@ -7,15 +7,15 @@ import { formatAmount } from '../../../domain/amount';
 import { MAX_UINT128 } from '../../../domain/liquidity';
 import type { Hex } from '../../../domain/types';
 import { useServices } from '../../ServicesProvider';
-import { LiquidityExitContainer, type LiquidityExit } from '../LiquidityExitContainer';
+import { LiquidityExitContainer, type LiquidityExit } from '../shared/LiquidityExitContainer';
 import { LiquidityForm } from '../../ui/organisms/earn/LiquidityForm/LiquidityForm';
-import { positionItemOf } from '../positionView';
+import { positionItemOf } from '../shared/positionView';
 import { usePositions } from './usePositions';
 import { RANGES, addOrderOf, addPreviewOf, positionIdOf, rangeNoteOf, type LiquidityDraft } from './liquidityView';
-import { fillOf } from '../ticketView';
-import { useGateOf } from '../useGateOf';
+import { fillOf } from '../shared/ticketView';
+import { useGateOf } from '../shared/useGateOf';
 import { useLpBalances } from './useLpBalances';
-import { useTxFlow } from '../useTxFlow';
+import { useTxFlow } from '../shared/useTxFlow';
 
 async function settled(send: Promise<TxResult>, after: (hash: Hex) => unknown): Promise<TxResult> {
   const result = await send;

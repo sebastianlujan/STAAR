@@ -11,12 +11,12 @@ import { OracleHealth } from '../../ui/organisms/protocol/OracleHealth/OracleHea
 import { IntegratorSnippet } from '../../ui/organisms/protocol/IntegratorSnippet/IntegratorSnippet';
 import { KeeperPanelContainer } from './KeeperPanelContainer';
 import { ScenarioSimulatorContainer } from './ScenarioSimulatorContainer';
-import { pickedRow, seatOptionsOf } from '../curateView';
-import picker from '../EarnContainer.module.css';
+import { pickedRow, seatOptionsOf } from '../shared/curateView';
+import picker from '../shared/EarnContainer.module.css';
 import styles from './ProtocolContainer.module.css';
 import { riskOfSnippet } from './integratorSnippet';
 import { healthPropsOf, rungsOf } from './protocolView';
-import { useWatched } from '../useWatched';
+import { useWatched } from '../shared/useWatched';
 
 export function ProtocolContainer() {
   const services = useServices();

@@ -1,9 +1,9 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import type { Ports } from '../../application/ports/ports';
-import type { Watch } from '../../application/ports/capability';
-import { useServices } from '../ServicesProvider';
+import type { Ports } from '../../../application/ports/ports';
+import type { Watch } from '../../../application/ports/capability';
+import { useServices } from '../../ServicesProvider';
 
 export type Watched<T> = { status: 'loading' } | { status: 'ready'; value: T } | { status: 'error' };
 

@@ -5,7 +5,7 @@ import { findBasket } from '../../../domain/basketInfo';
 import { Skeleton } from '../../ui/atoms/Skeleton';
 import type { TradeSide } from '../../ui/organisms/basket/TradeCard/TradeCard';
 import { BasketContainer } from './BasketContainer';
-import { useWatched } from '../useWatched';
+import { useWatched } from '../shared/useWatched';
 
 // the symbol-to-vault map depends on the data source, which is only known in the browser
 export function BasketBySymbolContainer({ symbol, side }: { symbol: string; side?: TradeSide }) {

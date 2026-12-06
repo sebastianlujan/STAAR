@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import type { ExplainerView } from '../../../../../domain/explain';
-import { nearestMix, type AssetHistory, type Selection } from '../../../../containers/basketModel';
+import { nearestMix, type AssetHistory, type Selection } from '../../../../containers/shared/basketModel';
 import { AssetDetail } from '../AssetDetail/AssetDetail';
 import { BasketExplainers } from '../BasketExplainers/BasketExplainers';
 import { ChartDialog } from '../../ChartDialog';

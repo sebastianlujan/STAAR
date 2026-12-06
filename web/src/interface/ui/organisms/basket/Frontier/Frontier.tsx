@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react';
-import { clampMix, LAST_MIX, MODEL, peerOf, selectedPoint, type Selection } from '../../../../containers/basketModel';
+import { clampMix, LAST_MIX, MODEL, peerOf, selectedPoint, type Selection } from '../../../../containers/shared/basketModel';
 import styles from './Frontier.module.css';
 import { Help } from '../../../atoms/Help';
 

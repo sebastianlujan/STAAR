@@ -1,9 +1,9 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import type { DataSource } from '../composition';
-import { useServices } from '../ServicesProvider';
-import { DataSourceBadge, type DataSourceBadgeProps } from '../ui/atoms/DataSourceBadge';
+import type { DataSource } from '../../composition';
+import { useServices } from '../../ServicesProvider';
+import { DataSourceBadge, type DataSourceBadgeProps } from '../../ui/atoms/DataSourceBadge';
 
 export type ForkHealth = 'live' | 'offline';
 

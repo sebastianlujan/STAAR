@@ -1,5 +1,5 @@
-import type { TxState } from '../../application/ports/wallet';
-import type { TxStatusProps } from '../ui/molecules/TxStatus';
+import type { TxState } from '../../../application/ports/wallet';
+import type { TxStatusProps } from '../../ui/molecules/TxStatus';
 
 export function txStatusOf(state: TxState): TxStatusProps | null {
   switch (state.kind) {

@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { quoteShort, type ShortQuoteResult } from '../../../application/use-cases/quoteShort';
 import type { Address } from '../../../domain/types';
 import { useServices } from '../../ServicesProvider';
-import { QUOTE_DEBOUNCE_MS } from '../useQuote';
+import { QUOTE_DEBOUNCE_MS } from '../shared/useQuote';
 
 export type ShortQuoteState = { status: 'idle' } | { status: 'loading' } | { status: 'ready'; result: ShortQuoteResult } | { status: 'error' };
 

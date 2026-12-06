@@ -13,10 +13,10 @@ import { formatAmount } from '../../../domain/amount';
 import { feeText } from '../../../domain/fee';
 import { TERM_SECONDS } from '../../../domain/seat';
 import { BidContainer } from './BidContainer';
-import { accountOf, pickedRow, seatCardOf } from '../curateView';
+import { accountOf, pickedRow, seatCardOf } from '../shared/curateView';
 import { useCurate, useSeatAccount } from './useCurate';
-import { useAdvancing } from '../useEarn';
-import { useTxFlow } from '../useTxFlow';
+import { useAdvancing } from '../shared/useEarn';
+import { useTxFlow } from '../shared/useTxFlow';
 
 function SeatContainer({ row }: { row: CurateRow }) {
   const services = useServices();

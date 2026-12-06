@@ -2,12 +2,12 @@
 
 import { usePathname } from 'next/navigation';
 import { useEffect, useState, type ReactNode } from 'react';
-import { basketInfoOf } from '../../domain/basketInfo';
-import { APP_ROUTES, activeRouteOf } from '../ui/organisms/appRoutes';
-import { AppTopBar, SidebarNetwork } from '../ui/organisms/AppTopBar';
+import { basketInfoOf } from '../../../domain/basketInfo';
+import { APP_ROUTES, activeRouteOf } from '../../ui/organisms/appRoutes';
+import { AppTopBar, SidebarNetwork } from '../../ui/organisms/AppTopBar';
 import { DataSourceBadgeContainer } from './DataSourceBadgeContainer';
 import { NetworkPillContainer } from './NetworkPillContainer';
-import { useServices } from '../ServicesProvider';
+import { useServices } from '../../ServicesProvider';
 import { WalletContainer } from './WalletContainer';
 import styles from './AppShellContainer.module.css';
 

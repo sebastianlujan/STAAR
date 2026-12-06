@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { WalletState } from '../../application/ports/wallet';
-import type { DataSource } from '../composition';
+import type { WalletState } from '../../../application/ports/wallet';
+import type { DataSource } from '../../composition';
 import { gateStateOf } from './gateState';
 
 const fork = { kind: 'fork', chainId: 1, chainName: 'fork', watchHealth: () => () => undefined } satisfies DataSource;

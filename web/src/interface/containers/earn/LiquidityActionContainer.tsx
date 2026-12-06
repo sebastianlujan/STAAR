@@ -14,9 +14,9 @@ import { useServices } from '../../ServicesProvider';
 import { ChartDialog } from '../../ui/organisms/ChartDialog';
 import { LiquidityActionForm } from '../../ui/organisms/earn/LiquidityActionForm/LiquidityActionForm';
 import { WalletHelp } from '../../ui/organisms/WalletHelp';
-import { useWalletState } from '../useWalletState';
-import { useBalance } from '../useHoldings';
-import { useQuote } from '../useQuote';
+import { useWalletState } from '../shared/useWalletState';
+import { useBalance } from '../shared/useHoldings';
+import { useQuote } from '../shared/useQuote';
 import { LiquidityContainer } from './LiquidityContainer';
 
 export function LiquidityActionContainer({ row, mode, positions, onClose, onMint, onComplete }: {

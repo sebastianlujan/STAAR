@@ -8,7 +8,7 @@ import { RangeTabs } from '../../ui/molecules/RangeTabs';
 import { TradeCard, type TradeSide } from '../../ui/organisms/basket/TradeCard/TradeCard';
 import { MintRedeemContainer, type InKindMode } from './MintRedeemContainer';
 import { TradeTicketContainer } from './TradeTicketContainer';
-import { isFrozen } from '../ticketView';
+import { isFrozen } from '../shared/ticketView';
 
 const SIDES = ['Buy', 'Sell'] as const;
 

@@ -1,15 +1,15 @@
-import type { Capability, TxResult } from '../../application/ports/capability';
-import type { TxState, WalletState } from '../../application/ports/wallet';
-import type { SwapQuote } from '../../application/use-cases/quoteSwap';
-import type { RiskView } from '../../application/use-cases/riskView';
-import { BASKET_DECIMALS, formatAmount } from '../../domain/amount';
-import { feeText } from '../../domain/fee';
-import { reasonText, swapsOpen, type FreezeView } from '../../domain/freeze';
-import type { GradeView } from '../../domain/grade';
-import { priceToWad, vsNavBps } from '../../domain/nav';
-import type { Wad } from '../../domain/types';
-import type { QuoteRowsProps } from '../ui/molecules/QuoteRows';
-import type { TxStatusProps } from '../ui/molecules/TxStatus';
+import type { Capability, TxResult } from '../../../application/ports/capability';
+import type { TxState, WalletState } from '../../../application/ports/wallet';
+import type { SwapQuote } from '../../../application/use-cases/quoteSwap';
+import type { RiskView } from '../../../application/use-cases/riskView';
+import { BASKET_DECIMALS, formatAmount } from '../../../domain/amount';
+import { feeText } from '../../../domain/fee';
+import { reasonText, swapsOpen, type FreezeView } from '../../../domain/freeze';
+import type { GradeView } from '../../../domain/grade';
+import { priceToWad, vsNavBps } from '../../../domain/nav';
+import type { Wad } from '../../../domain/types';
+import type { QuoteRowsProps } from '../../ui/molecules/QuoteRows';
+import type { TxStatusProps } from '../../ui/molecules/TxStatus';
 import { txStatusOf } from './txView';
 import type { QuoteState } from './useQuote';
 

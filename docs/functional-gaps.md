@@ -129,7 +129,7 @@ Evidence prefixes: `C/` is `contracts/`, `K/` is `infra/keeper/`, `F/` is `ops/f
 | G18 | Web | Approvals and the swap run behind one button, with no step list. A mid-plan revert shows only "reverted". | `W/interface/containers/basket/TradeTicketContainer.tsx:59`, `W/infrastructure/fork/sendPlan.ts:14-22` | minor |
 | G19 | Web, ops | There is no history: `eth_getLogs` is blocked and there is no indexer. LP token ids live in `localStorage`, and the grade history is empty. | `F/policy.mjs:7-12`, `F/README.md:91`, `W/infrastructure/browser/positionStore.ts:4`, `W/infrastructure/fork/risk.ts:41` | major |
 | G20 | Web | The "ago" label shows the oldest feed's age, not the last poke. Staleness is a yes/no flag. | `W/application/use-cases/watchBasketNav.ts:17`, `W/application/use-cases/riskView.ts:19` | minor |
-| G21 | Web | There are no block explorer links, and `wallet_addEthereumChain` sends none. | `W/interface/containers/txView.ts:4-16`, `W/infrastructure/fork/wallet.ts:61` | minor |
+| G21 | Web | There are no block explorer links, and `wallet_addEthereumChain` sends none. | `W/interface/containers/shared/txView.ts:4-16`, `W/infrastructure/fork/wallet.ts:61` | minor |
 | G22 | Web | Display shortcuts: the market-hours badge ignores DST, so it is wrong in winter, and Earn TVL assumes full range. | `W/domain/time.ts:25`, `W/domain/earn.ts:20` | minor |
 | G23 | Tests | There are no E2E tests: 148 vitest files and no Playwright or Cypress. | `web/vitest.config.ts`; `fd playwright` finds no match | major |
 | G24 | Tests | `Live.s.sol`, `Keeper.s.sol` and `Smoke.s.sol` have no tests, and CI runs only `--match-contract Unit`. | `.github/workflows/ci.yml:60` | major |

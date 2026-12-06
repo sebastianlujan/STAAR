@@ -1,13 +1,13 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import type { Position } from '../../application/ports/pool';
-import type { Address } from '../../domain/types';
-import { withdrawalLiquidity } from '../../domain/withdrawal';
-import { useServices } from '../ServicesProvider';
-import { ChartDialog } from '../ui/organisms/ChartDialog';
-import { TxStatus } from '../ui/molecules/TxStatus';
-import { ws } from '../ui/organisms/Workspace';
+import type { Position } from '../../../application/ports/pool';
+import type { Address } from '../../../domain/types';
+import { withdrawalLiquidity } from '../../../domain/withdrawal';
+import { useServices } from '../../ServicesProvider';
+import { ChartDialog } from '../../ui/organisms/ChartDialog';
+import { TxStatus } from '../../ui/molecules/TxStatus';
+import { ws } from '../../ui/organisms/Workspace';
 import { useTxFlow } from './useTxFlow';
 import { useWalletState } from './useWalletState';
 import styles from './LiquidityExitContainer.module.css';
