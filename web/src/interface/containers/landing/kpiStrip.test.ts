@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { EarnRow } from '../../application/use-cases/listEarn';
-import type { MarketRow } from '../../application/use-cases/listMarkets';
+import type { EarnRow } from '../../../application/use-cases/listEarn';
+import type { MarketRow } from '../../../application/use-cases/listMarkets';
 import { kpiTilesOf } from './kpiStrip';
 
 const basket = (feePips: number) => ({ kind: 'basket', feePips }) as MarketRow;

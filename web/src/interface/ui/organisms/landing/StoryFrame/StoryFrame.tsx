@@ -1,11 +1,11 @@
-import type { GradeView } from '../../../domain/grade';
-import type { Letter } from '../../../domain/types';
-import { GradeRing } from '../atoms/GradeRing';
-import { Badge } from '../atoms/Badge';
-import { FeeExplainer } from '../molecules/FeeExplainer';
-import { FreezeBanner } from '../molecules/FreezeBanner';
-import { PendingUpgradeNote } from '../molecules/PendingUpgradeNote';
-import { StatTile } from '../molecules/StatTile';
+import type { GradeView } from '../../../../../domain/grade';
+import type { Letter } from '../../../../../domain/types';
+import { GradeRing } from '../../../atoms/GradeRing';
+import { Badge } from '../../../atoms/Badge';
+import { FeeExplainer } from '../../../molecules/FeeExplainer';
+import { FreezeBanner } from '../../../molecules/FreezeBanner';
+import { PendingUpgradeNote } from '../../../molecules/PendingUpgradeNote';
+import { StatTile } from '../../../molecules/StatTile';
 import styles from './StoryFrame.module.css';
 
 export type StoryFrameProps = {

@@ -1,10 +1,10 @@
 'use client';
 
-import type { MarketRow } from '../../application/use-cases/listMarkets';
-import { Skeleton } from '../ui/atoms/Skeleton';
-import { KpiStrip } from '../ui/organisms/KpiStrip';
+import type { MarketRow } from '../../../application/use-cases/listMarkets';
+import { Skeleton } from '../../ui/atoms/Skeleton';
+import { KpiStrip } from '../../ui/organisms/landing/KpiStrip/KpiStrip';
 import { kpiTilesOf } from './kpiStrip';
-import { useEarn } from './useEarn';
+import { useEarn } from '../useEarn';
 
 export function KpiStripContainer({ markets }: { markets: readonly MarketRow[] }) {
   const earn = useEarn();

@@ -1,6 +1,6 @@
-import { ComingSoon } from '../atoms/ComingSoon';
-import { Plate } from './Plate';
-import { PROTOCOL_ACTIONS } from './actionItems';
+import { ComingSoon } from '../../../atoms/ComingSoon';
+import { Plate } from '../Plate/Plate';
+import { PROTOCOL_ACTIONS } from '../actionItems';
 import styles from './ProtocolActions.module.css';
 
 export function ProtocolActions() {

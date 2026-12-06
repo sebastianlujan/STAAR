@@ -1,7 +1,7 @@
-import type { HeroCardData } from '../../application/use-cases/heroCard';
-import { changeText, navText } from '../../domain/display';
-import { feeText } from '../../domain/fee';
-import type { HeroCardProps } from '../ui/organisms/HeroCard';
+import type { HeroCardData } from '../../../application/use-cases/heroCard';
+import { changeText, navText } from '../../../domain/display';
+import { feeText } from '../../../domain/fee';
+import type { HeroCardProps } from '../../ui/organisms/landing/HeroCard/HeroCard';
 
 export const heroCardPropsOf = (data: HeroCardData, source: 'demo' | 'live' = 'demo'): HeroCardProps => ({
   symbol: data.symbol,

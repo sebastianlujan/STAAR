@@ -1,13 +1,13 @@
-import type { GradeView } from '../../../domain/grade';
-import { Badge } from '../atoms/Badge';
-import { Constellation, type ConstellationLeg } from '../atoms/Constellation';
-import { GradeRing } from '../atoms/GradeRing';
-import { DataSourceBadge } from '../atoms/DataSourceBadge';
-import { Label } from '../atoms/Label';
-import { Odometer } from '../atoms/Odometer';
-import { StatusPill, type StatusState } from '../atoms/StatusPill';
-import { Sparkline } from '../atoms/Sparkline';
-import { TickerOrb } from '../atoms/TickerOrb';
+import type { GradeView } from '../../../../../domain/grade';
+import { Badge } from '../../../atoms/Badge';
+import { Constellation, type ConstellationLeg } from '../../../atoms/Constellation';
+import { GradeRing } from '../../../atoms/GradeRing';
+import { DataSourceBadge } from '../../../atoms/DataSourceBadge';
+import { Label } from '../../../atoms/Label';
+import { Odometer } from '../../../atoms/Odometer';
+import { StatusPill, type StatusState } from '../../../atoms/StatusPill';
+import { Sparkline } from '../../../atoms/Sparkline';
+import { TickerOrb } from '../../../atoms/TickerOrb';
 import styles from './HeroCard.module.css';
 
 export type HeroCardProps = {

@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { storyOf } from '../../domain/story';
+import { storyOf } from '../../../domain/story';
 import { StoryContainer, stageStepsOf } from './StoryContainer';
 
 const steps = stageStepsOf(storyOf());

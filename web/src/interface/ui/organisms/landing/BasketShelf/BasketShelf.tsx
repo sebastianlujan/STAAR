@@ -1,7 +1,7 @@
 import Link from 'next/link';
-import { Label } from '../atoms/Label';
-import type { ShelfBasket } from '../../containers/shelfBaskets';
-import { Plate } from './Plate';
+import { Label } from '../../../atoms/Label';
+import type { ShelfBasket } from '../../../../containers/landing/shelfBaskets';
+import { Plate } from '../Plate/Plate';
 import styles from './BasketShelf.module.css';
 
 export function BasketShelf({ baskets, demo }: { baskets: readonly ShelfBasket[] | null; demo: boolean }) {

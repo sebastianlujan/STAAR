@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { DEMO_SHELF } from '../../containers/shelfBaskets';
+import { DEMO_SHELF } from '../../../../containers/landing/shelfBaskets';
 import { BasketShelf } from './BasketShelf';
 
 const vault = `0x${'ab'.repeat(20)}` as const;

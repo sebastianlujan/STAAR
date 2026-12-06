@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { HookLifecycle } from './HookLifecycle';
-import { HOOK_ITEMS } from './hookItems';
+import { HOOK_ITEMS } from '../hookItems';
 
 describe('HookLifecycle', () => {
   it('anchors plate IV and every callback as a native details node', () => {

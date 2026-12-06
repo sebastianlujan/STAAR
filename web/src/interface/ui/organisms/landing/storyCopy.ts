@@ -1,4 +1,4 @@
-import type { StoryId } from '../../../domain/story';
+import type { StoryId } from '../../../../domain/story';
 
 export const STORY_COPY: Record<StoryId, { title: string; body: string }> = {
   pain: { title: 'A fixed fee ignores risk', body: 'A basket can be calm one week and wild the next. A fee that never changes charges both the same, so liquidity providers carry the difference.' },

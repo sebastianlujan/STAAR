@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react';
-import { bandOf } from '../../../domain/grade';
-import { calibratedFeeSchedule, feeOf, feeText } from '../../../domain/fee';
-import { GradeBadge } from '../atoms/GradeBadge';
-import { Plate } from './Plate';
+import { bandOf } from '../../../../../domain/grade';
+import { calibratedFeeSchedule, feeOf, feeText } from '../../../../../domain/fee';
+import { GradeBadge } from '../../../atoms/GradeBadge';
+import { Plate } from '../Plate/Plate';
 import styles from './LandingPlates.module.css';
 
 const SAMPLES = [

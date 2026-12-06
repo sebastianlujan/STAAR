@@ -1,6 +1,6 @@
 import styles from './HooksMenu.module.css';
 
-import { HOOK_ITEMS } from './hookItems';
+import { HOOK_ITEMS } from '../hookItems';
 
 export function HooksMenu() {
   return (

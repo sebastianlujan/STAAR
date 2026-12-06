@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { HeroCard, type HeroCardProps } from './HeroCard';
+import { HeroCard, type HeroCardProps } from '../HeroCard/HeroCard';
 import styles from './LiveBasket.module.css';
 
 export function LiveBasket({ card, vault }: { card: HeroCardProps | null; vault: string }) {

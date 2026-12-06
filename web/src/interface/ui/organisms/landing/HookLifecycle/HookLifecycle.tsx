@@ -1,5 +1,5 @@
-import { HOOK_ITEMS } from './hookItems';
-import { Plate } from './Plate';
+import { HOOK_ITEMS } from '../hookItems';
+import { Plate } from '../Plate/Plate';
 import styles from './HookLifecycle.module.css';
 
 export function HookLifecycle() {

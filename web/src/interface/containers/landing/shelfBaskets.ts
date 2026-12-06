@@ -1,4 +1,4 @@
-import { BASKET_INFO, basketInfoOf } from '../../domain/basketInfo';
+import { BASKET_INFO, basketInfoOf } from '../../../domain/basketInfo';
 
 export type ShelfBasket = { key: string; name: string; thesis: string | null; href: string };
 

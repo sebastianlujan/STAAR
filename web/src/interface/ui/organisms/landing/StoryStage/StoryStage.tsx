@@ -1,5 +1,5 @@
-import { StepDots } from '../molecules/StepDots';
-import { StoryFrame, type StoryFrameProps } from './StoryFrame';
+import { StepDots } from '../../../molecules/StepDots';
+import { StoryFrame, type StoryFrameProps } from '../StoryFrame/StoryFrame';
 import styles from './StoryStage.module.css';
 
 export type StoryStageStep = {

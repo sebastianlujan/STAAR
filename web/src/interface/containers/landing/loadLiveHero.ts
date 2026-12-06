@@ -1,7 +1,7 @@
-import { heroCardOf } from '../../application/use-cases/heroCard';
-import { compose, seedOf } from '../composition';
+import { heroCardOf } from '../../../application/use-cases/heroCard';
+import { compose, seedOf } from '../../composition';
 import { heroCardPropsOf } from './heroCardProps';
-import type { HeroCardProps } from '../ui/organisms/HeroCard';
+import type { HeroCardProps } from '../../ui/organisms/landing/HeroCard/HeroCard';
 
 export type LiveHero = { card: HeroCardProps; vault: string };
 
