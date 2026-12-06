@@ -126,7 +126,7 @@ Evidence prefixes: `C/` is `contracts/`, `K/` is `infra/keeper/`, `F/` is `ops/f
 | G15 | Contract | By design there is no pause, admin or upgrade. A broken feed stops sampling, and the only fix is a redeploy. | [SECURITY.md:9,42](../SECURITY.md), `C/test/unit/Deploy.t.sol:123` | decide |
 | G16 | Contract | Legs are assumed to have 18 decimals, and a feed above 18 decimals panics. Testnet stand-ins copy the mainnet decimals. | `C/src/libraries/NavLib.sol:20`, `C/src/contracts/StarrRiskOracle.sol:135`, `C/script/Testnet.s.sol:130` | minor |
 | G17 | Web | There is no create-basket flow. The factory needs a mined salt; then the pool needs initializing, a poke and liquidity. | `W/interface/ui/organisms/landing/actionItems.ts:43`, `C/src/contracts/StarrBasketFactory.sol:55` | major |
-| G18 | Web | Approvals and the swap run behind one button, with no step list. A mid-plan revert shows only "reverted". | `W/interface/containers/TradeTicketContainer.tsx:59`, `W/infrastructure/fork/sendPlan.ts:14-22` | minor |
+| G18 | Web | Approvals and the swap run behind one button, with no step list. A mid-plan revert shows only "reverted". | `W/interface/containers/basket/TradeTicketContainer.tsx:59`, `W/infrastructure/fork/sendPlan.ts:14-22` | minor |
 | G19 | Web, ops | There is no history: `eth_getLogs` is blocked and there is no indexer. LP token ids live in `localStorage`, and the grade history is empty. | `F/policy.mjs:7-12`, `F/README.md:91`, `W/infrastructure/browser/positionStore.ts:4`, `W/infrastructure/fork/risk.ts:41` | major |
 | G20 | Web | The "ago" label shows the oldest feed's age, not the last poke. Staleness is a yes/no flag. | `W/application/use-cases/watchBasketNav.ts:17`, `W/application/use-cases/riskView.ts:19` | minor |
 | G21 | Web | There are no block explorer links, and `wallet_addEthereumChain` sends none. | `W/interface/containers/txView.ts:4-16`, `W/infrastructure/fork/wallet.ts:61` | minor |
@@ -161,8 +161,8 @@ Evidence prefixes: `C/` is `contracts/`, `K/` is `infra/keeper/`, `F/` is `ops/f
 | `W/domain/earn.ts:20` | Full-range virtual reserves. | G22 |
 | `W/infrastructure/demo/market.ts:44` | Fixed idiosyncratic volatility (demo only). | none |
 | `W/infrastructure/demo/pool.ts:9` | Float price math (demo only). | none |
-| `W/interface/containers/TradeTicketContainer.tsx:59` | One CTA for the whole plan. | G18 |
-| `W/interface/containers/BasketChartContainer.tsx:32` | Only the first three legs are charted. | minor |
+| `W/interface/containers/basket/TradeTicketContainer.tsx:59` | One CTA for the whole plan. | G18 |
+| `W/interface/containers/basket/BasketChartContainer.tsx:32` | Only the first three legs are charted. | minor |
 
 There is also a stale test comment at `C/test/unit/oracle/Registry.t.sol:145` ("sampling itself is not implemented yet").
 
@@ -175,7 +175,7 @@ There is also a stale test comment at `C/test/unit/oracle/Registry.t.sol:145` ("
 | [architecture.md:85](architecture.md) | Notch 0..11 | Only 8 notches are reachable (G13). |
 | [architecture.md:91-93](architecture.md) | "No `web/` API exists yet"; a planned API | The app reads the chain directly. `W/app/api` does not exist, and ADR 0005:7,40 still describes the route. |
 | [product/flows.md:17](product/flows.md) | Claiming owed legs is "Adapter only, no screen". | Portfolio claims them: `W/interface/containers/portfolio/PortfolioContainer.tsx:50`. |
-| [product/flows.md:240-242](product/flows.md) | The Trade card, `?side=sell` and Portfolio are "Planned". | `W/app/app/portfolio/page.tsx`, `W/interface/containers/TradePanelContainer.tsx` |
+| [product/flows.md:240-242](product/flows.md) | The Trade card, `?side=sell` and Portfolio are "Planned". | `W/app/app/portfolio/page.tsx`, `W/interface/containers/basket/TradePanelContainer.tsx` |
 | [product/flows.md:223](product/flows.md) | Settle is in the keeper panel. | Settle is on the seat card only: `W/interface/containers/curate/CurateContainer.tsx:29`. |
 | [frontend.md:197](frontend.md), [product/flows.md:144](product/flows.md) | The fork's vault lacked `claim` on 2026-12-02, so the app reports claim as unavailable. | The app now hard-codes `claimDeployed: true` (`W/infrastructure/fork/index.ts:62`) and the vault has `claim` (`C/src/contracts/StarrBasketVault.sol:79`). Whether the running fork has it is **To verify**. |
 | [live.md:44](live.md) | 36 feeds, from 35 assets | `Deploy.sol` registers 34 assets, so there are 35 feeds. |

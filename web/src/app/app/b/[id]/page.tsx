@@ -1,6 +1,6 @@
 import { notFound } from 'next/navigation';
-import { BasketBySymbolContainer } from '@/interface/containers/BasketBySymbolContainer';
-import { BasketContainer } from '@/interface/containers/BasketContainer';
+import { BasketBySymbolContainer } from '@/interface/containers/basket/BasketBySymbolContainer';
+import { BasketContainer } from '@/interface/containers/basket/BasketContainer';
 import { basketInfoOf } from '@/domain/basketInfo';
 import { sideOf } from '@/interface/containers/ticketView';
 import type { Address } from '@/domain/types';
