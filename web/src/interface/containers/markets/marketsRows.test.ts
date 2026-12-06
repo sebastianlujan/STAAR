@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { listMarkets } from '../../application/use-cases/listMarkets';
-import { createFakePorts } from '../../application/testing/fakes';
+import { listMarkets } from '../../../application/use-cases/listMarkets';
+import { createFakePorts } from '../../../application/testing/fakes';
 import { toTableRow } from './marketsRows';
 
 describe('toTableRow', () => {

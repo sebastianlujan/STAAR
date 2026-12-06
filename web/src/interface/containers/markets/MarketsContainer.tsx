@@ -1,9 +1,9 @@
 'use client';
 
 import { useState } from 'react';
-import { DEFAULT_QUERY, arrangeMarkets, type MarketsQuery, type SortKey } from '../../application/use-cases/marketsView';
-import { Skeleton } from '../ui/atoms/Skeleton';
-import { MarketsTable } from '../ui/organisms/MarketsTable';
+import { DEFAULT_QUERY, arrangeMarkets, type MarketsQuery, type SortKey } from '../../../application/use-cases/marketsView';
+import { Skeleton } from '../../ui/atoms/Skeleton';
+import { MarketsTable } from '../../ui/organisms/markets/MarketsTable/MarketsTable';
 import { toTableRow } from './marketsRows';
 import { useMarkets } from './useMarkets';
 

@@ -1,8 +1,8 @@
-import type { MarketRow } from '../../application/use-cases/listMarkets';
-import { basketInfoOf, orderAssets } from '../../domain/basketInfo';
-import { feeText } from '../../domain/fee';
-import { formatUsd } from '../format';
-import type { MarketsTableRow } from '../ui/organisms/MarketsTable';
+import type { MarketRow } from '../../../application/use-cases/listMarkets';
+import { basketInfoOf, orderAssets } from '../../../domain/basketInfo';
+import { feeText } from '../../../domain/fee';
+import { formatUsd } from '../../format';
+import type { MarketsTableRow } from '../../ui/organisms/markets/MarketsTable/MarketsTable';
 
 export function toTableRow(row: MarketRow): MarketsTableRow {
   if (row.kind === 'unreadable') return { kind: 'unreadable', key: row.address, symbol: row.symbol };

@@ -1,8 +1,8 @@
 import Link from 'next/link';
-import type { MarketCategory } from '../../../domain/basketInfo';
-import { Help } from '../atoms/Help';
-import type { GradeView } from '../../../domain/grade';
-import { StatusPill, type StatusState } from '../atoms/StatusPill';
+import type { MarketCategory } from '../../../../../domain/basketInfo';
+import { Help } from '../../../atoms/Help';
+import type { GradeView } from '../../../../../domain/grade';
+import { StatusPill, type StatusState } from '../../../atoms/StatusPill';
 import styles from './MarketsTable.module.css';
 
 type SortKey = 'reference' | 'symbol' | 'nav' | 'fee';
