@@ -1,167 +1,209 @@
-.grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-6);
-  align-items: start;
-  margin-top: var(--space-6);
-}
-
-@media (max-width: 959px) {
-  .grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
 .panel {
-  display: grid;
-  gap: var(--space-3);
-  align-content: start;
-  padding: var(--space-5);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-md);
-  background: var(--surface);
+  margin-top: 34px;
 }
 
-.panel h2 {
+.head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+  margin-bottom: 20px;
+}
+
+.head h2 {
   margin: 0;
-  font-size: 1.125rem;
-}
-
-.panel h3 {
-  margin: var(--space-3) 0 0;
-  font-size: 0.9375rem;
-}
-
-.note {
-  margin: 0;
-  color: var(--muted);
-  font-size: 0.8125rem;
+  font: 600 18px/1.35 var(--font-sans), system-ui, sans-serif;
+  letter-spacing: -0.3px;
+  color: var(--ink);
 }
 
 .legend {
   display: flex;
-  gap: var(--space-4);
+  align-items: center;
+  gap: 15px;
   margin: 0;
   color: var(--muted);
-  font-size: 0.8125rem;
+  font-size: 10px;
+}
+
+.legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
 }
 
 .legend span::before {
   content: '';
-  display: inline-block;
-  width: 10px;
-  height: 10px;
-  margin-right: var(--space-2);
-  border-radius: 2px;
+  width: 12px;
+  height: 3px;
+  background: var(--ice);
+}
+
+.legend span[data-kind='risk']::before {
   background: var(--copper);
 }
 
-.legend [data-kind='weight']::before {
-  opacity: 0.4;
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
 }
 
-.rows,
-.fees {
-  display: grid;
-  gap: var(--space-2);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  font-size: 0.875rem;
+.table th {
+  height: 40px;
+  border-bottom: 1px solid var(--line);
+  color: var(--quiet);
+  font-size: 10px;
+  font-weight: 400;
+  letter-spacing: 0.06em;
+  text-align: left;
+  text-transform: uppercase;
 }
 
-.rows li {
-  display: grid;
-  grid-template-columns: 4.5rem minmax(0, 1fr) 8.5rem;
-  gap: var(--space-3);
-  align-items: center;
+.table td {
+  padding: 17px 0;
+  border-bottom: 1px solid var(--line);
+  vertical-align: middle;
 }
 
-.bars {
-  display: grid;
-  gap: 2px;
-}
-
-.bars i,
-.track i {
-  display: block;
-  height: 6px;
-  border-radius: 0 3px 3px 0;
-  background: var(--copper);
-}
-
-.bars [data-kind='weight'] {
-  opacity: 0.4;
-}
-
-.num {
-  color: var(--muted);
-  font-family: var(--font-mono);
-  font-size: 0.8125rem;
+.table .right {
   text-align: right;
+}
+
+.asset {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 42px;
+}
+
+.asset strong {
+  font-weight: 600;
+}
+
+.dot {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: #15313a;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.bar {
+  width: 22%;
+  padding-left: 18px;
+}
+
+.bar > span {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.bar i {
+  display: block;
+  width: 70px;
+  height: 3px;
+  background: #15343d;
+}
+
+.bar b {
+  display: block;
+  height: 3px;
+  background: var(--ice);
+}
+
+.bar[data-kind='risk'] b {
+  background: var(--copper);
+}
+
+.foot {
+  margin: 0;
+  padding-top: 12px;
+  color: var(--quiet);
+  font-size: 10px;
+  line-height: 1.7;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
   white-space: nowrap;
 }
 
-.facts {
-  display: grid;
-  gap: var(--space-2);
-  margin: 0;
-  font-size: 0.875rem;
-}
-
-.facts div {
-  display: flex;
-  justify-content: space-between;
-}
-
-.facts dt {
-  color: var(--muted);
-}
-
-.facts dd {
-  margin: 0;
-  font-family: var(--font-mono);
-}
-
-.fees li {
-  display: grid;
-  grid-template-columns: 2rem minmax(0, 1fr) 15.5rem;
-  gap: var(--space-3);
-  align-items: center;
-}
-
-.track {
-  display: block;
-}
-
-.track i {
-  background: var(--faint);
-  opacity: 0.55;
-}
-
-.fees [data-applied='true'] .track i {
-  background: var(--ice);
-  opacity: 1;
-}
-
-.fees [data-applied='true'] {
-  color: var(--ice);
-}
-
-.fees [data-planned='true'] {
-  color: var(--faint);
-}
-
-.fees [data-planned='true'] .track i {
-  opacity: 0.2;
-}
-
-@media (max-width: 559px) {
-  .fees li {
-    grid-template-columns: 2rem minmax(0, 1fr) 9rem;
+@media (max-width: 719px) {
+  .head h2 {
+    font-size: 16px;
   }
 
-  .fees .num {
-    white-space: normal;
+  .bar {
+    width: 25%;
+    padding-left: 9px;
+  }
+
+  .bar i {
+    display: none;
   }
 }
+
+.open {
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.chevron {
+  margin-left: auto;
+  color: var(--quiet);
+  font-size: 11px;
+}
+
+.table tr[data-open='true'] {
+  cursor: pointer;
+}
+
+.table tr[data-open='true']:hover td {
+  background: var(--surface-2);
+}
+
+.titleButton { display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 6px 0; border: 0; background: none; color: var(--ink); font: inherit; letter-spacing: inherit; text-align: left; cursor: pointer; }
+.titleButton:hover { color: var(--ice); }
+.titleButton svg { color: var(--quiet); }
+.assetName { display: block; margin-top: 2px; color: var(--quiet); font-size: 10px; }
+.asset { min-height: 42px; }
+.table th { white-space: normal; }
+.table th > span { vertical-align: middle; }
+@media (max-width: 760px) {
+  .panel { margin-top: 28px; }
+  .head { align-items: flex-start; gap: 12px; }
+  .legend { flex-direction: column; align-items: flex-end; gap: 3px; }
+  .asset { gap: 8px; }
+  .assetName { font-size: 9px; }
+  .dot { width: 23px; height: 23px; flex-shrink: 0; }
+  .chevron { padding-right: 4px; }
+  .table th { font-size: 10px; }
+  .table .bar { padding-left: 9px; }
+}
+
+.panel[data-composition='true'] { margin-top: 0; }
+.panel[data-composition='true'] .head h2 { font-size: 14px; line-height: 1.5; }
+.panel[data-composition='true'] .head { margin-bottom: 20px; }
+.panel[data-composition='true'] .foot { margin: 15px 0; }
+.symbol { color: var(--muted); font-size: 12px; }
+.intro { margin: -10px 0 14px; font-size: 11px; line-height: 1.7; color: var(--muted); }
+
+@media (max-width: 980px), (pointer: coarse) { .asset, .titleButton { min-height: 44px; } }
+.panel[data-composition='true'] .asset { min-height: 42px; }

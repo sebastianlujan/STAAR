@@ -12,3 +12,30 @@
   font-size: 0.75rem;
   max-width: 16rem;
 }
+
+.wallet {
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  margin-right: 6px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+@media (max-width: 760px) {
+  .controls {
+    gap: var(--space-2);
+  }
+
+  .note {
+    max-width: 9rem;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+}
+
+.controls > button:last-child { min-height: 44px; padding: 10px 16px; border: 1px solid var(--line); border-radius: 6px; font-size: 12px; }

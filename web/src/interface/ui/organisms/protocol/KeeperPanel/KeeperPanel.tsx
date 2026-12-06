@@ -4,12 +4,12 @@ import { TxStatus, type TxStatusProps } from '../../../molecules/TxStatus/TxStat
 import styles from './KeeperPanel.module.css';
 
 export type KeeperAction = { name: 'sample' | 'poke' | 'drip'; title: string; status: string; button: { label: string; onClick: () => void; disabled: boolean } | null; hint?: string };
-export type KeeperPanelProps = { actions: readonly KeeperAction[]; rewards: GateState; busy: boolean; tx: TxStatusProps | null };
+export type KeeperPanelProps = { symbol: string; actions: readonly KeeperAction[]; rewards: GateState; busy: boolean; tx: TxStatusProps | null };
 
-export function KeeperPanel({ actions, rewards, busy, tx }: KeeperPanelProps) {
+export function KeeperPanel({ symbol, actions, rewards, busy, tx }: KeeperPanelProps) {
   return (
-    <section className={styles.section} aria-label="Keeper functions">
-      <h2>Keeper functions</h2>
+    <section className={styles.section} aria-label={`${symbol} keeper functions`}>
+      <h2>{symbol} keeper functions</h2>
       <p className={styles.note}>Anyone can call these. They keep the grade fresh and the rent flowing.</p>
       <ul className={styles.list}>
         {actions.map(({ name, title, status, button, hint }) => (

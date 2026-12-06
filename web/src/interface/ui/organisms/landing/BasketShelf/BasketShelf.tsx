@@ -1,44 +1,29 @@
 import Link from 'next/link';
-import { calibratedFeeSchedule, feeOf, feeText } from '../../../../../domain/fee';
-import { GradeBadge } from '../../../atoms/GradeBadge/GradeBadge';
-import { ComingSoon } from '../../../atoms/ComingSoon/ComingSoon';
 import { Label } from '../../../atoms/Label/Label';
 import type { ShelfBasket } from '../../../../containers/landing/shelfBaskets';
 import { Plate } from '../Plate/Plate';
 import styles from './BasketShelf.module.css';
 
-const ILLUSTRATIVE = [
-  { symbol: 'DEFN', notch: 1, letter: 'A' },
-  { symbol: 'HBETA', notch: 10, letter: 'D' },
-] as const;
-
-export function BasketShelf({ baskets }: { baskets: readonly ShelfBasket[] | null }) {
+export function BasketShelf({ baskets, demo }: { baskets: readonly ShelfBasket[] | null; demo: boolean }) {
   return (
     <Plate index={6} numeral="VI" title="The shelf.">
-      <p>Each basket is its own token and its own pool. The baskets on the connected fork are live; the others show the range of grades and are not built yet.</p>
+      <p>Each basket is its own token and its own pool, and each gets its own grade.</p>
+      {demo ? (
+        <p className={styles.note}>
+          <Label kind="DEMO DATA" /> No fork is connected, so these are the demo baskets.
+        </p>
+      ) : null}
       <ul className={styles.list}>
         {baskets?.map((basket) => (
-          <li key={basket.vault} className={styles.row}>
+          <li key={basket.key} className={styles.row}>
             <span className={styles.symbol}>{basket.name}</span>
-            <span className={styles.meta}>Live on the fork</span>
-            <Link className={styles.link} href={`/app/b/${basket.vault}`}>
-              Buy and sell
+            <span className={styles.meta}>{basket.thesis ?? 'Live on the fork'}</span>
+            <Link className={styles.link} href={basket.href}>
+              {demo ? 'Open the demo' : 'Buy and sell'}
             </Link>
           </li>
         ))}
-        {ILLUSTRATIVE.map(({ symbol, notch, letter }) => (
-          <li key={symbol} className={styles.row}>
-            <span className={styles.symbol}>{symbol}</span>
-            <span className={styles.meta}>
-              <GradeBadge grade={{ kind: 'graded', notch, letter }} /> grade fee {feeText(feeOf(calibratedFeeSchedule, notch))}
-            </span>
-            <span className={styles.tags}>
-              <Label kind="Illustrative" /> <ComingSoon capability="comingSoon" />
-            </span>
-          </li>
-        ))}
       </ul>
-      {baskets?.length === 0 ? <p className={styles.note}>Connect to the fork to see its live baskets here.</p> : null}
     </Plate>
   );
 }

@@ -7,7 +7,7 @@ const example: unknown = JSON.parse(readFileSync(new URL('../../../ops/fork/conf
 const A = (n: number): Address => `0x${n.toString(16).padStart(40, '0')}`;
 const withBasket = (patch: Record<string, unknown>) => {
   const raw = structuredClone(example) as { baskets: Record<string, unknown>[] };
-  Object.assign(raw.baskets[0] ?? {}, patch);
+  for (const basket of raw.baskets) Object.assign(basket, patch);
   return raw;
 };
 const parsed = (raw: unknown): ForkConfig => {
@@ -23,6 +23,12 @@ const deployed = (): ForkConfig => ({
 describe('parseConfig', () => {
   it('accepts the example config', () => {
     expect(parseConfig(example)).toMatchObject({ ok: true, config: { chainId: 466399, rpc: '/rpc' } });
+  });
+
+  it('keeps the market feed, and does without one', () => {
+    expect(parseConfig({ ...(example as object), marketFeed: '0x319724394D3A0e3669269846abE664Cd621f9f6A' })).toMatchObject({ ok: true, config: { marketFeed: '0x319724394D3A0e3669269846abE664Cd621f9f6A' } });
+    const { marketFeed: _feed, ...rest } = example as Record<string, unknown>;
+    expect(parseConfig(rest).ok).toBe(true);
   });
 
   it('reports a missing field', () => {
@@ -57,6 +63,16 @@ describe('isComplete', () => {
     expect(isComplete({ ...config, baskets: [{ ...basket, hook: A(0) }] })).toBe(false);
     expect(isComplete({ ...config, oracle: A(0) })).toBe(false);
     expect(isComplete({ ...config, baskets: [] })).toBe(false);
+  });
+
+  it('needs every basket to share the singleton hook and seat', () => {
+    const config = deployed();
+    const [basket] = config.baskets;
+    if (!basket) throw new Error('missing basket');
+    const second = { ...basket, vault: A(9) };
+    expect(isComplete({ ...config, baskets: [basket, second] })).toBe(true);
+    expect(isComplete({ ...config, baskets: [basket, { ...second, hook: A(8) }] })).toBe(false);
+    expect(isComplete({ ...config, baskets: [basket, { ...second, seat: A(8) }] })).toBe(false);
   });
 });
 

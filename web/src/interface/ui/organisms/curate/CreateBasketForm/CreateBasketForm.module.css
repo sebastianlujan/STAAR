@@ -1,0 +1,39 @@
+.form { display: grid; gap: 14px; font-size: 12px; }
+.field { display: grid; gap: 8px; min-width: 0; color: var(--muted); font-size: 12px; }
+.field input, .legs input { width: 100%; min-width: 0; min-height: 44px; padding: 12px; border: 1px solid #3b5d66; border-radius: 5px; background: #061f27; color: var(--ink); font: 400 14px/1.5 var(--font-sans), sans-serif; }
+.field input:focus-visible, .legs input:focus-visible { border-color: var(--ice); }
+.names { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 18px; }
+.fieldLabel { display: flex; justify-content: space-between; gap: 12px; margin-top: 9px; color: var(--muted); font-size: 11px; }
+.options, .legs { list-style: none; margin: 0; padding: 0; }
+.options { max-height: 220px; overflow-y: auto; border-top: 1px solid var(--line); }
+.options li { display: flex; align-items: center; gap: 14px; padding: 11px 3px; border-bottom: 1px solid var(--line); }
+.options li > div:first-child { flex: 1; min-width: 0; }
+.options strong { font-size: 12px; }
+.assetName { display: block; margin-top: 2px; color: var(--quiet); font-size: 10px; }
+.registryPrice { color: var(--muted); font-size: 11px; white-space: nowrap; }
+.options button { min-height: 44px; min-width: 58px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 6px; background: transparent; color: var(--ink); font: inherit; cursor: pointer; }
+.legs li { display: grid; grid-template-columns: minmax(80px, 1fr) 125px 44px; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.legs input { padding: 9px 10px; font-size: 12px; }
+.remove { display: grid; place-items: center; min-width: 44px; min-height: 44px; padding: 0; border: 0; background: none; color: var(--quiet); cursor: pointer; }
+.nav { display: flex; align-items: center; justify-content: space-between; gap: 18px; padding-top: 18px; margin: 8px 0 0; border-top: 1px solid var(--line); color: var(--muted); font-size: 12px; }
+.nav strong { color: var(--ink); font-size: 23px; font-weight: 400; letter-spacing: -.5px; }
+.note { color: var(--muted); font-size: 11px; line-height: 1.8; margin: 0; }
+.actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+.actions > button { font-size: 12px; }
+.review { width: 100%; border-collapse: collapse; font-size: 12px; }
+.review th, .review td { padding: 12px 0; border-bottom: 1px solid var(--line); text-align: left; }
+.review th { height: 40px; color: var(--quiet); text-transform: uppercase; font-size: 10px; font-weight: 400; }
+.review th:last-child, .review td:last-child { text-align: right; }
+.reviewNote { margin: 14px 0 24px; color: var(--muted); font-size: 12px; line-height: 1.8; }
+.reviewValue { margin-top: 22px; }
+.reviewValue strong { font-size: 23px; }
+.reviewActions { margin-top: 25px; }
+.srOnly { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+@media (max-width: 760px) {
+  .review { font-size: 11px; }
+  .names { grid-template-columns: minmax(0, 1fr) 100px; gap: 12px; }
+  .registryPrice { font-size: 10px; }
+  .legs li { grid-template-columns: minmax(0, 1fr) 100px 44px; gap: 8px; }
+  .nav strong { font-size: 20px; }
+  .reviewValue strong { font-size: 23px; }
+}

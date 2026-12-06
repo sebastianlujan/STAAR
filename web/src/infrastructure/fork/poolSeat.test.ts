@@ -9,6 +9,7 @@ import { createForkPool } from './pool';
 import { createPoolKeys } from './poolKey';
 import { createForkSeat } from './seat';
 import type { ForkStorage } from './storage';
+import { ACCOUNT } from './testing/fakeWallet';
 import { createRecordingWallet } from './testing/recordingWallet';
 import { poolContract, seatContract } from './testing/portContracts';
 import { BASKET, HOOK, MANAGER, SQRT_PRICE_X96, TERM_END, USDG, createWorldChain } from './testing/world';
@@ -43,6 +44,13 @@ describe('fork pool', () => {
     const snapshot = await build().pool.readPool(BASKET);
     expect(snapshot).toMatchObject({ poolId: POOL_ID, tickSpacing: 60, sqrtPriceX96: SQRT_PRICE_X96, tick: 1000, liquidity: 5000n });
     expect(snapshot.currencies.map((c) => c.symbol)).toEqual(['TECH', 'USDG']);
+  });
+
+
+  it('does not count cached positions transferred to another owner', async () => {
+    const pool = build().pool;
+    expect(await pool.readPositions(BASKET, [5n], ACCOUNT)).toHaveLength(1);
+    expect(await pool.readPositions(BASKET, [5n], MANAGER)).toEqual([]);
   });
 
   it('refuses a pool whose id differs from the config', async () => {

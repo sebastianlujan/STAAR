@@ -1,9 +1,17 @@
 .tabs {
   display: inline-flex;
   gap: var(--space-1);
+  max-width: 100%;
+  padding: 2px;
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
 }
 
 .tab {
+  flex: none;
   min-width: 44px;
   min-height: 44px;
   border: 0;

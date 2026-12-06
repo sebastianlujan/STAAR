@@ -6,7 +6,8 @@ import type { TxProgress, TxState } from '../../../application/ports/wallet';
 import type { TxStatusProps } from '../../ui/molecules/TxStatus/TxStatus';
 import { submitStatusOf, type Swapping } from '../shared/ticketView';
 
-export type Submit = { status: TxStatusProps | null; busy: boolean; settled: number; run: (send: (onState: TxProgress) => Promise<TxResult>) => void; reset: () => void };
+// done: the write simulated or confirmed, so a post-trade balance can be shown
+export type Submit = { status: TxStatusProps | null; busy: boolean; done: boolean; settled: number; run: (send: (onState: TxProgress) => Promise<TxResult>) => void; reset: () => void };
 
 export function useSubmit(): Submit {
   const [swapping, setSwapping] = useState<Swapping>(null);
@@ -15,6 +16,7 @@ export function useSubmit(): Submit {
   return {
     status: submitStatusOf(swapping, progress),
     busy: swapping === 'signing',
+    done: progress.kind === 'confirmed' || (swapping !== null && swapping !== 'signing' && swapping.kind === 'simulated'),
     settled,
     run: (send) => {
       setSwapping('signing');

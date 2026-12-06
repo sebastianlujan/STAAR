@@ -11,7 +11,7 @@ import type { ForkSnapshot } from './snapshot';
 import { createTokenReader } from './token';
 import { watchOnBlock } from './watch';
 
-export type MarketDeps = { client: ForkClient; config: Pick<ForkConfig, 'factory'>; snapshot: ForkSnapshot; ticker: BlockTicker; rounds: RoundCache };
+export type MarketDeps = { client: ForkClient; config: Pick<ForkConfig, 'factory' | 'marketFeed'>; snapshot: ForkSnapshot; ticker: BlockTicker; rounds: RoundCache };
 
 const ZERO = /^0x0{40}$/;
 // a cold round costs the node ~0.08 s, so long ranges sample a power-of-two grid; grids nest, so ranges share rounds
@@ -81,8 +81,19 @@ export function createForkMarketData({ client, config, snapshot, ticker, rounds 
     );
   }
 
+  async function marketHistory(range: HistoryRange, { signal }: Pick<HistoryOptions, 'signal'> = {}): Promise<LegSeries['points']> {
+    const feed = config.marketFeed;
+    if (feed === undefined) return [];
+    const block = await client.getBlock({ blockTag: 'latest' });
+    const from = Number(block.timestamp) - RANGE_SECONDS[range];
+    return (await walkRounds({ client, feed, from, blockNumber: block.number, cache: rounds, signal, stride: STRIDE[range] })).rounds;
+  }
+
   return {
-    capability: (feature) => (feature === 'shelf' ? (ZERO.test(config.factory) ? 'unavailable' : 'preview') : 'live'),
+    capability: (feature) => {
+      if (feature === 'shelf') return ZERO.test(config.factory) ? 'unavailable' : 'preview';
+      return feature === 'benchmark' && config.marketFeed === undefined ? 'unavailable' : 'live';
+    },
     async listBaskets() {
       const count = await client.readContract({ address: config.factory, abi: factoryAbi, functionName: 'basketCount' });
       const addresses = await Promise.all(Array.from({ length: Number(count) }, (_, i) => client.readContract({ address: config.factory, abi: factoryAbi, functionName: 'basketAt', args: [BigInt(i)] })));
@@ -92,5 +103,6 @@ export function createForkMarketData({ client, config, snapshot, ticker, rounds 
     watchNav: (basket) => watchOnBlock(ticker, () => readNav(basket)),
     history,
     legHistory,
+    marketHistory,
   };
 }

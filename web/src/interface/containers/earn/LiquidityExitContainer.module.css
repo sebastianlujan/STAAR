@@ -1,0 +1,8 @@
+.amount { margin: 22px 0; }
+.amount label { display: block; color: var(--muted); font-size: 12px; margin-bottom: 9px; }
+.amount > div { display: flex; gap: 12px; align-items: center; }
+.amount input { width: 110px; min-height: 44px; padding: 8px 12px; color: var(--ink); background: #092630; border: 1px solid var(--line); border-radius: 6px; font: inherit; font-size: 24px; }
+.presets { margin-top: 12px; }
+.presets button { min-height: 44px; padding: 8px 16px; border: 1px solid var(--line); border-radius: 5px; background: transparent; color: var(--muted); cursor: pointer; }
+.presets button[aria-pressed='true'] { background: var(--ice); color: var(--bg); }
+.note { margin: 20px 0; color: var(--quiet); font-size: 12px; line-height: 1.7; }

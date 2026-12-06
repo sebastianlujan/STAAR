@@ -1,13 +1,15 @@
 import type { ReactNode } from 'react';
-import { Footer } from '@/interface/ui/organisms/shared/Footer/Footer';
-import { NavBar } from '@/interface/ui/organisms/shared/NavBar/NavBar';
+import s from '@/interface/ui/organisms/landing/Landing/Landing.module.css';
+import { LandingHeader } from '@/interface/ui/organisms/landing/LandingIslands/LandingIslands';
 
 export default function LandingLayout({ children }: { children: ReactNode }) {
   return (
-    <>
-      <NavBar />
+    <div className={s.landing}>
+      <a className={s.skip} href="#perspective">
+        Skip to the product
+      </a>
+      <LandingHeader />
       {children}
-      <Footer />
-    </>
+    </div>
   );
 }

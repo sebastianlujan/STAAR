@@ -1,15 +1,8 @@
-.form {
-  display: grid;
-  align-content: start;
-  gap: var(--space-3);
-}
-
-.form h3 {
-  font-size: 1rem;
-}
-
-.note {
-  margin: 0;
-  color: var(--muted);
-  font-size: 0.8125rem;
-}
+.form { display: grid; align-content: start; }
+.intro { margin: 0 0 24px; color: var(--muted); font-size: 12px; line-height: 1.75; }
+.label { margin-bottom: 8px; color: var(--muted); font-size: 11px; }
+.input { width: 100%; padding: 11px 13px; border: 1px solid #3b5d66; border-radius: 5px; background: #061f27; color: var(--ink); font: 400 14px/1.5 var(--font-sans), sans-serif; }
+.note { margin: 12px 0 0; color: var(--quiet); font-size: 10px; line-height: 1.7; }
+.reason { margin: 10px 0 0; color: var(--muted); font-size: 11px; }
+.actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 25px; }
+.actions > button { width: 100%; border-radius: 5px; font-size: 12px; }

@@ -20,6 +20,6 @@ export interface PoolPort extends Capable<'addRemove'> {
   addLiquidity(order: LiquidityOrder, onState?: TxProgress): Promise<TxResult>;
   removeLiquidity(tokenId: bigint, liquidity: bigint, onState?: TxProgress): Promise<TxResult>;
   mintedPosition(hash: Hex): Promise<bigint | null>;
-  // ids that are burned or belong to another pool are left out
-  readPositions(basket: Address, tokenIds: readonly bigint[]): Promise<readonly Position[]>;
+  // ids that are burned, belong to another pool, or have another owner are left out
+  readPositions(basket: Address, tokenIds: readonly bigint[], owner?: Address): Promise<readonly Position[]>;
 }

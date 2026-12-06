@@ -35,6 +35,6 @@ export function rungsOf({ ladder }: ProtocolRow): FeeRung[] {
     letter,
     fee: feeText(pips),
     height: Math.round((pips / top) * 100),
-    state: applied ? 'applied' : reachable ? 'open' : 'planned',
+    state: applied ? 'applied' : reachable ? 'open' : 'unreachable',
   }));
 }

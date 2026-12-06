@@ -30,6 +30,6 @@ describe('fee', () => {
   });
 
   it('prints every fee with three decimals', () => {
-    expect([100, 130, 310, 1004].map((pips) => feeText(pips))).toEqual(['0.010%', '0.013%', '0.031%', '0.100%']);
+    expect([100, 130, 310, 1004].map((pips) => feeText(pips))).toEqual(['0.01%', '0.013%', '0.031%', '0.1004%']);
   });
 });

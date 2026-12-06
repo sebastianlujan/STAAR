@@ -58,3 +58,9 @@ export function weightsOf(legs: readonly LegPrice[]): number[] {
   const total = values.reduce((sum, value) => sum + value, 0n);
   return values.map((value) => (total === 0n ? 0 : Number((value * 1_000_000n) / total) / 1e6));
 }
+
+// the trade's price per share against NAV, in bps: positive is a premium, negative a discount; null hides it
+export function vsNavBps(usd: Wad, shares: Wad, nav: Wad | null): number | null {
+  if (nav === null || nav <= 0n || shares <= 0n) return null;
+  return Number((((usd * WAD) / shares - nav) * 10_000n) / nav);
+}

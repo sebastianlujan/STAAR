@@ -15,10 +15,14 @@ export function useWatched<T>(watchOf: (ports: Ports) => Watch<T>, key: string):
   useEffect(() => {
     if (ports === null) return undefined;
     setState({ status: 'loading' });
-    return watchOf(ports)(
-      (value) => setState({ status: 'ready', value }),
-      () => setState((current) => (current.status === 'ready' ? current : { status: 'error' })),
-    );
+    const onError = () => setState((current) => (current.status === 'ready' ? current : { status: 'error' }));
+    try {
+      return watchOf(ports)((value) => setState({ status: 'ready', value }), onError);
+    } catch {
+      // A live-address route can outlive its source when detection falls back to examples.
+      onError();
+      return undefined;
+    }
     // watchOf is identified by key so callers can pass an inline function
   }, [ports, key]);
 

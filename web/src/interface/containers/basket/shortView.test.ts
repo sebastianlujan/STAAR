@@ -7,8 +7,8 @@ describe('shortView', () => {
     expect(rows).toEqual([
       ['Max LTV', '49%'],
       ['Borrow rate', '7.0% APR'],
-      ['Entry NAV', '$900.00'],
-      ['Liquidation NAV', '$1,400.00'],
+      ['Entry value / share', '$900.00'],
+      ['Liquidation value / share', '$1,400.00'],
       ['Grade fee', '0.031%'],
     ]);
   });

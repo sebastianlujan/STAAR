@@ -1,65 +1,83 @@
-import { feePercent, feeText } from '../../../../../domain/fee';
+import { useId } from 'react';
+import { ASSET_NAMES } from '../../../../../domain/assetInfo';
+import { Help } from '../../../atoms/Help/Help';
+import { Icon } from '../../../atoms/Icon/Icon';
 import type { ExplainerView } from '../../../../../domain/explain';
 import styles from './BasketExplainers.module.css';
 
 const pct = (x: number) => `${(x * 100).toFixed(1)}%`;
+const width = (x: number | null) => `${Math.min(Math.max(x ?? 0, 0), 1) * 100}%`;
 
-export type BasketExplainersProps = { view: ExplainerView; symbols: Readonly<Record<string, string>> };
+export type BasketExplainersProps = { legs: ExplainerView['legs']; symbols: Readonly<Record<string, string>>; onOpenAsset?: (symbol: string) => void; title?: string; onOpenComposition?: () => void; note?: string; composition?: string };
 
-export function BasketExplainers({ view, symbols }: BasketExplainersProps) {
-  const { legs, reason, samples, bars } = view;
-  const top = Math.max(...bars.map((b) => b.pips));
+export function BasketExplainers({ legs, symbols, onOpenAsset, title = 'Inside the basket', onOpenComposition, composition, note = 'Capital weights use reference prices; risk shares come from the grade’s volatility inputs.' }: BasketExplainersProps) {
+  const headingId = useId();
   return (
-    <section className={styles.grid} aria-label="How this basket works">
-      <article className={styles.panel}>
-        <h2>Inside the basket</h2>
-        <p className={styles.legend}>
+    <section className={styles.panel} data-composition={!!composition} aria-labelledby={headingId}>
+      <div className={styles.head}>
+        <h2 id={headingId}>{onOpenComposition ? <button type="button" className={styles.titleButton} onClick={onOpenComposition} aria-haspopup="dialog">{title} <Icon name="arrow" size={16} aria-hidden="true" /></button> : title}</h2>
+        {composition ? <span className={styles.symbol}>{composition}</span> : <p className={styles.legend}>
           <span data-kind="weight">Allocation</span>
           <span data-kind="risk">Risk share</span>
-        </p>
-        <ul className={styles.rows}>
-          {legs.map(({ token, weight, share }) => (
-            <li key={token}>
-              <span>{symbols[token.toLowerCase()] ?? token.slice(0, 8)}</span>
-              <span className={styles.bars} aria-hidden>
-                <i data-kind="weight" style={{ width: `${Math.max(weight, 0) * 100}%` }} />
-                <i data-kind="risk" style={{ width: `${Math.max(share ?? 0, 0) * 100}%` }} />
-              </span>
-              <span className={styles.num}>
-                {pct(weight)} / {share === null ? 'n/a' : pct(share)}
-              </span>
-            </li>
-          ))}
-        </ul>
-      </article>
-      <article className={styles.panel}>
-        <h2>Why this fee</h2>
-        {reason === null ? (
-          <p className={styles.note}>Not enough price history yet to explain the grade.</p>
-        ) : (
-          <dl className={styles.facts}>
-            <div><dt>Volatility</dt><dd>{pct(reason.vol)}</dd></div>
-            <div><dt>Beta to market</dt><dd>{reason.beta.toFixed(2)}</dd></div>
-            <div><dt>Samples</dt><dd>{samples}</dd></div>
-            <div><dt>Band</dt><dd>{reason.band} ({reason.range})</dd></div>
-          </dl>
-        )}
-        <h3>Fee by grade</h3>
-        <p className={styles.note}>Calibrated (LVR study)</p>
-        <ul className={styles.fees}>
-          {bars.map(({ letter, pips, applied, planned }) => (
-            <li key={letter} data-applied={applied} data-planned={planned}>
-              <span>{letter}</span>
-              <span className={styles.track}>
-                <i style={{ width: `${(pips / top) * 100}%` }} />
-              </span>
-              <span className={styles.num} title={`${feePercent(pips)}%`}>
-                {planned ? 'needs fundamentals (planned)' : feeText(pips)}
-              </span>
-            </li>
-          ))}
-        </ul>
-      </article>
+        </p>}
+      </div>
+      {composition ? <p className={styles.intro}>Open an asset to inspect its role, example history and share of the basket.</p> : null}
+      <table className={styles.table}>
+        <caption className={styles.srOnly}>Capital allocation and risk contribution by asset</caption>
+        <thead>
+          <tr>
+            <th>Asset</th>
+            <th className={styles.right}>{composition ? 'Capital' : 'Allocation'} <Help topic="allocation" /></th>
+            <th className={styles.right}>Risk share <Help topic="riskShare" /></th>
+          </tr>
+        </thead>
+        <tbody>
+          {legs.map(({ token, weight, share }) => {
+            const symbol = symbols[token.toLowerCase()] ?? token.slice(0, 8);
+            return (
+              <tr key={token} data-open={onOpenAsset ? 'true' : undefined} onClick={onOpenAsset ? () => onOpenAsset(symbol) : undefined}>
+                <td>
+                  {onOpenAsset ? (
+                    <button type="button" className={`${styles.asset} ${styles.open}`} aria-label={`Inspect ${symbol}`} onClick={(event) => { event.stopPropagation(); onOpenAsset(symbol); }}>
+                      <span className={styles.dot} aria-hidden="true">
+                        {symbol.slice(0, 1)}
+                      </span>
+                      <span><strong>{symbol}</strong><span className={styles.assetName}>{ASSET_NAMES[symbol] ?? symbol}</span></span>
+                      <span className={styles.chevron} aria-hidden="true">
+                        ↗
+                      </span>
+                    </button>
+                  ) : (
+                    <span className={styles.asset}>
+                      <span className={styles.dot} aria-hidden="true">
+                        {symbol.slice(0, 1)}
+                      </span>
+                      <span><strong>{symbol}</strong><span className={styles.assetName}>{ASSET_NAMES[symbol] ?? symbol}</span></span>
+                    </span>
+                  )}
+                </td>
+                <td className={styles.bar}>
+                  <span>
+                    {pct(weight)}
+                    <i aria-hidden="true">
+                      <b style={{ width: width(weight) }} />
+                    </i>
+                  </span>
+                </td>
+                <td className={styles.bar} data-kind="risk">
+                  <span>
+                    {share === null ? 'n/a' : pct(share)}
+                    <i aria-hidden="true">
+                      <b style={{ width: width(share) }} />
+                    </i>
+                  </span>
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+      <p className={styles.foot}>{note}</p>
     </section>
   );
 }

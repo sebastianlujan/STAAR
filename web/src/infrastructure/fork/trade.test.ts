@@ -1,14 +1,16 @@
 import { encodeAbiParameters, keccak256 } from 'viem';
 import { describe, expect, it } from 'vitest';
 import type { WalletState } from '../../application/ports/wallet';
+import { NotEnoughLiquidity } from '../../application/ports/trade';
 import { createFakeTrade, BASKET as FAKE_BASKET } from '../../application/testing/fakes';
 import { createForkClient } from './client';
+import { Revert, createFakeChain } from './testing/fakeChain';
 import { PortFailure } from './errors';
 import { createPoolKeys } from './poolKey';
 import { tradeContract } from './testing/portContracts';
 import { ACCOUNT } from './testing/fakeWallet';
 import { CONNECTED, TX_HASH as HASH, createRecordingWallet } from './testing/recordingWallet';
-import { BASKET, HOOK, NVDA, SPY, USDG, createWorldChain } from './testing/world';
+import { BASKET, HOOK, NVDA, SPY, USDG, createWorldChain, worldOf } from './testing/world';
 import { createTokenReader } from './token';
 import { createForkTrade } from './trade';
 
@@ -18,11 +20,13 @@ const POOL_ID = keccak256(encodeAbiParameters([{ type: 'address' }, { type: 'add
 const ROUTER = '0x0000000000000000000000000000000000000601';
 const PERMIT2 = '0x0000000000000000000000000000000000000602';
 
-type Options = { wallet?: WalletState; approved?: boolean; failAt?: number; claimDeployed?: boolean };
+type Options = { wallet?: WalletState; approved?: boolean; failAt?: number; claimDeployed?: boolean; quoteRevert?: `0x${string}` };
 
-function build({ wallet = { kind: 'disconnected' }, approved = false, failAt = -1, claimDeployed = false }: Options = {}) {
+function build({ wallet = { kind: 'disconnected' }, approved = false, failAt = -1, claimDeployed = false, quoteRevert }: Options = {}) {
   const { wallet: port, sent } = createRecordingWallet(wallet, failAt);
-  const client = createForkClient(createWorldChain({ approved }).transport);
+  const world = worldOf({ approved });
+  const answer: typeof world.answer = (call) => (quoteRevert && call.functionName === 'quoteExactInputSingle' ? new Revert(quoteRevert) : world.answer(call));
+  const client = createForkClient(quoteRevert ? createFakeChain({ ...world, answer }).transport : createWorldChain({ approved }).transport);
   const keys = createPoolKeys(client, HOOK, [{ name: 'TECH', vault: BASKET, hook: HOOK, seat: HOOK, poolId: POOL_ID }]);
   const trade = createForkTrade({ claimDeployed, client, quoter: STATE_VIEW, stateView: STATE_VIEW, router: ROUTER, permit2: PERMIT2, wallet: port, keys, tokenOf: createTokenReader(client) });
   return { trade, sent };
@@ -43,6 +47,12 @@ describe('fork trade', () => {
     expect([quote.tokenIn.symbol, quote.tokenOut.symbol, quote.spotAmountOut]).toEqual(['USDG', 'TECH', 25n]);
   });
 
+  it('types a size the pool cannot fill, and keeps other quoter reverts generic', async () => {
+    const short = `0x6190b2b0${encodeAbiParameters([{ type: 'bytes' }], [`0x7a5ed734${POOL_ID.slice(2)}`]).slice(2)}` as const;
+    await expect(build({ quoteRevert: short }).trade.quote({ basket: BASKET, side: 'buy', amountIn: 100n })).rejects.toBeInstanceOf(NotEnoughLiquidity);
+    await expect(build({ quoteRevert: '0xdeadbeef' }).trade.quote({ basket: BASKET, side: 'buy', amountIn: 100n })).rejects.toBeInstanceOf(PortFailure);
+  });
+
   it('rejects an empty or oversized amount and never sends a swap', async () => {
     const { trade } = build();
     await expect(trade.quote({ basket: BASKET, side: 'buy', amountIn: 0n })).rejects.toBeInstanceOf(PortFailure);
@@ -52,6 +62,11 @@ describe('fork trade', () => {
 
   it('reads the holder balance of the basket token', async () => {
     expect(await build().trade.balanceOf(BASKET, ACCOUNT)).toBe(5n);
+  });
+
+  it('reads what the vault owes the holder per leg', async () => {
+    const { trade } = build();
+    expect([await trade.owedOf(BASKET, SPY, ACCOUNT), await trade.owedOf(BASKET, NVDA, ACCOUNT)]).toEqual([3n, 0n]);
   });
 
   it('is live for long only with a wallet on the fork chain', () => {

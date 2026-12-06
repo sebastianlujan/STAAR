@@ -26,7 +26,7 @@ export function marketDataContract(name: string, make: () => MarketDataPort, bas
   describe(`${name} market data port`, () => {
     it('reports a capability for every feature', () => {
       const port = make();
-      expect((['liveNav', 'history', 'shelf'] as const).map((f) => port.capability(f)).every((c) => CAPABILITIES.includes(c))).toBe(true);
+      expect((['liveNav', 'history', 'shelf', 'benchmark'] as const).map((f) => port.capability(f)).every((c) => CAPABILITIES.includes(c))).toBe(true);
     });
 
     it('reads and watches the same basket', async () => {
@@ -46,6 +46,11 @@ export function marketDataContract(name: string, make: () => MarketDataPort, bas
         expect(leg.symbol).not.toBe('');
         expect(leg.points.map((p) => p.t)).toEqual([...leg.points.map((p) => p.t)].sort((a, b) => a - b));
       }
+    });
+
+    it('returns the market benchmark oldest first', async () => {
+      const points = await make().marketHistory('1D');
+      expect(points.map((p) => p.t)).toEqual([...points.map((p) => p.t)].sort((a, b) => a - b));
     });
   });
 }

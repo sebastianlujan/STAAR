@@ -1,0 +1,51 @@
+.receive {
+  margin: 22px 0;
+  padding-bottom: 19px;
+  border-bottom: 1px solid var(--line);
+  font-variant-numeric: tabular-nums;
+}
+
+.small {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.value {
+  margin: 4px 0;
+  color: var(--ink);
+  font-size: 23px;
+  letter-spacing: -0.7px;
+}
+
+.quiet {
+  color: var(--quiet);
+  font-size: 12px;
+}
+
+.lines {
+  display: grid;
+  gap: 10px;
+  margin: 0 0 23px;
+}
+
+.lines > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 15px;
+  font-size: 11px;
+}
+
+.lines dt {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  color: var(--muted);
+}
+
+.lines dd {
+  margin: 0;
+  text-align: right;
+}
+
+.lines dt button { min-height: 20px; min-width: 20px; margin: -3px 0; }
+@media (max-width: 980px), (pointer: coarse) { .lines dt button { min-width: 44px; min-height: 44px; } }

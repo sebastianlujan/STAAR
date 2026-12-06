@@ -18,3 +18,9 @@
   color: var(--muted);
   font-size: 0.8125rem;
 }
+
+.chip[data-capability='demo'] .text {
+  border-style: solid;
+  font-weight: 500;
+  letter-spacing: 0;
+}

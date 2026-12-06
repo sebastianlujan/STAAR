@@ -17,11 +17,12 @@ describe('CapabilityGate', () => {
     expect(html).toContain('<a href="/adr">Short selling</a>');
   });
 
-  it('shows the control inert with the chip in preview', () => {
+  it('shows the control inert with the demo label on demo data', () => {
     const html = gate('demo');
     expect(html).toContain('Open short');
     expect(html).toContain('inert');
-    expect(html).toContain('Coming soon');
+    expect(html).toContain('Demo data');
+    expect(html).not.toContain('Coming soon');
   });
 
   it('shows the control inert and asks for the wallet or the network', () => {

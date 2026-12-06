@@ -10,7 +10,7 @@ export const shorten = (address: string) => `${address.slice(0, 6)}...${address.
 type Note = NonNullable<WalletControlsProps['note']>;
 
 function noteOf(state: WalletState, faucet: FaucetResult | null): Note | null {
-  if (state.kind === 'unavailable') return { text: 'No wallet found', icon: 'warning' };
+  if (state.kind === 'unavailable') return null;
   if (state.kind === 'disconnected') return null;
   if (!state.onForkChain) return { text: 'Wrong network', icon: 'warning' };
   if (faucet === null) return { text: shorten(state.address), icon: 'shield' };
@@ -20,7 +20,7 @@ function noteOf(state: WalletState, faucet: FaucetResult | null): Note | null {
 
 export function walletControlsOf(state: WalletState, busy: WalletBusy, faucet: FaucetResult | null, actions: WalletActions): WalletControlsProps {
   const note = noteOf(state, faucet);
-  if (state.kind === 'disconnected') return { action: { label: 'Connect wallet', busy: busy === 'connect', onClick: actions.connect }, faucet: null, note };
+  if (state.kind === 'disconnected' || state.kind === 'unavailable') return { action: { label: 'Connect account', busy: busy === 'connect', onClick: actions.connect }, faucet: null, note };
   if (state.kind === 'connected' && !state.onForkChain) return { action: { label: 'Switch network', busy: busy === 'switch', onClick: actions.switchChain }, faucet: null, note };
   const cooling = faucet?.kind === 'cooldown';
   return { action: null, faucet: state.kind === 'connected' && !cooling ? { busy: busy === 'faucet', onClick: actions.faucet } : null, note };

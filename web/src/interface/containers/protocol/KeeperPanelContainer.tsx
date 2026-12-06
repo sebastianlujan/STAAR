@@ -20,5 +20,5 @@ export function KeeperPanelContainer({ row }: { row: ProtocolRow }) {
     poke: () => flow.run((onState) => risk.refresh(row.address, onState)),
     drip: () => flow.run((onState) => seat.payOutRent(row.address, onState)),
   });
-  return <KeeperPanel actions={actions} rewards={gateOf(seat.capability('keeperRewards'))} busy={flow.busy} tx={flow.status} />;
+  return <KeeperPanel symbol={row.symbol} actions={actions} rewards={gateOf(seat.capability('keeperRewards'))} busy={flow.busy} tx={flow.status} />;
 }

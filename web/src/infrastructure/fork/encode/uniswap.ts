@@ -91,3 +91,10 @@ export function encodeBurnPosition({ positionManager, key, tokenId, amount0Min, 
   const params = encodeAbiParameters([{ type: 'uint256' }, { type: 'uint128' }, { type: 'uint128' }, { type: 'bytes' }], [tokenId, amount0Min, amount1Min, '0x']);
   return modify(positionManager, plan([ACTION.burn, ACTION.takePair], [params, takePair(key, recipient)]), deadline);
 }
+
+const poolManagerAbi = parseAbi(['struct PoolKey { address currency0; address currency1; uint24 fee; int24 tickSpacing; address hooks; }', 'function initialize(PoolKey key, uint160 sqrtPriceX96) returns (int24 tick)']);
+
+export const encodeInitialize = (poolManager: Address, key: PoolKey, sqrtPriceX96: bigint): TxRequest => ({
+  to: poolManager,
+  data: encodeFunctionData({ abi: poolManagerAbi, functionName: 'initialize', args: [key, sqrtPriceX96] }),
+});

@@ -8,6 +8,7 @@ describe('KeeperPanel', () => {
   it('offers the three keeper functions to anyone and marks rewards coming soon', () => {
     const html = renderToStaticMarkup(
       <KeeperPanel
+        symbol="TECH"
         rewards="comingSoon"
         busy={false}
         tx={{ icon: 'check', text: 'Confirmed', tone: 'good' }}
@@ -19,6 +20,7 @@ describe('KeeperPanel', () => {
       />,
     );
     expect(html).toContain('Anyone can call these');
+    expect(html).toContain('aria-label="TECH keeper functions"');
     expect(['sample', 'poke', 'drip'].every((name) => html.includes(`<code>${name}</code>`))).toBe(true);
     expect(html.match(/Coming soon/g)).toHaveLength(1);
     expect(html).toContain('Confirmed');

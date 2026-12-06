@@ -3,11 +3,11 @@ import { swapsOpen } from '../../domain/freeze';
 import { impactBps, isThinLiquidity } from '../../domain/swap';
 import type { Pips, TokenRef } from '../../domain/types';
 import type { Ports } from '../ports/ports';
-import type { PoolQuote, SwapRequest } from '../ports/trade';
+import { NotEnoughLiquidity, type PoolQuote, type SwapRequest } from '../ports/trade';
 import { riskViewOf } from './riskView';
 
 export type SwapQuote =
-  | { status: 'blocked'; reason: 'frozen' }
+  | { status: 'blocked'; reason: 'frozen' | 'liquidity' }
   | {
       status: 'ok';
       quote: PoolQuote;
@@ -24,7 +24,11 @@ export async function quoteSwap({ risk, seat, trade }: Pick<Ports, 'risk' | 'sea
   const [snapshot, seatSnapshot] = await Promise.all([risk.readRisk(request.basket), seat.readSeat(request.basket)]);
   const view = riskViewOf(snapshot);
   if (!swapsOpen(view.freeze)) return { status: 'blocked', reason: 'frozen' };
-  const quote = await trade.quote(request);
+  const quote = await trade.quote(request).catch((error: unknown) => {
+    if (error instanceof NotEnoughLiquidity) return null;
+    throw error;
+  });
+  if (quote === null) return { status: 'blocked', reason: 'liquidity' };
   const feeTo = feeRecipientOf(seatSnapshot.manager);
   const seated = feeTo === 'seatHolder';
   const onInput = feeCurrencyOf(seated) === 'input';

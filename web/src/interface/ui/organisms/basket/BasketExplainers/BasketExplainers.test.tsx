@@ -1,30 +1,19 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { calibratedFeeSchedule } from '../../../../../domain/fee';
-import { feeBarsOf, type ExplainerView } from '../../../../../domain/explain';
 import { BasketExplainers } from './BasketExplainers';
 
-const view: ExplainerView = {
-  legs: [{ token: '0x0000000000000000000000000000000000000a01' as const, weight: 0.6, share: 0.72 }],
-  reason: { vol: 0.184, beta: 1.12, band: 'B', range: '12% to 20%' },
-  samples: 180,
-  bars: feeBarsOf(calibratedFeeSchedule, { kind: 'graded', notch: 4, letter: 'B' }),
-};
-
-const html = (v = view, symbols: Record<string, string> = { '0x0000000000000000000000000000000000000a01': 'NVDA' }) =>
-  renderToStaticMarkup(<BasketExplainers view={v} symbols={symbols} />);
+const token = '0x0000000000000000000000000000000000000a01' as const;
+const html = (share: number | null) => renderToStaticMarkup(<BasketExplainers legs={[{ token, weight: 0.6, share }]} symbols={{ [token]: 'NVDA' }} />);
 
 describe('BasketExplainers', () => {
-  it('shows allocation against risk share, the reason and the fee by grade', () => {
-    const out = html();
+  it('shows each leg with its capital and risk share as text', () => {
+    const out = html(0.72);
     expect(out).toContain('NVDA');
-    expect(out).toContain('60.0% / 72.0%');
-    expect(out).toContain('18.4%');
-    expect(out).toContain('0.013%');
-    expect(out.split('needs fundamentals (planned)')).toHaveLength(5);
+    expect(out).toMatch(/60.0%.*72.0%/);
+    expect(out).not.toContain('Fee by grade');
   });
 
-  it('says so when there is no history to explain the grade', () => {
-    expect(html({ ...view, reason: null }, {})).toContain('Not enough price history');
+  it('says when a risk share is unknown instead of drawing one', () => {
+    expect(html(null)).toContain('n/a');
   });
 });

@@ -1,0 +1,134 @@
+.flow {
+  container-type: inline-size;
+  display: grid;
+  gap: var(--space-4);
+  margin: 0;
+  padding: var(--space-5);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--panel);
+}
+
+.eyebrow {
+  justify-self: start;
+  color: var(--copper);
+  font: 400 0.75rem/1 var(--font-mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  transform: rotate(-1.5deg);
+}
+
+.lanes {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.lane {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.node {
+  flex: none;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  color: var(--ink);
+  font: 400 1rem/1 var(--font-serif), Georgia, serif;
+}
+
+.edge {
+  position: relative;
+  display: grid;
+  flex: 1 1 64px;
+  gap: 6px;
+  justify-items: center;
+  padding-right: 6px;
+  color: var(--ice);
+}
+
+.edge[data-tone='fee'] {
+  color: var(--copper);
+}
+
+.edge[data-tone='rent'] {
+  color: var(--green);
+}
+
+.edge b {
+  font: 600 0.6875rem/1 var(--font-sans), system-ui, sans-serif;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.edge::after {
+  content: '';
+  justify-self: stretch;
+  border-top: 2px dotted currentColor;
+}
+
+.edge::before {
+  content: '';
+  position: absolute;
+  right: 0;
+  bottom: -4px;
+  border-top: 5px solid transparent;
+  border-bottom: 5px solid transparent;
+  border-left: 6px solid currentColor;
+}
+
+.note {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+
+.hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@container (max-width: 479px) {
+  .lanes {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-3);
+  }
+
+  .lane {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0;
+  }
+
+  .edge {
+    flex: none;
+    min-height: 44px;
+    align-content: center;
+    padding: 0 0 0 var(--space-6);
+  }
+
+  .edge::after {
+    position: absolute;
+    top: 4px;
+    bottom: 8px;
+    left: var(--space-4);
+    border-top: 0;
+    border-left: 2px dotted currentColor;
+  }
+
+  .edge::before {
+    right: auto;
+    bottom: 2px;
+    left: calc(var(--space-4) - 4px);
+    border-top: 6px solid currentColor;
+    border-right: 5px solid transparent;
+    border-bottom: 0;
+    border-left: 5px solid transparent;
+  }
+}

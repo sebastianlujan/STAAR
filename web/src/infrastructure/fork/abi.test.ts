@@ -5,8 +5,8 @@ import { describe, expect, it } from 'vitest';
 import * as abis from './abi';
 
 const read = (path: string) => readFileSync(fileURLToPath(new URL(path, import.meta.url)), 'utf8');
-// cast sig 'getRoundData(uint80)' and 'term(address)', which the docs list only by name
-const CAST = '0x9a6fc8f5 0x0bb40bbd';
+// Signatures also verified against the on-chain interfaces: Chainlink rounds, seat terms and IRiskSampler.assets().
+const CAST = '0x9a6fc8f5 0x0bb40bbd 0x71a97305 0x6352211e';
 const SOURCES = read('../../../../docs/frontend.md') + read('../../../grade-card/chain.mjs') + CAST;
 
 describe('fork ABIs', () => {

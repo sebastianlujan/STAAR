@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { USDG, BASKET, samplePool } from '../../../application/testing/fakes';
 import type { CurateRow } from '../../../application/use-cases/listCurate';
-import { bidViewOf, breakEvenOf } from './bidView';
+import { bidViewOf, breakEvenOf, initialBidAmount } from './bidView';
 
 const unit = 10n ** 6n;
 const row = (epoch: CurateRow['epoch'], frozen = false): CurateRow => ({
@@ -17,6 +17,18 @@ const row = (epoch: CurateRow['epoch'], frozen = false): CurateRow => ({
 const open = row({ kind: 'open', end: 900, high: 100n * unit, bidder: BASKET });
 
 describe('bidViewOf', () => {
+  it('starts at the exact live minimum without grouping or losing token precision', () => {
+    expect(initialBidAmount(open)).toBe('105');
+    const precise = { ...row({ kind: 'idle' }), floor: { amount: 10_000_123_456n, source: 'grade' as const } };
+    expect(initialBidAmount(precise)).toBe('10000.123456');
+    expect(bidViewOf(precise, initialBidAmount(precise), 'live').cta.disabled).toBe(false);
+  });
+
+  it('does not confirm a bid beyond the connected account balance', () => {
+    expect(bidViewOf(open, '105', 'live', 104n * unit).cta).toMatchObject({ disabled: true, reason: 'Not enough USDG' });
+    expect(bidViewOf(open, '105', 'live', 105n * unit).cta.disabled).toBe(false);
+  });
+
   it('rejects 104 and accepts 105 against a high bid of 100', () => {
     expect(bidViewOf(open, '104', 'live').cta).toMatchObject({ disabled: true, reason: 'Bid at least 105 USDG' });
     expect(bidViewOf(open, '105', 'live').cta).toMatchObject({ disabled: false, reason: null });

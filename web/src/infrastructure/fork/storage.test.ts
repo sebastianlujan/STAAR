@@ -81,7 +81,7 @@ describe('rent storage', () => {
   it('knows the rent is zero before any settle, without reading the rent slots', async () => {
     const { storage, requests } = setup({});
     expect(await storage.readRent(BASKET, BLOCK)).toEqual({ amount: 0n, donated: 0n, carry: 0n, lastDrip: 0 });
-    expect(requests.filter((r) => r.method === 'eth_getStorageAt')).toHaveLength(1);
+    expect(requests.filter((r) => r.method === 'eth_getStorageAt')).toHaveLength(0);
   });
 });
 

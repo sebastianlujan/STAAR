@@ -20,7 +20,13 @@ const GATE_REASONS = {
 
 export type BidView = { amount: bigint | null; minimum: string; cta: { label: string; reason: string | null; disabled: boolean }; preview: string | null; rent: bigint };
 
-export function bidViewOf(row: CurateRow, text: string, gate: GateState): BidView {
+export function initialBidAmount(row: CurateRow): string {
+  const minimum = minNextBid(row.floor.amount, row.epoch.kind === 'open' ? row.epoch.high : 0n);
+  const decimals = row.currencies[1].decimals;
+  return formatAmount(minimum, decimals, decimals).replaceAll(',', '');
+}
+
+export function bidViewOf(row: CurateRow, text: string, gate: GateState, balance: bigint | null = null): BidView {
   const usdg = row.currencies[1];
   const money = (value: bigint) => `${formatAmount(value, usdg.decimals, 2)} ${usdg.symbol}`;
   const high = row.epoch.kind === 'open' ? row.epoch.high : 0n;
@@ -33,6 +39,7 @@ export function bidViewOf(row: CurateRow, text: string, gate: GateState): BidVie
     : gate !== 'live' ? blocked(GATE_REASONS[gate])
     : check === null ? blocked('Enter an amount')
     : !check.ok ? blocked(`Bid at least ${money(min)}`)
+    : balance !== null && amount !== null && amount > balance ? blocked(`Not enough ${usdg.symbol}`)
     : { label: 'Place bid', reason: null, disabled: false };
   return {
     amount,

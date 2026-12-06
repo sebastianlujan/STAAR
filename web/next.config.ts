@@ -18,6 +18,7 @@ const CSP = [
 ].join('; ');
 
 const config: NextConfig = {
+  distDir: process.env.STARR_WEB_DIST_DIR ?? '.next',
   reactStrictMode: true,
   poweredByHeader: false,
   rewrites: async () => FORK_PATHS.map((source) => ({ source, destination: `${FORK_ORIGIN}${source}` })),

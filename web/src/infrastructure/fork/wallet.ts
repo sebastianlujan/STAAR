@@ -4,6 +4,7 @@ import type { FaucetResult, TxState, WalletPort, WalletState } from '../../appli
 import type { Address, Hex } from '../../domain/types';
 import type { ForkClient } from './client';
 import { reasonOfError } from './revert';
+import { tokenTransfers } from './receipt';
 
 export type Eip1193 = {
   request(args: { method: string; params?: unknown }): Promise<unknown>;
@@ -14,7 +15,7 @@ export type ForkChain = { chainId: number; chainName: string; rpcUrl: string };
 export type WalletDeps = {
   provider: Eip1193 | undefined;
   chain: ForkChain;
-  client: Pick<ForkClient, 'call' | 'estimateGas' | 'waitForTransactionReceipt'>;
+  client: Pick<ForkClient, 'call' | 'estimateGas' | 'waitForTransactionReceipt'> & Partial<Pick<ForkClient, 'getTransactionReceipt'>>;
   fetch: typeof fetch;
   faucetUrl: string;
 };
@@ -78,6 +79,13 @@ export function createForkWallet({ provider, chain, client, fetch, faucetUrl }: 
     },
     connect: () => refresh('eth_requestAccounts'),
     switchToFork,
+    async receipt(hash) {
+      if (!client.getTransactionReceipt) return null;
+      try {
+        const receipt = await client.getTransactionReceipt({ hash });
+        return { status: receipt.status === 'success' ? 'confirmed' : 'reverted', transfers: tokenTransfers(receipt.logs) };
+      } catch { return null; }
+    },
     async send(tx, onState = () => undefined) {
       const report = (state: TxState): TxState => {
         onState(state);

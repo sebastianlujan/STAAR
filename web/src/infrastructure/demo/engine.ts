@@ -3,7 +3,7 @@ import { initialScenario, stepScenario, type ScenarioEvent as DomainEvent, type 
 import { DEFAULT_HYSTERESIS_S } from '../../domain/grade';
 import { isMarketOpen } from '../../domain/time';
 import type { Seconds } from '../../domain/types';
-import { anchorPrices, stepPrices, type Prices } from './market';
+import { DEMO_BASKETS, LEAD, anchorPrices, basketVolFor, stepPrices, type DemoBasket, type Prices } from './market';
 import { mulberry32 } from './prng';
 
 export type EngineSnapshot = {
@@ -13,6 +13,7 @@ export type EngineSnapshot = {
   marketOpen: boolean;
   feedStale: boolean;
   scenario: ScenarioState;
+  scenarios: Readonly<Record<string, ScenarioState>>;
 };
 export type Schedule = (tick: () => void, everyMs: number) => () => void;
 export type DemoEngine = {
@@ -55,17 +56,22 @@ const domainEvents = (event: ScenarioEvent): DomainEvent[] => {
   }
 };
 
+// each basket runs its own grade state; a vol snapshot sets the lead basket's vol and moves the rest through the market factor
+const scenariosOf = (step: (basket: DemoBasket) => ScenarioState) => Object.fromEntries(DEMO_BASKETS.map((b) => [b.symbol, step(b)]));
+
 export function createDemoEngine({ seed, now, schedule = everyMs }: EngineOptions): DemoEngine {
   const rng = mulberry32(seed);
   const listeners = new Set<(snapshot: EngineSnapshot) => void>();
   let stopTicker: (() => void) | null = null;
+  const start = initialScenario();
   let state: EngineSnapshot = {
     now,
     prices: anchorPrices,
     updatedAt: now,
     marketOpen: isMarketOpen(now),
     feedStale: false,
-    scenario: initialScenario(),
+    scenario: start,
+    scenarios: scenariosOf((b) => initialScenario(basketVolFor(b, start.vol))),
   };
 
   const publish = (next: EngineSnapshot) => {
@@ -90,10 +96,14 @@ export function createDemoEngine({ seed, now, schedule = everyMs }: EngineOption
     snapshot: () => state,
     tick,
     apply(event) {
-      const scenario = domainEvents(event).reduce(stepScenario, state.scenario);
+      const events = domainEvents(event);
+      const scenarios = scenariosOf((b) =>
+        events.map((e) => (e.type === 'snapshot' ? { ...e, vol: basketVolFor(b, e.vol) } : e)).reduce(stepScenario, state.scenarios[b.symbol] ?? state.scenario),
+      );
+      const scenario = scenarios[LEAD.symbol] ?? state.scenario;
       const days = event.kind === 'advanceDays' ? event.days * DAY_S : 0;
       const feedStale = event.kind === 'staleFeed' ? true : event.kind === 'resolve' ? false : state.feedStale;
-      publish({ ...state, scenario, feedStale, now: state.now + days, marketOpen: isMarketOpen(state.now + days) });
+      publish({ ...state, scenario, scenarios, feedStale, now: state.now + days, marketOpen: isMarketOpen(state.now + days) });
     },
     subscribe(listener) {
       listeners.add(listener);

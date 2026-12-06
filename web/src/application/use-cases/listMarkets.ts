@@ -6,8 +6,6 @@ import type { Address, Pips, Wad } from '../../domain/types';
 import type { Ports } from '../ports/ports';
 import { riskViewOf } from './riskView';
 
-export const ILLUSTRATIVE_BASKETS: readonly string[] = ['DEFN', 'HBETA'];
-
 export type MarketLeg = { symbol: string; weight: number };
 export type MarketRow =
   | {
@@ -21,14 +19,13 @@ export type MarketRow =
       feeTo: FeeRecipient;
       freeze: FreezeView;
     }
-  | { kind: 'unreadable'; address: Address; symbol: string }
-  | { kind: 'illustrative'; symbol: string };
+  | { kind: 'unreadable'; address: Address; symbol: string };
 
 type Reads = Pick<Ports, 'marketData' | 'risk' | 'seat'>;
 
 export async function listMarkets({ marketData, risk, seat }: Reads): Promise<readonly MarketRow[]> {
   const baskets = await marketData.listBaskets();
-  const rows = await Promise.all(
+  return Promise.all(
     baskets.map(async (basket): Promise<MarketRow> => {
       try {
         const [nav, snapshot, seatSnapshot] = await Promise.all([marketData.readNav(basket.address), risk.readRisk(basket.address), seat.readSeat(basket.address)]);
@@ -50,5 +47,4 @@ export async function listMarkets({ marketData, risk, seat }: Reads): Promise<re
       }
     }),
   );
-  return [...rows, ...ILLUSTRATIVE_BASKETS.map((symbol): MarketRow => ({ kind: 'illustrative', symbol }))];
 }

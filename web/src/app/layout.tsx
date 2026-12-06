@@ -1,4 +1,4 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import localFont from 'next/font/local';
 import type { ReactNode } from 'react';
 import '@/interface/styles/tokens.css';
@@ -22,8 +22,11 @@ const sans = localFont({
 export const metadata: Metadata = {
   title: 'STARR',
   description: 'Risk-graded, auction-managed tokenized-stock baskets on Uniswap v4',
-  icons: { icon: '/brand/starr-symbol.svg' },
+  icons: { icon: '/brand/favicon.svg' },
 };
+
+// cover lets the env(safe-area-inset-*) paddings take effect on notched phones
+export const viewport: Viewport = { viewportFit: 'cover' };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (

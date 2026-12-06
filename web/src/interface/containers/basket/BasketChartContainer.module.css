@@ -1,31 +1,38 @@
-.chart {
-  display: grid;
-  gap: var(--space-3);
-  margin-top: var(--space-6);
+.chart { min-width: 0; }
+.summary { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; margin-bottom: 13px; }
+.summary h2 { margin: 0 0 7px; font: 600 13px/1.35 var(--font-sans), sans-serif; letter-spacing: 0; }
+.period { display: flex; align-items: baseline; flex-wrap: wrap; gap: 9px; margin: 0; }
+.period > span { color: var(--quiet); font-size: 10px; }
+.change { font-size: 22px; font-weight: 600; letter-spacing: -.5px; line-height: 1.2; }
+.change[data-direction='up'] { color: var(--mint); }
+.change[data-direction='down'] { color: var(--coral); }
+.compare { display: inline-flex; align-items: center; gap: 8px; padding: 3px 0; min-height: 44px; border: 0; background: none; color: var(--ice); font: 600 11px/1.5 var(--font-sans), sans-serif; white-space: nowrap; cursor: pointer; }
+.compare:hover { text-decoration: underline; }
+.controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 7px; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+.legend { display: flex; align-items: center; gap: 18px; min-height: 44px; color: var(--muted); font-size: 11px; }
+.legend span, .legend button { display: inline-flex; align-items: center; gap: 7px; }
+.legend button { padding: 4px 0; min-height: 44px; border: 0; background: none; color: var(--muted); font: inherit; cursor: pointer; }
+.legend i { width: 16px; height: 2px; background: var(--ice); }
+.legend .benchmarkLine { background: var(--copper); }
+.controls > div:last-child { margin-left: auto; padding: 0; gap: 3px; background: none; border-radius: 0; }
+.controls > div:last-child > button { min-width: 44px; padding: 7px 10px; border-radius: 4px; font-size: 11px; font-weight: 400; }
+.controls > div:last-child > button[aria-pressed='true'] { background: #173b43; color: var(--ice); }
+.figure { margin: 10px 0 0; }
+.figure > div { height: 265px; min-height: 265px; }
+.figure figcaption { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 3px 15px; padding-top: 6px; color: var(--quiet); font-size: 10px; line-height: 1.6; }
+.loading { min-height: 265px; padding-top: 30px; }
+.error, .empty { min-height: 265px; padding: 30px 0; color: var(--muted); font-size: 12px; }
+.srOnly { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+@media (max-width: 760px) {
+  .summary { gap: 10px; }
+  .change { font-size: 21px; }
+  .compare { font-size: 10px; }
+  .legend { width: 100%; justify-content: space-between; font-size: 10px; }
+  .controls > div:last-child { width: 100%; justify-content: space-between; }
+  .figure > div { height: 225px; min-height: 225px; }
 }
 
-.controls {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: var(--space-3);
-}
-
-.figure {
-  margin: 0;
-  display: grid;
-  gap: var(--space-2);
-}
-
-.figure figcaption,
-.empty {
-  color: var(--muted);
-  font-size: 0.8125rem;
-}
-
-.error {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-3);
+@media (min-width: 981px) and (pointer: fine) {
+  .legend, .legend button { min-height: 36px; }
+  .controls > div:last-child > button { min-width: 38px; min-height: 34px; line-height: 1.5; }
 }

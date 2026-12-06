@@ -1,5 +1,7 @@
-.grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-  gap: var(--space-5);
-}
+.grid { display: grid; gap: 12px; }
+.details { color: var(--muted); font-size: 11px; }
+.details summary { display: flex; align-items: center; min-height: 36px; cursor: pointer; }
+.details summary::after { content: '+'; margin-left: auto; }
+.details[open] summary::after { content: '−'; }
+.details > p { margin: 8px 0 16px; line-height: 1.7; }
+.details > article { margin-top: 20px; }

@@ -21,7 +21,7 @@ const REASONS = new Map<string, string>([
   ['0x486aa307', 'This pool does not exist yet.'],
   ['0x4e487b71', 'Approve the seat as operator, or claim at most your balance.'],
   ['0xaaa1ec40', 'Swaps are paused while the grade is frozen.'],
-  ['0x32f31d3f', 'The start price is more than 1% from the basket\'s NAV. Refresh it and try again.'],
+  ['0x32f31d3f', 'The start price is more than 1% from the basket\'s value per share. Refresh it and try again.'],
   ['0x7ca21554', 'App bug: open the pool with poolKeyOf of a factory basket.'],
   ['0xfc2cf2a9', 'A leg\'s price feed is stale or not positive, so the pool cannot open now.'],
   ['0x15b8ba90', 'App bug: only the pool hook may accrue rent.'],
@@ -50,19 +50,26 @@ const bytesAt = (data: Hex, types: Parameters<typeof decodeAbiParameters>[0], in
   return decoded[index] as Hex;
 };
 
-export function reasonOfData(data: Hex): string {
-  if (data === '0x') return EMPTY;
+// the revert data with the quoter, hook and execution wrappers peeled off
+function innermost(data: Hex): Hex {
   const selector = data.slice(0, 10);
   try {
-    if (selector === EXECUTION_FAILED) return reasonOfData(bytesAt(data, [{ type: 'uint256' }, { type: 'bytes' }], 1));
+    if (selector === EXECUTION_FAILED) return innermost(bytesAt(data, [{ type: 'uint256' }, { type: 'bytes' }], 1));
     if (selector === WRAPPED_ERROR) {
       const types = [{ type: 'address' }, { type: 'bytes4' }, { type: 'bytes' }, { type: 'bytes' }] as const;
-      return reasonOfData(bytesAt(data, types, 2));
+      return innermost(bytesAt(data, types, 2));
     }
-    if (selector === UNEXPECTED_REVERT_BYTES) return reasonOfData(bytesAt(data, [{ type: 'bytes' }], 0));
+    if (selector === UNEXPECTED_REVERT_BYTES) return innermost(bytesAt(data, [{ type: 'bytes' }], 0));
   } catch {
-    return `Reverted (${selector}).`;
+    return data;
   }
+  return data;
+}
+
+export function reasonOfData(data: Hex): string {
+  const inner = innermost(data);
+  if (inner === '0x') return EMPTY;
+  const selector = inner.slice(0, 10);
   return REASONS.get(selector) ?? `Reverted (${selector}).`;
 }
 
@@ -74,6 +81,12 @@ function dataOf(error: unknown): Hex | null {
       ? (error.walk((cause: unknown) => typeof cause === 'object' && cause !== null && 'data' in cause && isHex(cause.data)) as { data: Hex } | null)
       : null;
   return hit?.data ?? null;
+}
+
+// the innermost custom error selector of a revert, or null when the error carries no revert data
+export function selectorOfError(error: unknown): Hex | null {
+  const data = dataOf(error);
+  return data === null ? null : (innermost(data).slice(0, 10) as Hex);
 }
 
 export function reasonOfError(error: unknown): string {

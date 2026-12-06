@@ -15,7 +15,6 @@ const basket = (symbol: string, nav: bigint, feePips: number, letter: 'A' | 'B-'
   freeze: { state: 'live' },
 });
 const rows: MarketRow[] = [
-  { kind: 'illustrative', symbol: 'DEFN' },
   basket('TECH', 900n, 310, 'C'),
   basket('ALFA', 1200n, 100, 'A'),
   basket('BETA', 40n, 233, 'B-'),
@@ -24,8 +23,14 @@ const rows: MarketRow[] = [
 const symbols = (query: Partial<typeof DEFAULT_QUERY>) => arrangeMarkets(rows, { ...DEFAULT_QUERY, ...query }).map((r) => r.symbol);
 
 describe('arrangeMarkets', () => {
-  it('sorts baskets by name and keeps non-baskets last', () => {
-    expect(symbols({})).toEqual(['ALFA', 'BETA', 'TECH', 'DEFN', 'GONE']);
+  it('restores the LLD market order independently of discovery order and keeps categories distinct from grades', () => {
+    const shuffled = ['MOONSHOT', 'BALLAST', 'CHIPS', 'TECH', 'MEGA'].map((symbol) => basket(symbol, 100n, 310, 'C'));
+    expect(arrangeMarkets(shuffled, DEFAULT_QUERY).map((row) => row.symbol)).toEqual(['TECH', 'MEGA', 'CHIPS', 'BALLAST', 'MOONSHOT']);
+    expect(arrangeMarkets(shuffled, { ...DEFAULT_QUERY, category: 'Diversifiers' }).map((row) => row.symbol)).toEqual(['BALLAST']);
+    expect(arrangeMarkets(shuffled, { ...DEFAULT_QUERY, category: 'Technology' }).map((row) => row.symbol)).toEqual(['TECH', 'MEGA', 'CHIPS', 'MOONSHOT']);
+  });
+  it('keeps the curated reference order before unknown and unreadable markets', () => {
+    expect(symbols({})).toEqual(['TECH', 'ALFA', 'BETA', 'GONE']);
   });
 
   it('sorts by nav and by fee in both directions', () => {
@@ -40,7 +45,8 @@ describe('arrangeMarkets', () => {
 
   it('filters by name or leg symbol, case-insensitively', () => {
     expect(symbols({ text: 'alfa-l' })).toEqual(['ALFA']);
-    expect(symbols({ text: 'defn' })).toEqual(['DEFN']);
+    expect(symbols({ text: 'gone' })).toEqual(['GONE']);
+    expect(symbols({ text: 'tech' })).toEqual(['TECH']);
     expect(symbols({ text: 'nothing' })).toEqual([]);
   });
 });

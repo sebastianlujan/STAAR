@@ -1,0 +1,8 @@
+.drafts { margin-top: 32px; }
+.drafts > p, .row p { color: var(--muted); font-size: 12px; line-height: 1.7; }
+.row { display: grid; grid-template-columns: 1fr auto; gap: 12px; padding: 18px 0; border-top: 1px solid var(--line); }
+.row > span { align-self: start; }
+.row strong { font-size: 13px; }
+.row p { margin: 6px 0 0; }
+.actions { display: flex; gap: 12px; grid-column: 1 / -1; }
+@media (max-width: 760px) { .head { align-items: flex-start; flex-wrap: wrap; } }

@@ -7,18 +7,19 @@ import { ChartOverlay } from '../../../molecules/ChartOverlay/ChartOverlay';
 import styles from './PriceChart.module.css';
 
 export type ChartSeriesPoint = { time: number; value: number };
-export type PaneSeries = { id: string; group?: string; token: '--green' | '--copper' | '--ice'; points: readonly ChartSeriesPoint[]; step: boolean; format: (value: number) => string };
+// main: drawn over the price line in the top pane; a null value is a gap (whitespace), never interpolated
+export type PaneSeries = { id: string; group?: string; main?: boolean; token: '--green' | '--copper' | '--ice'; points: readonly { time: number; value: number | null }[]; step: boolean; format: (value: number) => string };
 export type PriceChartProps = {
   points: readonly ChartSeriesPoint[];
-  step: boolean;
   format: (value: number) => string;
   onScrub: (time: number | null) => void;
   label: string;
   overlays?: Overlays;
   panes?: readonly PaneSeries[];
+  tall?: boolean;
 };
 
-export function PriceChart({ points, step, format, onScrub, label, overlays, panes }: PriceChartProps) {
+export function PriceChart({ points, format, onScrub, label, overlays, panes, tall = false }: PriceChartProps) {
   const [api, setApi] = useState<IChartApi | null>(null);
   const host = useRef<HTMLDivElement>(null);
   const chart = useRef<IChartApi | null>(null);
@@ -32,7 +33,7 @@ export function PriceChart({ points, step, format, onScrub, label, overlays, pan
     const css = getComputedStyle(el);
     const api = createChart(el, {
       autoSize: true,
-      layout: { background: { type: ColorType.Solid, color: 'transparent' }, textColor: css.getPropertyValue('--muted').trim(), fontFamily: css.fontFamily, attributionLogo: true },
+      layout: { background: { type: ColorType.Solid, color: 'transparent' }, textColor: css.getPropertyValue('--muted').trim(), fontFamily: css.fontFamily, fontSize: 10, attributionLogo: true },
       grid: { vertLines: { visible: false }, horzLines: { visible: false } },
       rightPriceScale: { borderVisible: false },
       timeScale: { borderVisible: false, timeVisible: true },
@@ -40,7 +41,7 @@ export function PriceChart({ points, step, format, onScrub, label, overlays, pan
       handleScroll: false,
       handleScale: false,
     });
-    const line = api.addSeries(LineSeries, { color: css.getPropertyValue('--ice').trim(), lineWidth: 2, priceLineVisible: false, lastValueVisible: false });
+    const line = api.addSeries(LineSeries, { color: css.getPropertyValue('--ice').trim(), lineWidth: 2, lineType: LineType.Curved, priceLineVisible: false, lastValueVisible: false });
     api.subscribeCrosshairMove((param) => scrub.current(param.time === undefined ? null : Number(param.time)));
     chart.current = api;
     series.current = line;
@@ -54,19 +55,19 @@ export function PriceChart({ points, step, format, onScrub, label, overlays, pan
   }, []);
 
   useEffect(() => {
-    series.current?.applyOptions({ lineType: step ? LineType.WithSteps : LineType.Simple, priceFormat: { type: 'custom', formatter: format, minMove: 0.01 } });
+    series.current?.applyOptions({ priceFormat: { type: 'custom', formatter: format, minMove: 0.01 } });
     series.current?.setData(points.map((p) => ({ time: p.time as UTCTimestamp, value: p.value })));
     chart.current?.timeScale().fitContent();
-  }, [points, step, format]);
+  }, [points, format]);
 
   useEffect(() => {
     const api = chart.current;
     if (api === null || panes === undefined) return undefined;
     const css = getComputedStyle(host.current as HTMLElement);
-    const groups = [...new Set(panes.map((pane) => pane.group ?? pane.id))];
+    const groups = [...new Set(panes.filter((pane) => !pane.main).map((pane) => pane.group ?? pane.id))];
     const added = panes.map((pane) => {
-      const line = api.addSeries(LineSeries, { color: css.getPropertyValue(pane.token).trim(), lineWidth: 2, lineType: pane.step ? LineType.WithSteps : LineType.Simple, priceLineVisible: false, lastValueVisible: false, priceFormat: { type: 'custom', formatter: pane.format, minMove: 0.001 } }, groups.indexOf(pane.group ?? pane.id) + 1);
-      line.setData(pane.points.map((p) => ({ time: p.time as UTCTimestamp, value: p.value })));
+      const line = api.addSeries(LineSeries, { color: css.getPropertyValue(pane.token).trim(), lineWidth: 2, lineType: pane.step ? LineType.WithSteps : LineType.Curved, priceLineVisible: false, lastValueVisible: false, priceFormat: { type: 'custom', formatter: pane.format, minMove: 0.001 } }, pane.main ? 0 : groups.indexOf(pane.group ?? pane.id) + 1);
+      line.setData(pane.points.map((p) => (p.value === null ? { time: p.time as UTCTimestamp } : { time: p.time as UTCTimestamp, value: p.value })));
       return line;
     });
     api.panes()[0]?.setStretchFactor(3);
@@ -75,7 +76,7 @@ export function PriceChart({ points, step, format, onScrub, label, overlays, pan
 
   return (
     <div className={styles.frame}>
-      <div ref={host} className={styles.chart} role="img" aria-label={label} onPointerLeave={() => onScrub(null)} />
+      <div ref={host} className={styles.chart} data-tall={tall} role="img" aria-label={label} onPointerLeave={() => onScrub(null)} />
       {overlays ? <ChartOverlay api={api} overlays={overlays} /> : null}
     </div>
   );

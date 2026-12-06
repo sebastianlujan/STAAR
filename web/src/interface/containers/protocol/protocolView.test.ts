@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { calibratedFeeSchedule } from '../../../domain/fee';
 import { healthOf, ladderOf } from '../../../domain/protocol';
@@ -21,9 +22,15 @@ describe('protocolView', () => {
     expect(props).toMatchObject({ stored: 'Open', live: 'would pause', synced: false });
   });
 
-  it('marks the applied rung and the planned plus grades', () => {
+  it('marks the applied rung and the unreachable plus grades', () => {
     const rungs = rungsOf(row(false));
-    expect(rungs.map((r) => r.state)).toEqual(['planned', 'open', 'open', 'planned', 'applied', 'open', 'planned', 'open', 'open', 'planned', 'open', 'open']);
+    expect(rungs.map((r) => r.state)).toEqual(['unreachable', 'open', 'open', 'unreachable', 'applied', 'open', 'unreachable', 'open', 'open', 'unreachable', 'open', 'open']);
     expect(rungs[11]?.height).toBe(100);
+  });
+
+  it('shows each StarrHook.feeByNotch fee from the _fees that Deploy._loadParams reads from sim/out/params.json', () => {
+    const params = JSON.parse(readFileSync(new URL('../../../../../sim/out/params.json', import.meta.url), 'utf8')) as { hook: { feeByNotch: number[] } };
+    expect(calibratedFeeSchedule).toEqual(params.hook.feeByNotch);
+    expect(rungsOf(row(false)).map((r) => r.fee)).toEqual(['0.01%', '0.01%', '0.01%', '0.01%', '0.0127%', '0.0173%', '0.0233%', '0.031%', '0.0398%', '0.0608%', '0.1004%', '0.15%']);
   });
 });

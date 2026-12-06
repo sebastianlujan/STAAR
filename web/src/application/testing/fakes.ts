@@ -2,8 +2,10 @@ import { calibratedFeeSchedule } from '../../domain/fee';
 import { initialScenario, type ScenarioState } from '../../domain/scenario';
 import { WAD } from '../../domain/wad';
 import type { Address, BasketRef, TokenRef } from '../../domain/types';
+import type { ListedAsset } from '../../domain/create';
 import type { Capability, TxResult, Watch } from '../ports/capability';
-import type { History, MarketDataPort, NavSnapshot } from '../ports/marketData';
+import type { FactoryPort } from '../ports/factory';
+import type { History, MarketDataPort, MarketFeature, NavSnapshot } from '../ports/marketData';
 import type { PoolPort, PoolSnapshot } from '../ports/pool';
 import type { Ports } from '../ports/ports';
 import type { RiskFeature, RiskPort, RiskSnapshot } from '../ports/risk';
@@ -92,7 +94,7 @@ const noAccount: SeatAccount = { refund: 0n, claims: [0n, 0n], operatorSet: fals
 const noHistory: History = { points: [], startsAt: NOW, truncated: false, step: true };
 
 export type FakeMarketData = MarketDataPort & { nav: Channel<NavSnapshot> };
-export const createFakeMarketData = (capabilities: Capabilities<'liveNav' | 'history' | 'shelf'> = {}): FakeMarketData => {
+export const createFakeMarketData = (capabilities: Capabilities<MarketFeature> = {}): FakeMarketData => {
   const nav = channel(sampleNav);
   return {
     nav,
@@ -102,6 +104,7 @@ export const createFakeMarketData = (capabilities: Capabilities<'liveNav' | 'his
     watchNav: () => nav.watch,
     history: async () => noHistory,
     legHistory: async () => [],
+    marketHistory: async () => [],
   };
 };
 
@@ -157,6 +160,7 @@ export const createFakeTrade = (capabilities: Capabilities<'long' | 'mintRedeem'
   mint: async () => tx,
   redeem: async () => tx,
   claimOwed: async () => tx,
+  owedOf: async () => 0n,
   balanceOf: async () => null,
 });
 
@@ -175,6 +179,18 @@ export const createFakeScenario = (): FakeScenario => {
   return { applied, apply: (event) => void applied.push(event), watch: state.watch };
 };
 
+export const sampleAssets: readonly ListedAsset[] = [{ token: { address: '0x0000000000000000000000000000000000000a01', symbol: 'QQQ', decimals: 18 }, priceWad: 500n * WAD }];
+export const createFakeFactory = (capabilities: Capabilities<'create'> = {}, tx: TxResult = unavailable): FactoryPort & { calls: unknown[][] } => {
+  const calls: unknown[][] = [];
+  return {
+    calls,
+    capability: capabilityOf(capabilities),
+    listAssets: async () => sampleAssets,
+    createBasket: async (...args) => (calls.push(args.slice(0, 4)), tx),
+    simulated: () => [],
+  };
+};
+
 export const createFakePorts = (overrides: Partial<Ports> = {}): Ports => ({
   marketData: createFakeMarketData(),
   risk: createFakeRisk(),
@@ -182,5 +198,6 @@ export const createFakePorts = (overrides: Partial<Ports> = {}): Ports => ({
   seat: createFakeSeat(),
   trade: createFakeTrade(),
   shortMarket: createFakeShortMarket(),
+  factory: createFakeFactory(),
   ...overrides,
 });

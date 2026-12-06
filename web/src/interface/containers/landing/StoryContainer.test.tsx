@@ -19,9 +19,9 @@ describe('story container', () => {
     expect(summaries('pain')).toEqual(['24% volatility, fee 0.031%', '65% volatility, fee 0.031%']);
     expect(summaries('fee')).toEqual(['24% volatility, grade C, fee 0.031%']);
     expect(summaries('storm')).toEqual([
-      '65% volatility, grade D, fee 0.100%',
-      '5% volatility, grade D, fee 0.100%',
-      '5% volatility, grade A, fee 0.010%',
+      '65% volatility, grade D, fee 0.1004%',
+      '5% volatility, grade D, fee 0.1004%',
+      '5% volatility, grade A, fee 0.01%',
     ]);
   });
 
@@ -31,6 +31,6 @@ describe('story container', () => {
 
   it('says A is pending for five days in the calm', () => {
     const calm = steps.find((s) => s.id === 'storm')?.frames[1]?.props.pending;
-    expect(calm).toEqual({ letter: 'A', percent: '0.010%', remaining: '5 days' });
+    expect(calm).toEqual({ letter: 'A', percent: '0.01%', remaining: '5 days' });
   });
 });

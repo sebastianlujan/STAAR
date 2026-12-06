@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { BASKET_REF, createFakePorts, sampleRisk, sampleSeat } from '../testing/fakes';
-import { ILLUSTRATIVE_BASKETS, listMarkets } from './listMarkets';
+import { listMarkets } from './listMarkets';
 
 describe('listMarkets', () => {
-  it('builds a basket row from the ports and appends the illustrative ones', async () => {
+  it('builds one row per basket from the ports and adds no illustrative ones', async () => {
     const rows = await listMarkets(createFakePorts());
+    expect(rows).toHaveLength(1);
     expect(rows[0]).toMatchObject({ kind: 'basket', address: BASKET_REF.address, symbol: 'TECH', feeTo: 'lps' });
-    expect(rows.slice(1)).toEqual(ILLUSTRATIVE_BASKETS.map((symbol) => ({ kind: 'illustrative', symbol })));
   });
 
   it('reports a seated basket as paying its seat holder', async () => {

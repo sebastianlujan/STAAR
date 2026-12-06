@@ -20,4 +20,5 @@ export const feeRecipientOf = (manager: Address | null): FeeRecipient => (manage
 export const lpFeeOf = (pips: Pips, seated: boolean): Pips => (seated ? 0 : pips);
 export const feeCurrencyOf = (seated: boolean): 'input' | 'output' => (seated ? 'output' : 'input');
 
-export const feeText = (pips: Pips): string => `${feePercent(pips).toFixed(3)}%`;
+// Exact, as the protocol fee ladder shows it: 127 pips is 0.0127%, 310 is 0.031%
+export const feeText = (pips: Pips): string => `${feePercent(pips)}%`;

@@ -17,14 +17,18 @@ export function MarketsContainer() {
   const onSort = (sort: SortKey) =>
     setQuery((q) => ({ ...q, sort, dir: q.sort === sort && q.dir === 'asc' ? 'desc' : 'asc' }));
   return (
-    <MarketsTable
-      rows={arrangeMarkets(markets.value, query).map(toTableRow)}
-      sort={{ key: query.sort, dir: query.dir }}
-      band={query.band}
-      text={query.text}
-      onSort={onSort}
-      onBand={(band) => setQuery((q) => ({ ...q, band }))}
-      onText={(text) => setQuery((q) => ({ ...q, text }))}
-    />
+    <>
+      <MarketsTable
+        rows={arrangeMarkets(markets.value, query).map(toTableRow)}
+        sort={{ key: query.sort, dir: query.dir }}
+        band={query.band}
+        text={query.text}
+        category={query.category ?? 'All'}
+        onCategory={(category) => setQuery((q) => ({ ...q, category }))}
+        onSort={onSort}
+        onBand={(band) => setQuery((q) => ({ ...q, band }))}
+        onText={(text) => setQuery((q) => ({ ...q, text }))}
+      />
+    </>
   );
 }

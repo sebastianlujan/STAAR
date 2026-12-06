@@ -11,6 +11,6 @@ describe('scenarioViewOf', () => {
     const calm = stepScenario(initialScenario(), { type: 'snapshot', vol: 0.1 });
     expect(scenarioViewOf(calm)).toMatchObject({ grade: 'C', pending: { letter: 'A' } });
     const refreshed = stepScenario(stepScenario(calm, { type: 'advance' }), { type: 'refresh' });
-    expect(scenarioViewOf(refreshed)).toMatchObject({ grade: 'A', fee: '0.010%', pending: null });
+    expect(scenarioViewOf(refreshed)).toMatchObject({ grade: 'A', fee: '0.01%', pending: null });
   });
 });
